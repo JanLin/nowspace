@@ -8,7 +8,7 @@ import {
   taskVisibleInCtxSelection, loadCtxSelection, saveCtxSelection, parseSub,
 } from "../contexts";
 import { normTime } from "../timefmt";
-import { Cluster } from "../clusters";
+import { Cluster, useFoldedClusters } from "../clusters";
 
 /* Where the time goes: month log, per-area/company/sub-project sums, and a
    per-day invoice summary per company. Filtering mirrors the Plan tab
@@ -196,6 +196,8 @@ function Donut({ slices, onHover, onSelect }: {
 export default function TimeTab({ active = true }: { active?: boolean }) {
   const [mode, setMode] = useState<"week" | "month" | "custom">("month");
   const [openCluster, setOpenCluster] = useState<"tag" | "view" | "filter" | null>(null);
+  //: Folded clusters are a remembered preference, shared through the vault.
+  const { isFolded, setFolded } = useFoldedClusters();
   const toggleCluster = (k: "tag" | "view" | "filter") => setOpenCluster((prev) => (prev === k ? null : k));
   const [month, setMonth] = useState(nowMonth());
   const [weekAnchor, setWeekAnchor] = useState(() => toISODate(new Date()));
@@ -678,6 +680,7 @@ export default function TimeTab({ active = true }: { active?: boolean }) {
       {/* Month nav + filters (same chips as the Plan tab) */}
       <div className="flex items-center gap-2 flex-wrap">
         <Cluster kind="view" label="View" open={openCluster === "view"} onToggle={() => toggleCluster("view")}
+          folded={isFolded("View")} onFold={(f) => setFolded("View", f)}
           summary={mode.charAt(0).toUpperCase() + mode.slice(1)}>
         <div className="flex items-center gap-0.5 rounded-md p-0.5" style={{ backgroundColor: "var(--bg-tertiary)" }}>
           {(["week", "month", "custom"] as const).map((m) => (
@@ -706,6 +709,7 @@ export default function TimeTab({ active = true }: { active?: boolean }) {
         </Cluster>
         {ctxEnabled && (
         <Cluster kind="tag" label="Tag" open={openCluster === "tag"} onToggle={() => toggleCluster("tag")}
+          folded={isFolded("Tag")} onFold={(f) => setFolded("Tag", f)}
           summary={ctxSel.length ? ctxSel.map((c) => c.charAt(0).toUpperCase() + c.slice(1)).join("+") : "All"}>
         {allContextNames(ctxMap, ctxTags).filter((n) =>
           ["work", "volunteer", "personal"].includes(n) || ctxSel.includes(n) ||
@@ -728,6 +732,7 @@ export default function TimeTab({ active = true }: { active?: boolean }) {
         </Cluster>
         )}
         <Cluster kind="filter" label="Filter" open={openCluster === "filter"} onToggle={() => toggleCluster("filter")}
+          folded={isFolded("Filter")} onFold={(f) => setFolded("Filter", f)}
           summary={companyFilter || "All"}>
         <select value={companyFilter} onChange={(e) => setCompanyFilter(e.target.value)}
           className="px-1.5 py-0.5 rounded text-xs" style={{ backgroundColor: "var(--bg-tertiary)", color: "var(--text-secondary)", border: "none" }}>

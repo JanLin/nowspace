@@ -7,7 +7,7 @@ import {
   repeatShort, repeatTooltip, type RepeatResult,
 } from "./Recurrence";
 import TaskCheck from "./TaskCheck";
-import { Cluster } from "../clusters";
+import { Cluster, useFoldedClusters } from "../clusters";
 import {
   STAGE_META, ESTIMATES, stageOf, applyResolution, type StageResolution,
   BindDialog, ReadyDialog, DormantDialog, DiscardDialog, EvictionDialog, WeeklyReview,
@@ -180,6 +180,8 @@ export default function Bucket({ onOpenNote }: { onOpenNote: (path: string, name
   const [saved, setSaved] = useState(false);
   const [filterGroup, setFilterGroup] = useState<string | null>(null);
   const [openCluster, setOpenCluster] = useState<"tag" | "view" | "filter" | "stage" | null>(null);
+  //: Folded clusters are a remembered preference, shared through the vault.
+  const { isFolded, setFolded } = useFoldedClusters();
   const toggleCluster = (k: "tag" | "view" | "filter" | "stage") => setOpenCluster((prev) => (prev === k ? null : k));
   // Basic is plain GTD; Advanced is the funnel. Handoff has its own switch.
   const { funnel: funnelOn, handoff: handoffOn } = useAppMode();
@@ -1541,6 +1543,7 @@ export default function Bucket({ onOpenNote }: { onOpenNote: (path: string, name
         </button>}
         {ctxEnabled && (
           <Cluster kind="tag" label="Tag" open={openCluster === "tag"} onToggle={() => toggleCluster("tag")}
+            folded={isFolded("Tag")} onFold={(f) => setFolded("Tag", f)}
             summary={ctxSel.length ? ctxSel.map((c) => c.charAt(0).toUpperCase() + c.slice(1)).join("+") : "All"}>
             {allContextNames(ctxMap, ctxTags).filter((name) => {
               if (["work", "volunteer", "personal"].includes(name)) return true;
@@ -1564,6 +1567,7 @@ export default function Bucket({ onOpenNote }: { onOpenNote: (path: string, name
           </Cluster>
         )}
         <Cluster kind="view" label="View" open={openCluster === "view"} onToggle={() => toggleCluster("view")}
+          folded={isFolded("View")} onFold={(f) => setFolded("View", f)}
           summary={boardView ? "Board" : "List"}>
           <button onClick={toggleBoardView}
             className={`text-[10px] px-1.5 py-0.5 rounded transition-colors ${boardView ? "bg-blue-100 text-blue-700" : ""}`}
@@ -1607,6 +1611,7 @@ export default function Bucket({ onOpenNote }: { onOpenNote: (path: string, name
       {/* Filter cluster — group chips */}
       <div className="flex gap-1 items-center flex-wrap mt-1.5">
       <Cluster kind="filter" label="Filter" open={openCluster === "filter"} onToggle={() => toggleCluster("filter")}
+        folded={isFolded("Filter")} onFold={(f) => setFolded("Filter", f)}
         summary={filterGroup || "All"}>
         <span className="text-[9px] uppercase tracking-wide self-center pr-0.5" style={{ color: "var(--text-tertiary)" }}>Group</span>
         <button onClick={() => setFilterGroup(null)}
@@ -1653,6 +1658,7 @@ export default function Bucket({ onOpenNote }: { onOpenNote: (path: string, name
           row isn't three vocabularies deep. Absent entirely in Basic. */}
       {funnelOn && (
         <Cluster kind="filter" label="Stage" open={openCluster === "stage"} onToggle={() => toggleCluster("stage")}
+          folded={isFolded("Stage")} onFold={(f) => setFolded("Stage", f)}
           summary={stageFilter ? STAGE_META[stageFilter as BucketStage].label : "Open"}>
           {([["", "Open"], ["captured", "Captured"], ["binding", "Shaping"], ["ready", "Ready"], ["dormant", "Dormant"], ["discarded", "Discarded"]] as const).map(([st, name]) => (
             <button key={st || "active"} onClick={() => setStageFilter(st as "" | BucketStage)}
