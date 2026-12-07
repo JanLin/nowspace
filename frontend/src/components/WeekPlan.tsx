@@ -8,7 +8,7 @@ import { Cluster, useFoldedClusters } from "../clusters";
 import VaultBrowser, { type VaultBrowserState } from "./VaultBrowser";
 import HabitStrip, { type HabitTime } from "./HabitStrip";
 import { shiftTime } from "../timefmt";
-import { markDone as markAPDone } from "../actionPoints";
+import { markDone as markAPDone, markHarvested, markOpen, canonicalGroup } from "../actionPoints";
 import { weekSources, externalRef, WEEK_CHANGED_EVENT } from "../surfaces";
 import { resolveLink, longPressProps } from "../links";
 import { visibleViewportBottom } from "../caretView";
@@ -133,6 +133,19 @@ function parseGroup(rawText: string): { group: string; label: string } {
 }
 
 /** Get display text for a task, stripping [[wiki links]] if clean_text is available */
+/** What the backend would have parsed out of a task's text. A task made in
+    the browser has to carry the same two fields, or its [[note]] shows as
+    raw brackets with no 🔗 until the next reload re-reads the file: the row
+    renders clean_text and takes its link icon from links. Mirrors
+    _extract_wiki_links in obsidian_reader.py. */
+function withWikiLinks(text: string): { clean_text: string; links: TaskLink[] } {
+  const links: TaskLink[] = [];
+  for (const m of text.matchAll(/\[\[([^\]|]+)(?:\|([^\]]+))?\]\]/g)) {
+    links.push({ name: m[1].trim(), display_text: m[2]?.trim() || undefined });
+  }
+  return { clean_text: links.length ? text.replace(/\[\[[^\]]+\]\]/g, "").trim() : "", links };
+}
+
 function getDisplayText(task: Task): string {
   // clean_text has [[...]] stripped; fall back to parsing the label from group prefix
   const base = task.clean_text || task.text;
@@ -653,18 +666,24 @@ export default function WeekPlan({ onOpenNote }: { onOpenNote: (path: string, na
     type: "tasks" | "goals" | "both";
     days: DayTasks[];
     goals: string[];
+    // Work this change also did outside the week file, which undo has to
+    // put back and redo has to do again. Booking an action point marks
+    // AP→ in a call note; restoring the day without restoring the note
+    // would leave the action in neither place.
+    side?: { undo: () => Promise<void>; redo: () => Promise<void> };
   };
   const undoStack = useRef<UndoEntry[]>([]);
   const redoStack = useRef<UndoEntry[]>([]);
   const MAX_UNDO = 40;
   const [, setUndoCount] = useState(0); // triggers re-render for indicator
 
-  const pushUndo = (type: UndoEntry["type"] = "tasks") => {
+  const pushUndo = (type: UndoEntry["type"] = "tasks", side?: UndoEntry["side"]) => {
     if (!data) return;
     undoStack.current.push({
       type,
       days: JSON.parse(JSON.stringify(data.days)),
       goals: [...(data.goals || [])],
+      side,
     });
     if (undoStack.current.length > MAX_UNDO) undoStack.current.shift();
     redoStack.current = []; // clear redo on new action
@@ -679,6 +698,7 @@ export default function WeekPlan({ onOpenNote }: { onOpenNote: (path: string, na
       type: entry.type,
       days: JSON.parse(JSON.stringify(data.days)),
       goals: [...(data.goals || [])],
+      side: entry.side,
     });
     // Restore
     const restoredData = { ...data, days: entry.days, goals: entry.goals };
@@ -702,6 +722,7 @@ export default function WeekPlan({ onOpenNote }: { onOpenNote: (path: string, na
         await api.saveGoals(entry.goals, weekOffset);
       } catch { /* silent */ }
     }
+    await entry.side?.undo();
   };
 
   const performRedo = async () => {
@@ -712,6 +733,7 @@ export default function WeekPlan({ onOpenNote }: { onOpenNote: (path: string, na
       type: entry.type,
       days: JSON.parse(JSON.stringify(data.days)),
       goals: [...(data.goals || [])],
+      side: entry.side,
     });
     // Restore
     const restoredData = { ...data, days: entry.days, goals: entry.goals };
@@ -734,6 +756,7 @@ export default function WeekPlan({ onOpenNote }: { onOpenNote: (path: string, na
         await api.saveGoals(entry.goals, weekOffset);
       } catch { /* silent */ }
     }
+    await entry.side?.redo();
   };
 
   // Ctrl+Z / Ctrl+Shift+Z keyboard listener
@@ -896,9 +919,9 @@ export default function WeekPlan({ onOpenNote }: { onOpenNote: (path: string, na
   }, [data, weekOffset, dirty, addingAt]);
 
   /** Mutate week data with undo tracking. Call instead of setData+setDirty. */
-  const applyTaskChange = (newDays: DayTasks[]) => {
+  const applyTaskChange = (newDays: DayTasks[], side?: UndoEntry["side"]) => {
     if (!data) return;
-    pushUndo("tasks");
+    pushUndo("tasks", side);
     setData({ ...data, days: newDays });
     setDirty(true);
   };
@@ -1950,7 +1973,7 @@ export default function WeekPlan({ onOpenNote }: { onOpenNote: (path: string, na
       fullText = `${fullText} ${ctxTokenOf(ctxSel[0], ctxTags)}`;
     }
     const newTask: Task = {
-      links: [], clean_text: "",
+      ...withWikiLinks(fullText),
       text: fullText, done: false, source_file: "Plan Week.md", context: "", tags: [], priority: "B", pillars: [], subtasks: [], focused: false, waiting: false,
     };
     // A task whose group already exists in the day joins it, wherever the
@@ -1992,6 +2015,83 @@ export default function WeekPlan({ onOpenNote }: { onOpenNote: (path: string, na
         ?.scrollIntoView({ block: "nearest" });
     }, 60);
   };
+
+  /** Several tasks onto one day in one change. The ⚡ action-point strip
+      books a whole call's worth at once, and calling addTask per task
+      would have each of them start from the same stale snapshot — only
+      the last would survive. Groups are matched to the casing the day
+      already uses, so an AP from "rotary" joins "Rotary" instead of
+      starting a twin heading. */
+  const addTasksToDay = (
+    dayIdx: number,
+    items: { text: string; group?: string | null }[],
+    notes: { path: string; lines: number[] }[] = [],
+  ) => {
+    if (!data || items.length === 0) return;
+    const days = data.days.map((d, di) => {
+      if (di !== dayIdx) return d;
+      const tasks = [...d.tasks];
+      items.forEach((it) => {
+        const group = canonicalGroup(it.group || "", tasks.map((t) => t.text));
+        let fullText = group ? `${group}: ${it.text}` : it.text;
+        if (ctxEnabled && ctxSel.length > 0 && !ctxSel.includes(resolveContext(fullText, ctxMap, ctxTags))) {
+          fullText = `${fullText} ${ctxTokenOf(ctxSel[0], ctxTags)}`;
+        }
+        const targetGroup = parseGroup(fullText).group;
+        let insertAt = tasks.length;
+        if (targetGroup) {
+          let lastOfGroup = -1;
+          tasks.forEach((t, i) => { if (parseGroup(t.text).group === targetGroup) lastOfGroup = i; });
+          if (lastOfGroup >= 0) insertAt = lastOfGroup + 1;
+        }
+        tasks.splice(insertAt, 0, {
+          ...withWikiLinks(fullText),
+          text: fullText, done: false, source_file: "Plan Week.md", context: "", tags: [],
+          priority: "B", pillars: [], subtasks: [], focused: false, waiting: false,
+        });
+      });
+      return { ...d, tasks };
+    });
+    applyTaskChange(days, notes.length === 0 ? undefined : {
+      undo: () => remarkAPs(notes, markOpen),
+      redo: () => remarkAPs(notes, markHarvested),
+    });
+  };
+
+  /** Re-read each note and move the booked lines between AP and AP→.
+      Re-read rather than remember: the call note is a file other people
+      and other installations write to, and the marker is the only part of
+      it this is entitled to change. */
+  const remarkAPs = async (
+    notes: { path: string; lines: number[] }[],
+    mark: (content: string, lines: number[]) => string,
+  ) => {
+    for (const n of notes) {
+      try {
+        const note = await api.readNote(n.path);
+        const next = mark(note.content, n.lines);
+        if (next !== note.content) await api.writeNote(n.path, next);
+      } catch { /* the note moved or is being written — the week is still right */ }
+    }
+    window.dispatchEvent(new CustomEvent("ap-rescan"));
+  };
+
+  // The notes panel owns the action points; only the week owns the week.
+  const bookRef = useRef(addTasksToDay);
+  bookRef.current = addTasksToDay;
+  useEffect(() => {
+    const onBook = (e: Event) => {
+      const d = (e as CustomEvent).detail as {
+        dayIdx: number;
+        items: { text: string; group?: string }[];
+        notes?: { path: string; lines: number[] }[];
+      };
+      if (typeof d?.dayIdx !== "number" || !Array.isArray(d.items)) return;
+      bookRef.current(d.dayIdx, d.items, d.notes || []);
+    };
+    window.addEventListener("ap-book-day", onBook);
+    return () => window.removeEventListener("ap-book-day", onBook);
+  }, []);
 
   // Selection belongs to the day you're looking at
   useEffect(() => { setSelectedTask(null); }, [selectedDayIdx, viewMode, weekOffset]);
