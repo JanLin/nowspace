@@ -4,7 +4,7 @@ import NotesPanel from "./NotesPanel";
 import DiaryPanel from "./DiaryPanel";
 import NoteFilePicker from "./NoteFilePicker";
 import TaskCheck from "./TaskCheck";
-import { Cluster } from "../clusters";
+import { Cluster, useFoldedClusters } from "../clusters";
 import VaultBrowser, { type VaultBrowserState } from "./VaultBrowser";
 import HabitStrip, { type HabitTime } from "./HabitStrip";
 import { shiftTime } from "../timefmt";
@@ -1023,6 +1023,8 @@ export default function WeekPlan({ onOpenNote }: { onOpenNote: (path: string, na
   const [showNotesPanel, setShowNotesPanel] = useState(() => !isStacked());
   // Mobile: toolbar clusters collapse to chips; one open at a time
   const [openCluster, setOpenCluster] = useState<"tag" | "view" | "filter" | null>(null);
+  //: Folded clusters are a remembered preference, shared through the vault.
+  const { isFolded, setFolded } = useFoldedClusters();
   const toggleCluster = (k: "tag" | "view" | "filter") => setOpenCluster((prev) => (prev === k ? null : k));
   // Habits start folded to a single line at every width. The strip is a
   // standing reminder, not the day's work, and on a wide screen it was
@@ -4510,7 +4512,12 @@ export default function WeekPlan({ onOpenNote }: { onOpenNote: (path: string, na
               )}
             </div>
           )}
-          <div className="flex items-center justify-between text-sm">
+          {/* Navigation first, and on a line of its own: the week, then
+              the day. These are the controls pressed over and over, so
+              nothing underneath them is allowed to decide where they sit —
+              a toolbar cluster wrapping to a second line used to move the
+              day arrows and everything below. */}
+          <div className="flex items-center gap-2 text-sm flex-wrap">
             <div className="flex items-center gap-2">
               <button
                 onClick={() => navigateWeek(-1)}
@@ -4537,15 +4544,24 @@ export default function WeekPlan({ onOpenNote }: { onOpenNote: (path: string, na
                   return data.week_label;
                 })()}
               </span>
-              {!isOnToday && (
-                <button
-                  onClick={goToToday}
-                  className="px-1.5 py-0.5 rounded text-[10px] bg-blue-50 text-blue-600 hover:bg-blue-100 transition-colors"
-                  title="Go to today"
-                >
-                  Today
-                </button>
-              )}
+              {/* Always rendered, invisible when you are already on today.
+                  It used to come and go, and since it sits between the week
+                  and the » arrow, every step off today made this row 49px
+                  wider — enough, at some window widths, to push a toolbar
+                  cluster onto a second line and drop everything below it by
+                  24px. Reserving the space costs nothing and the header
+                  stops moving. */}
+              <button
+                onClick={goToToday}
+                className={`px-1.5 py-0.5 rounded text-[10px] bg-blue-50 text-blue-600 hover:bg-blue-100 transition-colors ${
+                  isOnToday ? "invisible pointer-events-none" : ""
+                }`}
+                tabIndex={isOnToday ? -1 : undefined}
+                aria-hidden={isOnToday || undefined}
+                title="Go to today"
+              >
+                Today
+              </button>
               <button
                 onClick={() => navigateWeek(1)}
                 disabled={loading || weekOffset >= 1}
@@ -4555,11 +4571,105 @@ export default function WeekPlan({ onOpenNote }: { onOpenNote: (path: string, na
                 »
               </button>
             </div>
-            <div className="flex gap-1 items-center flex-wrap justify-end">
+            {/* Day navigation — shown for one day, or a window through the week */}
+            {(viewMode === "day" || windowed) && (
+              <div className="flex items-center gap-2 flex-1 basis-80 min-w-0 max-w-lg mx-auto">
+                <button
+                  onClick={() => navigateDay(-1)}
+                  disabled={loading || (windowed && selectedDayIdx <= 0)}
+                  className="px-1 sm:px-2 py-1 text-gray-400 hover:text-gray-700 text-lg font-medium transition-colors disabled:opacity-20"
+                  title="Previous day"
+                >
+                  ‹
+                </button>
+                {/* Wraps: at a larger text size seven days and two arrows are
+                    wider than a phone, and the row was running past the right
+                    edge with the last days unreachable. A second line costs
+                    40px and only appears when it's needed. */}
+                <div className="flex flex-wrap gap-1 flex-1 justify-center min-w-0">
+                  {data.days.map((d, i) => {
+                    const isSelected = i === selectedDayIdx;
+                    const isVisible = windowed && visibleDays.includes(i);
+                    const isToday = i === todayIdx;
+                    const shortName = DAY_SHORT[i];
+                    return (
+                      <button
+                        key={d.day}
+                        onClick={() => goToDay(i)}
+                        onDragOver={(e) => {
+                          // Day buttons accept carry/bucket drops — carry to THAT day,
+                          // regardless of which day is being viewed
+                          const types = e.dataTransfer.types;
+                          if (types.includes("carry-task") || types.includes("carry-group") || types.includes("bucket-task") || types.includes("daily-carry-task") || types.includes("daily-carry-day")) {
+                            e.preventDefault();
+                            e.stopPropagation();
+                            setDayNavDropTarget(i);
+                          }
+                        }}
+                        onDragLeave={() => setDayNavDropTarget((prev) => (prev === i ? null : prev))}
+                        onDrop={(e) => {
+                          setDayNavDropTarget(null);
+                          e.stopPropagation();
+                          if (e.dataTransfer.types.includes("carry-task")) {
+                            try { const { carryIdx } = JSON.parse(e.dataTransfer.getData("carry-task")); pullFromCarry(carryIdx, i); return; } catch { /* ignore */ }
+                          }
+                          if (e.dataTransfer.types.includes("carry-group")) {
+                            try { const { groupName } = JSON.parse(e.dataTransfer.getData("carry-group")); pullCarryGroup(groupName, i); return; } catch { /* ignore */ }
+                          }
+                          if (e.dataTransfer.types.includes("bucket-task")) {
+                            try { const { bucketIdx } = JSON.parse(e.dataTransfer.getData("bucket-task")); pullFromBucket(bucketIdx, i); return; } catch { /* ignore */ }
+                          }
+                          if (e.dataTransfer.types.includes("daily-carry-task")) {
+                            try { const { dayIdx: fromDay, taskIdx: fromTask } = JSON.parse(e.dataTransfer.getData("daily-carry-task")); moveTaskToDay(fromDay, fromTask, i); return; } catch { /* ignore */ }
+                          }
+                          if (e.dataTransfer.types.includes("daily-carry-day")) {
+                            try { const { dayIdx: fromDay } = JSON.parse(e.dataTransfer.getData("daily-carry-day")); moveOpenTasksToDay(fromDay, i); return; } catch { /* ignore */ }
+                          }
+                        }}
+                        className={`flex flex-col items-center px-1 sm:px-2 py-1 rounded text-xs font-medium transition-colors min-w-[34px] sm:min-w-[40px] ${
+                          dayNavDropTarget === i ? "ring-2 ring-purple-400 " : ""
+                        }${
+                          isSelected
+                            ? "bg-blue-600 text-white"
+                            : isVisible
+                              ? "bg-blue-100 text-blue-700 hover:bg-blue-200"
+                              : isToday
+                                ? "bg-blue-50 text-blue-600 hover:bg-blue-100"
+                                : "hover:opacity-80"
+                        }`}
+                        style={!(isSelected || isVisible || isToday) ? { color: "var(--text-secondary)" } : undefined}
+                      >
+                        <span>{shortName}</span>
+                        <span className={`text-[10px] ${
+                          isSelected ? "text-blue-100"
+                            : isVisible ? "text-blue-400"
+                            : d.tasks.filter(t => !t.done && taskVisibleInMode(t.text)).length > 0 ? "text-gray-500" : "text-gray-300"
+                        }`}>
+                          {d.tasks.filter(t => !t.done && taskVisibleInMode(t.text)).length}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+                <button
+                  onClick={() => navigateDay(1)}
+                  disabled={loading || (windowed && selectedDayIdx >= 6)}
+                  className="px-1 sm:px-2 py-1 text-gray-400 hover:text-gray-700 text-lg font-medium transition-colors disabled:opacity-20"
+                  title="Next day"
+                >
+                  ›
+                </button>
+              </div>
+            )}
+          </div>
+          {/* Then what is shown. Free to wrap: there is nothing above it
+              to disturb, and folding a cluster away keeps it to one line. */}
+          <div className="flex gap-1 items-center flex-wrap justify-end text-sm">
               {/* Context filter — toggleable chips, combine freely; only when contexts are configured.
                   Core three always show; custom contexts only when present in this week or selected. */}
               {ctxEnabled && (
                 <Cluster kind="tag" label="Tag" open={openCluster === "tag"} onToggle={() => toggleCluster("tag")}
+                  folded={isFolded("Tag")} onFold={(f) => setFolded("Tag", f)}
                   summary={ctxSel.length ? ctxSel.map((c) => c.charAt(0).toUpperCase() + c.slice(1)).join("+") : "All"}>
                   {allContextNames(ctxMap, ctxTags).filter((name) => {
                     if (["work", "volunteer", "personal"].includes(name)) return true;
@@ -4591,6 +4701,7 @@ export default function WeekPlan({ onOpenNote }: { onOpenNote: (path: string, na
               )}
               {/* Filter cluster: grouping, group dropdown, done visibility */}
               <Cluster kind="filter" label="Filter" open={openCluster === "filter"} onToggle={() => toggleCluster("filter")}
+                  folded={isFolded("Filter")} onFold={(f) => setFolded("Filter", f)}
                 summary={filterGroup || (groupView ? "Grouped" : "Flat")}>
               <button
                 onClick={() => setGroupView(!groupView)}
@@ -4634,6 +4745,7 @@ export default function WeekPlan({ onOpenNote }: { onOpenNote: (path: string, na
 
               {/* View cluster — layout modes */}
               <Cluster kind="view" label="View" open={openCluster === "view"} onToggle={() => toggleCluster("view")}
+                  folded={isFolded("View")} onFold={(f) => setFolded("View", f)}
                 summary={columns < VIEW_COLUMNS[viewMode]
                   ? `${VIEW_LABELS[viewMode]} · ${columns}`   // narrowed to fit the text size
                   : VIEW_LABELS[viewMode]}>
@@ -4670,98 +4782,6 @@ export default function WeekPlan({ onOpenNote }: { onOpenNote: (path: string, na
                 {pinFilters ? "✦" : "✧"}
               </button>
             </div>
-          </div>
-
-          {/* Day navigation bar — shown for one day, or a window through the week */}
-          {(viewMode === "day" || windowed) && (
-            <div className="flex items-center gap-2 max-w-lg mx-auto min-w-0">
-              <button
-                onClick={() => navigateDay(-1)}
-                disabled={loading || (windowed && selectedDayIdx <= 0)}
-                className="px-1 sm:px-2 py-1 text-gray-400 hover:text-gray-700 text-lg font-medium transition-colors disabled:opacity-20"
-                title="Previous day"
-              >
-                ‹
-              </button>
-              {/* Wraps: at a larger text size seven days and two arrows are
-                  wider than a phone, and the row was running past the right
-                  edge with the last days unreachable. A second line costs
-                  40px and only appears when it's needed. */}
-              <div className="flex flex-wrap gap-1 flex-1 justify-center min-w-0">
-                {data.days.map((d, i) => {
-                  const isSelected = i === selectedDayIdx;
-                  const isVisible = windowed && visibleDays.includes(i);
-                  const isToday = i === todayIdx;
-                  const shortName = DAY_SHORT[i];
-                  return (
-                    <button
-                      key={d.day}
-                      onClick={() => goToDay(i)}
-                      onDragOver={(e) => {
-                        // Day buttons accept carry/bucket drops — carry to THAT day,
-                        // regardless of which day is being viewed
-                        const types = e.dataTransfer.types;
-                        if (types.includes("carry-task") || types.includes("carry-group") || types.includes("bucket-task") || types.includes("daily-carry-task") || types.includes("daily-carry-day")) {
-                          e.preventDefault();
-                          e.stopPropagation();
-                          setDayNavDropTarget(i);
-                        }
-                      }}
-                      onDragLeave={() => setDayNavDropTarget((prev) => (prev === i ? null : prev))}
-                      onDrop={(e) => {
-                        setDayNavDropTarget(null);
-                        e.stopPropagation();
-                        if (e.dataTransfer.types.includes("carry-task")) {
-                          try { const { carryIdx } = JSON.parse(e.dataTransfer.getData("carry-task")); pullFromCarry(carryIdx, i); return; } catch { /* ignore */ }
-                        }
-                        if (e.dataTransfer.types.includes("carry-group")) {
-                          try { const { groupName } = JSON.parse(e.dataTransfer.getData("carry-group")); pullCarryGroup(groupName, i); return; } catch { /* ignore */ }
-                        }
-                        if (e.dataTransfer.types.includes("bucket-task")) {
-                          try { const { bucketIdx } = JSON.parse(e.dataTransfer.getData("bucket-task")); pullFromBucket(bucketIdx, i); return; } catch { /* ignore */ }
-                        }
-                        if (e.dataTransfer.types.includes("daily-carry-task")) {
-                          try { const { dayIdx: fromDay, taskIdx: fromTask } = JSON.parse(e.dataTransfer.getData("daily-carry-task")); moveTaskToDay(fromDay, fromTask, i); return; } catch { /* ignore */ }
-                        }
-                        if (e.dataTransfer.types.includes("daily-carry-day")) {
-                          try { const { dayIdx: fromDay } = JSON.parse(e.dataTransfer.getData("daily-carry-day")); moveOpenTasksToDay(fromDay, i); return; } catch { /* ignore */ }
-                        }
-                      }}
-                      className={`flex flex-col items-center px-1 sm:px-2 py-1 rounded text-xs font-medium transition-colors min-w-[34px] sm:min-w-[40px] ${
-                        dayNavDropTarget === i ? "ring-2 ring-purple-400 " : ""
-                      }${
-                        isSelected
-                          ? "bg-blue-600 text-white"
-                          : isVisible
-                            ? "bg-blue-100 text-blue-700 hover:bg-blue-200"
-                            : isToday
-                              ? "bg-blue-50 text-blue-600 hover:bg-blue-100"
-                              : "hover:opacity-80"
-                      }`}
-                      style={!(isSelected || isVisible || isToday) ? { color: "var(--text-secondary)" } : undefined}
-                    >
-                      <span>{shortName}</span>
-                      <span className={`text-[10px] ${
-                        isSelected ? "text-blue-100"
-                          : isVisible ? "text-blue-400"
-                          : d.tasks.filter(t => !t.done && taskVisibleInMode(t.text)).length > 0 ? "text-gray-500" : "text-gray-300"
-                      }`}>
-                        {d.tasks.filter(t => !t.done && taskVisibleInMode(t.text)).length}
-                      </span>
-                    </button>
-                  );
-                })}
-              </div>
-              <button
-                onClick={() => navigateDay(1)}
-                disabled={loading || (windowed && selectedDayIdx >= 6)}
-                className="px-1 sm:px-2 py-1 text-gray-400 hover:text-gray-700 text-lg font-medium transition-colors disabled:opacity-20"
-                title="Next day"
-              >
-                ›
-              </button>
-            </div>
-          )}
           </div>
       )}
 
