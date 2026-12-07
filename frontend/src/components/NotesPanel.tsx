@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef, useCallback } from "react";
 import MDEditor from "@uiw/react-md-editor";
 import { api } from "../api";
-import { findOpenAPs, markHarvested, defaultSections, canonicalGroup, type FoundAP } from "../actionPoints";
+import { findOpenAPs, markHarvested, markDropped, defaultSections, canonicalGroup, type FoundAP } from "../actionPoints";
 import { caretOffsetTop } from "../caretView";
 
 const VAULT_NAME = "Home";
@@ -467,6 +467,8 @@ function APHarvest({ dayName, weekOffset, manualFile }: {
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [expandedSections, setExpandedSections] = useState<Set<string>>(new Set());
   const [busy, setBusy] = useState(false);
+  // Dropping writes to the notes, so the button asks once before it does
+  const [confirmDrop, setConfirmDrop] = useState(false);
 
   // Pre-select only the newest call's APs per file — long histories stay opt-in
   const applyDefaults = (found: APFile[]) => {
@@ -543,6 +545,30 @@ function APHarvest({ dayName, weekOffset, manualFile }: {
     return next;
   });
 
+  const allKeys = () => files.flatMap((f) => f.aps.map((a) => `${f.path}|${a.line}`));
+  const selectAll = () => {
+    setSelected(new Set(allKeys()));
+    setExpandedSections(new Set(files.flatMap((f) => f.aps.map((a) => `${f.path}|${a.section}`))));
+  };
+  const selectNone = () => { setSelected(new Set()); setConfirmDrop(false); };
+
+  /** Not current any more: mark the picked lines AP ✗ in their notes. No
+      bucket task is created — this is the way to retire an action point
+      that was never going to be done, so it stops being offered. */
+  const dismiss = async () => {
+    setBusy(true);
+    try {
+      for (const f of files) {
+        const lines = f.aps.filter((a) => selected.has(`${f.path}|${a.line}`)).map((a) => a.line);
+        if (lines.length === 0) continue;
+        await api.writeNote(f.path, markDropped(f.content, lines));
+      }
+      setConfirmDrop(false);
+      scan();
+    } catch { /* leave the panel open to retry */ }
+    setBusy(false);
+  };
+
   const harvest = async () => {
     setBusy(true);
     try {
@@ -563,6 +589,7 @@ function APHarvest({ dayName, weekOffset, manualFile }: {
       }
       await api.saveBucket(newTasks, bucket.pinned_groups);
       window.dispatchEvent(new CustomEvent("bucket-changed"));
+      setConfirmDrop(false);
       setOpen(false);
       scan();
     } catch { /* leave hint for retry */ }
@@ -580,6 +607,11 @@ function APHarvest({ dayName, weekOffset, manualFile }: {
       {open && (
         <div className="mt-1 border border-amber-200 rounded-lg p-2 space-y-1.5"
           style={{ backgroundColor: "var(--card)" }}>
+          <div className="flex items-center gap-2 text-[10px]" style={{ color: "var(--text-tertiary)" }}>
+            <span className="flex-1">{selected.size} of {total} picked</span>
+            <button onClick={selectAll} className="hover:underline">All</button>
+            <button onClick={selectNone} className="hover:underline">None</button>
+          </div>
           {files.map((f) => {
             const sections = [...new Set(f.aps.map((a) => a.section))];
             return (
@@ -633,10 +665,24 @@ function APHarvest({ dayName, weekOffset, manualFile }: {
             </div>
             );
           })}
-          <button onClick={harvest} disabled={busy || selected.size === 0}
-            className="w-full px-2 py-1 bg-amber-500 text-white rounded text-[10px] font-medium hover:bg-amber-600 disabled:opacity-50">
-            {busy ? "Creating…" : `🪣 ${selected.size} to Bucket (marks AP→ in the notes)`}
-          </button>
+          <div className="flex items-center gap-1">
+            <button onClick={harvest} disabled={busy || selected.size === 0}
+              title="Harvested lines become AP→ in the note, so they are never offered twice"
+              className="flex-1 px-2 py-1 bg-amber-500 text-white rounded text-[10px] font-medium hover:bg-amber-600 disabled:opacity-50">
+              {busy ? "Creating…" : `🪣 ${selected.size} to Bucket (marks AP→ in the notes)`}
+            </button>
+            <button
+              onClick={() => (confirmDrop ? dismiss() : setConfirmDrop(true))}
+              onBlur={() => setConfirmDrop(false)}
+              disabled={busy || selected.size === 0}
+              title="Not current any more — mark them AP ✗ in the note so they stop being offered"
+              className="px-2 py-1 rounded text-[10px] font-medium border transition-colors disabled:opacity-50 hover:opacity-80"
+              style={confirmDrop
+                ? { backgroundColor: "var(--text-secondary)", color: "var(--card)", borderColor: "var(--text-secondary)" }
+                : { color: "var(--text-secondary)", borderColor: "var(--border)" }}>
+              {confirmDrop ? `Drop ${selected.size}?` : "✗ Not current"}
+            </button>
+          </div>
         </div>
       )}
     </div>

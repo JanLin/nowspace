@@ -4,7 +4,11 @@
      - AP follow up with Maria
    Lifecycle markers, written back into the call file:
      AP→  harvested into the bucket (won't be offered again)
-     AP ✓ the task was completed in Nowspace — the log shows it's done */
+     AP ✓ the task was completed in Nowspace — the log shows it's done
+     AP ✗ dropped — no longer current, never offered again. The line stays
+          in the note: a call's action points are part of what was said,
+          and a dismissal is a record, not an erasure. Deleting the ✗ in
+          Obsidian brings the line back as an open AP. */
 
 export interface FoundAP {
   line: number; // 0-based line index
@@ -16,6 +20,7 @@ export interface FoundAP {
 const AP_LINE_RE = /^(\s*[-*]?\s*)AP([:\-]|\s)\s*(.+)$/;
 const HARVESTED_RE = /^(\s*[-*]?\s*)AP→/;
 const DONE_RE = /^(\s*[-*]?\s*)AP ✓/;
+const DROPPED_RE = /^(\s*[-*]?\s*)AP ✗/;
 
 /** Open (not yet harvested, not done) action points in a note,
     tagged with the nearest preceding ## section heading (call date). */
@@ -25,7 +30,7 @@ export function findOpenAPs(content: string): FoundAP[] {
   content.split("\n").forEach((line, i) => {
     const h = line.match(/^##+\s+(.+)$/);
     if (h) { section = h[1].trim(); return; }
-    if (HARVESTED_RE.test(line) || DONE_RE.test(line)) return;
+    if (HARVESTED_RE.test(line) || DONE_RE.test(line) || DROPPED_RE.test(line)) return;
     const m = line.match(AP_LINE_RE);
     if (m && m[3].trim()) out.push({ line: i, text: m[3].trim(), section });
   });
@@ -49,10 +54,21 @@ export function defaultSections(aps: FoundAP[]): Set<string> {
 
 /** Mark the given lines as harvested: "AP" → "AP→" */
 export function markHarvested(content: string, lines: number[]): string {
+  return mark(content, lines, "AP→");
+}
+
+/** Mark the given lines as dropped: "AP" → "AP ✗". They stay in the note
+    and stop being offered — the way to say "that one is no longer current"
+    without creating a bucket task just to discard it. */
+export function markDropped(content: string, lines: number[]): string {
+  return mark(content, lines, "AP ✗");
+}
+
+function mark(content: string, lines: number[], marker: string): string {
   const set = new Set(lines);
   return content.split("\n").map((line, i) => {
     if (!set.has(i)) return line;
-    return line.replace(/^(\s*[-*]?\s*)AP\b/, "$1AP→");
+    return line.replace(/^(\s*[-*]?\s*)AP\b/, `$1${marker}`);
   }).join("\n");
 }
 
