@@ -8,7 +8,7 @@ import { Cluster, useFoldedClusters } from "../clusters";
 import VaultBrowser, { type VaultBrowserState } from "./VaultBrowser";
 import HabitStrip, { type HabitTime } from "./HabitStrip";
 import { shiftTime } from "../timefmt";
-import { markDone as markAPDone } from "../actionPoints";
+import { markDone as markAPDone, canonicalGroup } from "../actionPoints";
 import { weekSources, externalRef, WEEK_CHANGED_EVENT } from "../surfaces";
 import { resolveLink, longPressProps } from "../links";
 import { visibleViewportBottom } from "../caretView";
@@ -1992,6 +1992,54 @@ export default function WeekPlan({ onOpenNote }: { onOpenNote: (path: string, na
         ?.scrollIntoView({ block: "nearest" });
     }, 60);
   };
+
+  /** Several tasks onto one day in one change. The ⚡ action-point strip
+      books a whole call's worth at once, and calling addTask per task
+      would have each of them start from the same stale snapshot — only
+      the last would survive. Groups are matched to the casing the day
+      already uses, so an AP from "rotary" joins "Rotary" instead of
+      starting a twin heading. */
+  const addTasksToDay = (dayIdx: number, items: { text: string; group?: string | null }[]) => {
+    if (!data || items.length === 0) return;
+    const days = data.days.map((d, di) => {
+      if (di !== dayIdx) return d;
+      const tasks = [...d.tasks];
+      items.forEach((it) => {
+        const group = canonicalGroup(it.group || "", tasks.map((t) => t.text));
+        let fullText = group ? `${group}: ${it.text}` : it.text;
+        if (ctxEnabled && ctxSel.length > 0 && !ctxSel.includes(resolveContext(fullText, ctxMap, ctxTags))) {
+          fullText = `${fullText} ${ctxTokenOf(ctxSel[0], ctxTags)}`;
+        }
+        const targetGroup = parseGroup(fullText).group;
+        let insertAt = tasks.length;
+        if (targetGroup) {
+          let lastOfGroup = -1;
+          tasks.forEach((t, i) => { if (parseGroup(t.text).group === targetGroup) lastOfGroup = i; });
+          if (lastOfGroup >= 0) insertAt = lastOfGroup + 1;
+        }
+        tasks.splice(insertAt, 0, {
+          links: [], clean_text: "",
+          text: fullText, done: false, source_file: "Plan Week.md", context: "", tags: [],
+          priority: "B", pillars: [], subtasks: [], focused: false, waiting: false,
+        });
+      });
+      return { ...d, tasks };
+    });
+    applyTaskChange(days);
+  };
+
+  // The notes panel owns the action points; only the week owns the week.
+  const bookRef = useRef(addTasksToDay);
+  bookRef.current = addTasksToDay;
+  useEffect(() => {
+    const onBook = (e: Event) => {
+      const d = (e as CustomEvent).detail as { dayIdx: number; items: { text: string; group?: string }[] };
+      if (typeof d?.dayIdx !== "number" || !Array.isArray(d.items)) return;
+      bookRef.current(d.dayIdx, d.items);
+    };
+    window.addEventListener("ap-book-day", onBook);
+    return () => window.removeEventListener("ap-book-day", onBook);
+  }, []);
 
   // Selection belongs to the day you're looking at
   useEffect(() => { setSelectedTask(null); }, [selectedDayIdx, viewMode, weekOffset]);

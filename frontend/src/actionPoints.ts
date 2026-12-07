@@ -3,7 +3,8 @@
      AP: send revised proposal
      - AP follow up with Maria
    Lifecycle markers, written back into the call file:
-     AP→  harvested into the bucket (won't be offered again)
+     AP→  taken into Nowspace — a bucket item or a task on a day
+          (won't be offered again)
      AP ✓ the task was completed in Nowspace — the log shows it's done
      AP ✗ dropped — no longer current, never offered again. The line stays
           in the note: a call's action points are part of what was said,
@@ -52,7 +53,9 @@ export function defaultSections(aps: FoundAP[]): Set<string> {
   return new Set([best ?? sections[sections.length - 1]]);
 }
 
-/** Mark the given lines as harvested: "AP" → "AP→" */
+/** Mark the given lines as taken: "AP" → "AP→". Same marker whether the
+    action went to the bucket or straight onto a day — the note's question
+    is only whether it is still waiting to be picked up. */
 export function markHarvested(content: string, lines: number[]): string {
   return mark(content, lines, "AP→");
 }

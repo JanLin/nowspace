@@ -458,6 +458,10 @@ function Scratchpad({ dayName, weekOffset, readOnly, onOpenNote, insertRef, move
 
 interface APFile { name: string; path: string; content: string; aps: FoundAP[]; group: string }
 
+/* Mon-first, matching the week file and the day strip above the plan. */
+const AP_DAYS = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"];
+const AP_DAY_SHORT = ["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"];
+
 function APHarvest({ dayName, weekOffset, manualFile }: {
   dayName: string; weekOffset: number;
   manualFile: { path: string; name: string; ts: number } | null;
@@ -551,6 +555,33 @@ function APHarvest({ dayName, weekOffset, manualFile }: {
     setExpandedSections(new Set(files.flatMap((f) => f.aps.map((a) => `${f.path}|${a.section}`))));
   };
   const selectNone = () => { setSelected(new Set()); setConfirmDrop(false); };
+
+  /** Straight onto a day of the week being viewed, skipping the bucket:
+      a call that ends with "do that on Thursday" has already been decided,
+      and routing it through the bucket only to schedule it back out is
+      ceremony. The line is marked AP→ exactly as a harvest does, and the
+      [[note]] travels with the task, so ticking it off still writes AP ✓
+      back into the call. */
+  const book = async (dayIdx: number) => {
+    setBusy(true);
+    try {
+      const items: { text: string; group: string }[] = [];
+      for (const f of files) {
+        const picked = f.aps.filter((a) => selected.has(`${f.path}|${a.line}`));
+        if (picked.length === 0) continue;
+        picked.forEach((a) => items.push({ text: `${a.text} [[${f.name}]]`, group: f.group }));
+        await api.writeNote(f.path, markHarvested(f.content, picked.map((a) => a.line)));
+      }
+      // One event for the lot: the week is one piece of state, and a
+      // dispatch per task would have each start from the same snapshot.
+      if (items.length > 0) {
+        window.dispatchEvent(new CustomEvent("ap-book-day", { detail: { dayIdx, items } }));
+      }
+      setConfirmDrop(false);
+      scan();
+    } catch { /* leave the panel open to retry */ }
+    setBusy(false);
+  };
 
   /** Not current any more: mark the picked lines AP ✗ in their notes. No
       bucket task is created — this is the way to retire an action point
@@ -665,22 +696,31 @@ function APHarvest({ dayName, weekOffset, manualFile }: {
             </div>
             );
           })}
-          <div className="flex items-center gap-1">
+          <div className="flex items-center gap-1 flex-wrap">
+            {AP_DAY_SHORT.map((short, i) => (
+              <button key={short} onClick={() => book(i)} disabled={busy || selected.size === 0}
+                title={`Put the ${selected.size} picked on ${AP_DAYS[i].replace(/^./, (c) => c.toUpperCase())} of this week — marks AP→ in the note`}
+                className={`px-1.5 py-1 rounded text-[10px] font-medium border transition-colors disabled:opacity-40 hover:opacity-80 ${
+                  AP_DAYS[i] === dayName ? "bg-amber-500 text-white border-amber-500" : ""}`}
+                style={AP_DAYS[i] === dayName ? undefined : { color: "var(--text-secondary)", borderColor: "var(--border)" }}>
+                {short}
+              </button>
+            ))}
             <button onClick={harvest} disabled={busy || selected.size === 0}
-              title="Harvested lines become AP→ in the note, so they are never offered twice"
-              className="flex-1 px-2 py-1 bg-amber-500 text-white rounded text-[10px] font-medium hover:bg-amber-600 disabled:opacity-50">
-              {busy ? "Creating…" : `🪣 ${selected.size} to Bucket (marks AP→ in the notes)`}
+              title={`Put the ${selected.size} picked in the bucket — marks AP→ in the note, so they are never offered twice`}
+              className="px-2 py-1 bg-amber-500 text-white rounded text-[11px] disabled:opacity-50 hover:bg-amber-600 transition-colors">
+              {busy ? "…" : "🪣"}
             </button>
             <button
               onClick={() => (confirmDrop ? dismiss() : setConfirmDrop(true))}
               onBlur={() => setConfirmDrop(false)}
               disabled={busy || selected.size === 0}
-              title="Not current any more — mark them AP ✗ in the note so they stop being offered"
-              className="px-2 py-1 rounded text-[10px] font-medium border transition-colors disabled:opacity-50 hover:opacity-80"
+              title={`Not current any more — mark the ${selected.size} picked AP ✗ in the note so they stop being offered. Press twice.`}
+              className="px-2 py-1 rounded text-[11px] font-medium border transition-colors disabled:opacity-50 hover:opacity-80"
               style={confirmDrop
                 ? { backgroundColor: "var(--text-secondary)", color: "var(--card)", borderColor: "var(--text-secondary)" }
                 : { color: "var(--text-secondary)", borderColor: "var(--border)" }}>
-              {confirmDrop ? `Drop ${selected.size}?` : "✗ Not current"}
+              {confirmDrop ? `✗ ${selected.size}?` : "✗"}
             </button>
           </div>
         </div>
