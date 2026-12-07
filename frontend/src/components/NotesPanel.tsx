@@ -530,9 +530,11 @@ function APHarvest({ dayName, weekOffset, manualFile }: {
   useEffect(() => {
     scan();
     window.addEventListener("notes-saved", scan);
+    window.addEventListener("ap-rescan", scan);   // an undo put a marker back
     window.addEventListener("focus", scan);
     return () => {
       window.removeEventListener("notes-saved", scan);
+      window.removeEventListener("ap-rescan", scan);
       window.removeEventListener("focus", scan);
     };
   }, [scan]);
@@ -566,16 +568,21 @@ function APHarvest({ dayName, weekOffset, manualFile }: {
     setBusy(true);
     try {
       const items: { text: string; group: string }[] = [];
+      const notes: { path: string; lines: number[] }[] = [];
       for (const f of files) {
         const picked = f.aps.filter((a) => selected.has(`${f.path}|${a.line}`));
         if (picked.length === 0) continue;
         picked.forEach((a) => items.push({ text: `${a.text} [[${f.name}]]`, group: f.group }));
-        await api.writeNote(f.path, markHarvested(f.content, picked.map((a) => a.line)));
+        const lines = picked.map((a) => a.line);
+        await api.writeNote(f.path, markHarvested(f.content, lines));
+        notes.push({ path: f.path, lines });
       }
       // One event for the lot: the week is one piece of state, and a
       // dispatch per task would have each start from the same snapshot.
+      // The lines travel with it so the week's undo can put the AP→ back
+      // to AP — undoing the day without the note would lose the action.
       if (items.length > 0) {
-        window.dispatchEvent(new CustomEvent("ap-book-day", { detail: { dayIdx, items } }));
+        window.dispatchEvent(new CustomEvent("ap-book-day", { detail: { dayIdx, items, notes } }));
       }
       setConfirmDrop(false);
       scan();

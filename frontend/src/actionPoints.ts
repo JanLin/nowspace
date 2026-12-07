@@ -67,6 +67,19 @@ export function markDropped(content: string, lines: number[]): string {
   return mark(content, lines, "AP ✗");
 }
 
+/** Put taken lines back to open: "AP→" → "AP". Undoing the booking of an
+    action point has to undo the mark too — otherwise the action is gone
+    from the day AND never offered again, which is the one outcome nobody
+    asked for. Only lines that are still AP→ are touched, so an undo that
+    arrives after the note moved on changes nothing. */
+export function markOpen(content: string, lines: number[]): string {
+  const set = new Set(lines);
+  return content.split("\n").map((line, i) => {
+    if (!set.has(i)) return line;
+    return line.replace(/^(\s*[-*]?\s*)AP→/, "$1AP");
+  }).join("\n");
+}
+
 function mark(content: string, lines: number[], marker: string): string {
   const set = new Set(lines);
   return content.split("\n").map((line, i) => {

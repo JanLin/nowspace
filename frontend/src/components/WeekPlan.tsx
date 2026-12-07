@@ -8,7 +8,7 @@ import { Cluster, useFoldedClusters } from "../clusters";
 import VaultBrowser, { type VaultBrowserState } from "./VaultBrowser";
 import HabitStrip, { type HabitTime } from "./HabitStrip";
 import { shiftTime } from "../timefmt";
-import { markDone as markAPDone, canonicalGroup } from "../actionPoints";
+import { markDone as markAPDone, markHarvested, markOpen, canonicalGroup } from "../actionPoints";
 import { weekSources, externalRef, WEEK_CHANGED_EVENT } from "../surfaces";
 import { resolveLink, longPressProps } from "../links";
 import { visibleViewportBottom } from "../caretView";
@@ -666,18 +666,24 @@ export default function WeekPlan({ onOpenNote }: { onOpenNote: (path: string, na
     type: "tasks" | "goals" | "both";
     days: DayTasks[];
     goals: string[];
+    // Work this change also did outside the week file, which undo has to
+    // put back and redo has to do again. Booking an action point marks
+    // AP→ in a call note; restoring the day without restoring the note
+    // would leave the action in neither place.
+    side?: { undo: () => Promise<void>; redo: () => Promise<void> };
   };
   const undoStack = useRef<UndoEntry[]>([]);
   const redoStack = useRef<UndoEntry[]>([]);
   const MAX_UNDO = 40;
   const [, setUndoCount] = useState(0); // triggers re-render for indicator
 
-  const pushUndo = (type: UndoEntry["type"] = "tasks") => {
+  const pushUndo = (type: UndoEntry["type"] = "tasks", side?: UndoEntry["side"]) => {
     if (!data) return;
     undoStack.current.push({
       type,
       days: JSON.parse(JSON.stringify(data.days)),
       goals: [...(data.goals || [])],
+      side,
     });
     if (undoStack.current.length > MAX_UNDO) undoStack.current.shift();
     redoStack.current = []; // clear redo on new action
@@ -692,6 +698,7 @@ export default function WeekPlan({ onOpenNote }: { onOpenNote: (path: string, na
       type: entry.type,
       days: JSON.parse(JSON.stringify(data.days)),
       goals: [...(data.goals || [])],
+      side: entry.side,
     });
     // Restore
     const restoredData = { ...data, days: entry.days, goals: entry.goals };
@@ -715,6 +722,7 @@ export default function WeekPlan({ onOpenNote }: { onOpenNote: (path: string, na
         await api.saveGoals(entry.goals, weekOffset);
       } catch { /* silent */ }
     }
+    await entry.side?.undo();
   };
 
   const performRedo = async () => {
@@ -725,6 +733,7 @@ export default function WeekPlan({ onOpenNote }: { onOpenNote: (path: string, na
       type: entry.type,
       days: JSON.parse(JSON.stringify(data.days)),
       goals: [...(data.goals || [])],
+      side: entry.side,
     });
     // Restore
     const restoredData = { ...data, days: entry.days, goals: entry.goals };
@@ -747,6 +756,7 @@ export default function WeekPlan({ onOpenNote }: { onOpenNote: (path: string, na
         await api.saveGoals(entry.goals, weekOffset);
       } catch { /* silent */ }
     }
+    await entry.side?.redo();
   };
 
   // Ctrl+Z / Ctrl+Shift+Z keyboard listener
@@ -909,9 +919,9 @@ export default function WeekPlan({ onOpenNote }: { onOpenNote: (path: string, na
   }, [data, weekOffset, dirty, addingAt]);
 
   /** Mutate week data with undo tracking. Call instead of setData+setDirty. */
-  const applyTaskChange = (newDays: DayTasks[]) => {
+  const applyTaskChange = (newDays: DayTasks[], side?: UndoEntry["side"]) => {
     if (!data) return;
-    pushUndo("tasks");
+    pushUndo("tasks", side);
     setData({ ...data, days: newDays });
     setDirty(true);
   };
@@ -2012,7 +2022,11 @@ export default function WeekPlan({ onOpenNote }: { onOpenNote: (path: string, na
       the last would survive. Groups are matched to the casing the day
       already uses, so an AP from "rotary" joins "Rotary" instead of
       starting a twin heading. */
-  const addTasksToDay = (dayIdx: number, items: { text: string; group?: string | null }[]) => {
+  const addTasksToDay = (
+    dayIdx: number,
+    items: { text: string; group?: string | null }[],
+    notes: { path: string; lines: number[] }[] = [],
+  ) => {
     if (!data || items.length === 0) return;
     const days = data.days.map((d, di) => {
       if (di !== dayIdx) return d;
@@ -2038,7 +2052,28 @@ export default function WeekPlan({ onOpenNote }: { onOpenNote: (path: string, na
       });
       return { ...d, tasks };
     });
-    applyTaskChange(days);
+    applyTaskChange(days, notes.length === 0 ? undefined : {
+      undo: () => remarkAPs(notes, markOpen),
+      redo: () => remarkAPs(notes, markHarvested),
+    });
+  };
+
+  /** Re-read each note and move the booked lines between AP and AP→.
+      Re-read rather than remember: the call note is a file other people
+      and other installations write to, and the marker is the only part of
+      it this is entitled to change. */
+  const remarkAPs = async (
+    notes: { path: string; lines: number[] }[],
+    mark: (content: string, lines: number[]) => string,
+  ) => {
+    for (const n of notes) {
+      try {
+        const note = await api.readNote(n.path);
+        const next = mark(note.content, n.lines);
+        if (next !== note.content) await api.writeNote(n.path, next);
+      } catch { /* the note moved or is being written — the week is still right */ }
+    }
+    window.dispatchEvent(new CustomEvent("ap-rescan"));
   };
 
   // The notes panel owns the action points; only the week owns the week.
@@ -2046,9 +2081,13 @@ export default function WeekPlan({ onOpenNote }: { onOpenNote: (path: string, na
   bookRef.current = addTasksToDay;
   useEffect(() => {
     const onBook = (e: Event) => {
-      const d = (e as CustomEvent).detail as { dayIdx: number; items: { text: string; group?: string }[] };
+      const d = (e as CustomEvent).detail as {
+        dayIdx: number;
+        items: { text: string; group?: string }[];
+        notes?: { path: string; lines: number[] }[];
+      };
       if (typeof d?.dayIdx !== "number" || !Array.isArray(d.items)) return;
-      bookRef.current(d.dayIdx, d.items);
+      bookRef.current(d.dayIdx, d.items, d.notes || []);
     };
     window.addEventListener("ap-book-day", onBook);
     return () => window.removeEventListener("ap-book-day", onBook);
