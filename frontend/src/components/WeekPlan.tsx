@@ -133,6 +133,19 @@ function parseGroup(rawText: string): { group: string; label: string } {
 }
 
 /** Get display text for a task, stripping [[wiki links]] if clean_text is available */
+/** What the backend would have parsed out of a task's text. A task made in
+    the browser has to carry the same two fields, or its [[note]] shows as
+    raw brackets with no 🔗 until the next reload re-reads the file: the row
+    renders clean_text and takes its link icon from links. Mirrors
+    _extract_wiki_links in obsidian_reader.py. */
+function withWikiLinks(text: string): { clean_text: string; links: TaskLink[] } {
+  const links: TaskLink[] = [];
+  for (const m of text.matchAll(/\[\[([^\]|]+)(?:\|([^\]]+))?\]\]/g)) {
+    links.push({ name: m[1].trim(), display_text: m[2]?.trim() || undefined });
+  }
+  return { clean_text: links.length ? text.replace(/\[\[[^\]]+\]\]/g, "").trim() : "", links };
+}
+
 function getDisplayText(task: Task): string {
   // clean_text has [[...]] stripped; fall back to parsing the label from group prefix
   const base = task.clean_text || task.text;
@@ -1950,7 +1963,7 @@ export default function WeekPlan({ onOpenNote }: { onOpenNote: (path: string, na
       fullText = `${fullText} ${ctxTokenOf(ctxSel[0], ctxTags)}`;
     }
     const newTask: Task = {
-      links: [], clean_text: "",
+      ...withWikiLinks(fullText),
       text: fullText, done: false, source_file: "Plan Week.md", context: "", tags: [], priority: "B", pillars: [], subtasks: [], focused: false, waiting: false,
     };
     // A task whose group already exists in the day joins it, wherever the
@@ -2018,7 +2031,7 @@ export default function WeekPlan({ onOpenNote }: { onOpenNote: (path: string, na
           if (lastOfGroup >= 0) insertAt = lastOfGroup + 1;
         }
         tasks.splice(insertAt, 0, {
-          links: [], clean_text: "",
+          ...withWikiLinks(fullText),
           text: fullText, done: false, source_file: "Plan Week.md", context: "", tags: [],
           priority: "B", pillars: [], subtasks: [], focused: false, waiting: false,
         });
