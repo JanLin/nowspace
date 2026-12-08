@@ -714,6 +714,27 @@ async def get_week_modified(offset: int = 0):
     return {"mtime": mtime}
 
 
+@router.get("/weeks")
+async def list_weeks():
+    """Which weeks there is a file for: the archive, this week, and next.
+
+    The week picker greys out everything else, so a jump back through the
+    calendar lands on a week that exists instead of on a 404. Labels only —
+    no task data is read, so this stays cheap enough to call when the
+    picker opens.
+    """
+    labels = {f"{year}-wk{week:02d}" for year, week, _p in _list_archived_week_files()}
+    cy, cw = _week_info_for_offset(0)
+    current = f"{cy}-wk{cw:02d}"
+    # Plan Week.md is this week by definition — the rollover seam runs on
+    # read, so even a stale file is about to become this week.
+    labels.add(current)
+    ny, nw = _week_info_for_offset(1)
+    if _next_week_file(ny, nw).exists():
+        labels.add(f"{ny}-wk{nw:02d}")
+    return {"weeks": sorted(labels), "current": current}
+
+
 @router.get("/week", response_model=WeekPlanResponse)
 async def get_week_plan(offset: int = 0):
     """Return all days' tasks from a week plan.
