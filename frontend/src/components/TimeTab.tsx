@@ -196,6 +196,23 @@ function Donut({ slices, onHover, onSelect }: {
 /** Per-device: whether the distribution column is shown. */
 const CHART_KEY = "nowspace-time-chart";
 
+/** 1024px: the width at which the log and the distribution can sit side
+ *  by side. Asked as a question rather than written as a class because
+ *  the two layouts anchor the chart to opposite edges — top of the column
+ *  on one side of it, bottom of the screen on the other — and a sticky
+ *  box cannot be given both a top and a bottom and still do as it is
+ *  told. */
+function useSideBySide(): boolean {
+  const [lg, setLg] = useState(() => window.matchMedia("(min-width: 1024px)").matches);
+  useEffect(() => {
+    const mq = window.matchMedia("(min-width: 1024px)");
+    const onChange = () => setLg(mq.matches);
+    mq.addEventListener("change", onChange);
+    return () => mq.removeEventListener("change", onChange);
+  }, []);
+  return lg;
+}
+
 export default function TimeTab({ active = true }: { active?: boolean }) {
   const [mode, setMode] = useState<"week" | "month" | "custom">("month");
   const [openCluster, setOpenCluster] = useState<"tag" | "view" | "filter" | null>(null);
@@ -402,12 +419,15 @@ export default function TimeTab({ active = true }: { active?: boolean }) {
   }, [visible, ctxMap, ctxTags]);
 
   // ── Invoice: per-day summaries for one company ─────────────
-  const invoice = useMemo(() => {
-    if (!invoiceCompany) return null;
+  /** The per-day summary for one company, whoever is asking. Export up at
+   *  the chart needs it for a company the select below has not been set to
+   *  yet, so it cannot be read off the memo. */
+  const invoiceFor = (forCompany: string) => {
+    if (!forCompany) return null;
     const days = new Map<string, { minutes: number; labels: Set<string> }>();
     entries.forEach((e) => {
       const { company, sub, label } = parseEntry(e.text);
-      if (company.toLowerCase() !== invoiceCompany.toLowerCase()) return;
+      if (company.toLowerCase() !== forCompany.toLowerCase()) return;
       const d = days.get(e.date) || { minutes: 0, labels: new Set() };
       d.minutes += e.minutes;
       d.labels.add(sub ? `${sub}: ${label}` : label);
@@ -415,18 +435,23 @@ export default function TimeTab({ active = true }: { active?: boolean }) {
     });
     const rows = [...days.entries()].sort().map(([d, v]) => ({ date: d, minutes: v.minutes, labels: [...v.labels] }));
     return { rows, total: rows.reduce((n, r) => n + r.minutes, 0) };
-  }, [entries, invoiceCompany]);
+  };
+
+  type Invoice = NonNullable<ReturnType<typeof invoiceFor>>;
+
+  const invoice = useMemo(() => invoiceFor(invoiceCompany), [entries, invoiceCompany]);
+
+  const invoiceMarkdown = (forCompany: string, inv: Invoice) => [
+    `# ${forCompany} — ${periodLabel}`,
+    "",
+    ...inv.rows.map((r) => `- ${r.date} — ${fmtH(r.minutes, quarterRound)}h: ${r.labels.join("; ")}`),
+    "",
+    `Total: ${fmtH(inv.total, quarterRound)}h`,
+  ].join("\n");
 
   const copyInvoice = () => {
     if (!invoice) return;
-    const lines = [
-      `# ${invoiceCompany} — ${periodLabel}`,
-      "",
-      ...invoice.rows.map((r) => `- ${r.date} — ${fmtH(r.minutes, quarterRound)}h: ${r.labels.join("; ")}`),
-      "",
-      `Total: ${fmtH(invoice.total, quarterRound)}h`,
-    ];
-    navigator.clipboard.writeText(lines.join("\n")).then(() => {
+    navigator.clipboard.writeText(invoiceMarkdown(invoiceCompany, invoice)).then(() => {
       setCopied(true);
       setTimeout(() => setCopied(false), 1500);
     });
@@ -621,6 +646,28 @@ export default function TimeTab({ active = true }: { active?: boolean }) {
    *  screen, not something the vault should carry everywhere. */
   const [showChart, setShowChart] = useState(() => localStorage.getItem(CHART_KEY) !== "0");
   const toggleChart = () => setShowChart((v) => { localStorage.setItem(CHART_KEY, v ? "0" : "1"); return !v; });
+  const sideBySide = useSideBySide();
+  /** Which company Export would take. The chart is what you are looking
+   *  at when you press it, so a selected slice wins; failing that the
+   *  filter the toolbar has narrowed to, and failing that whatever the
+   *  invoice select at the bottom is already set to. */
+  const chartCompany =
+    pieBy === "company" && expandedSlice && expandedSlice !== "Other" ? expandedSlice
+    : companyFilter && companyFilter !== "(no company)" ? companyFilter
+    : invoiceCompany;
+  const [exported, setExported] = useState(false);
+  /** Experiment: the invoice summary without scrolling to the bottom for
+   *  it. Sets the select below to the same company, so the figures it
+   *  copied can be checked against the rows there. */
+  const exportInvoice = () => {
+    const inv = invoiceFor(chartCompany);
+    if (!inv || inv.rows.length === 0) return;
+    setInvoiceCompany(chartCompany);
+    navigator.clipboard.writeText(invoiceMarkdown(chartCompany, inv)).then(() => {
+      setExported(true);
+      setTimeout(() => setExported(false), 1500);
+    });
+  };
   /** How tall the sticky head is, measured rather than guessed: the entry
    *  row loses its hint line while a timer runs, and the toolbar grows and
    *  shrinks as clusters fold. The distribution sticks just under it. */
@@ -922,22 +969,46 @@ export default function TimeTab({ active = true }: { active?: boolean }) {
           </div>
 
         </div>
+        {/* Distribution. Wide, it is its own column beside the log,
+            following it down the page from under the sticky head.
+            Narrow, there is no room for a second column and it used to
+            stack at the end — below the whole log and the invoice, which
+            is to say out of sight — so instead it anchors to the bottom
+            of the screen and stays there while the log scrolls behind
+            it. Both ways it is on screen; the Chart button is the only
+            thing that puts it away. */}
         {showChart && (
-          <aside className="w-full lg:w-[21rem] xl:w-[25rem] shrink-0 lg:sticky" style={{ top: headH + 8 }}>
-          {/* Distribution — its own column beside the log, following it down
-              the page. Pressing a slice filters the log next to it, so the two
-              are read together instead of one covering the other. */}
-          <div className="rounded-lg p-3" style={{ backgroundColor: "var(--bg-secondary)", border: "1px solid var(--border)" }}>
+          <aside
+            className={sideBySide
+              ? "w-[21rem] xl:w-[25rem] shrink-0 sticky self-start"
+              : "w-full sticky bottom-0 z-20"}
+            style={sideBySide ? { top: headH + 8 } : undefined}>
+          <div
+            className={`rounded-lg p-3 ${sideBySide ? "" : "max-h-[45vh] overflow-y-auto shadow-lg"}`}
+            style={{ backgroundColor: "var(--bg-secondary)", border: "1px solid var(--border)" }}>
             <div className="flex items-center justify-between mb-2">
               <h3 className="text-xs font-semibold" style={{ color: "var(--text)" }}>Distribution — total {fmtH(pieTotal, false)}h</h3>
-              <div className="flex items-center gap-0.5">
-                {(["company", "area"] as const).map((k) => (
-                  <button key={k} onClick={() => setPieBy(k)}
-                    className={`px-1.5 py-0.5 rounded text-[10px] capitalize ${pieBy === k ? "font-semibold" : ""}`}
-                    style={pieBy === k ? { backgroundColor: "var(--bg-active-solid)", color: "var(--text)" } : { color: "var(--text-secondary)" }}>
-                    {k}
-                  </button>
-                ))}
+              <div className="flex items-center gap-1 shrink-0">
+                <div className="flex items-center gap-0.5">
+                  {(["company", "area"] as const).map((k) => (
+                    <button key={k} onClick={() => setPieBy(k)}
+                      className={`px-1.5 py-0.5 rounded text-[10px] capitalize ${pieBy === k ? "font-semibold" : ""}`}
+                      style={pieBy === k ? { backgroundColor: "var(--bg-active-solid)", color: "var(--text)" } : { color: "var(--text-secondary)" }}>
+                      {k}
+                    </button>
+                  ))}
+                </div>
+                {/* Experiment: the invoice summary from up here, where you
+                    are already looking at the company, instead of at the
+                    bottom of the log. The one below stays as it was. */}
+                <button type="button" onClick={exportInvoice} disabled={!chartCompany}
+                  className="px-1.5 py-0.5 rounded text-[10px] font-medium disabled:opacity-40 disabled:cursor-default"
+                  style={{ backgroundColor: "var(--bg-tertiary)", color: "var(--text-secondary)" }}
+                  title={chartCompany
+                    ? `Copy ${chartCompany}'s invoice summary as markdown, and set the summary below to it`
+                    : "Tap a company — Export copies that company's invoice summary"}>
+                  {exported ? "Copied ✓" : "Export"}
+                </button>
               </div>
             </div>
             {pie.length === 0 ? (
