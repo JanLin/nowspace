@@ -7,7 +7,7 @@ import {
   repeatShort, repeatTooltip, type RepeatResult,
 } from "./Recurrence";
 import TaskCheck from "./TaskCheck";
-import { Cluster, useFoldedClusters } from "../clusters";
+import { Cluster, useFoldedClusters, useOneRowClusters } from "../clusters";
 import {
   STAGE_META, ESTIMATES, stageOf, applyResolution, type StageResolution,
   BindDialog, ReadyDialog, DormantDialog, DiscardDialog, EvictionDialog, WeeklyReview,
@@ -182,6 +182,15 @@ export default function Bucket({ onOpenNote }: { onOpenNote: (path: string, name
   const [openCluster, setOpenCluster] = useState<"tag" | "view" | "filter" | "stage" | null>(null);
   //: Folded clusters are a remembered preference, shared through the vault.
   const { isFolded, setFolded } = useFoldedClusters();
+  /** The same one-row rule as Plan and Time, but per row: Bucket's content
+   *  column is capped at 768px, so putting all four clusters on one line
+   *  would mean only ever two of them open. Each row holds its own line
+   *  instead. Stage is the lowest in rank (Jan, 2026-12-08), so it is the
+   *  first to give way; Tag is still the last. */
+  const tagViewRow = useRef<HTMLDivElement | null>(null);
+  const filterStageRow = useRef<HTMLDivElement | null>(null);
+  useOneRowClusters(tagViewRow, ["Tag", "View"]);
+  useOneRowClusters(filterStageRow, ["Filter", "Stage"]);
   const toggleCluster = (k: "tag" | "view" | "filter" | "stage") => setOpenCluster((prev) => (prev === k ? null : k));
   // Basic is plain GTD; Advanced is the funnel. Handoff has its own switch.
   const { funnel: funnelOn, handoff: handoffOn } = useAppMode();
@@ -1530,8 +1539,9 @@ export default function Bucket({ onOpenNote }: { onOpenNote: (path: string, name
           parks the bar flush against the nav. Rest layout is untouched: a
           sticky offset only applies once the box is stuck. */}
       <div className={`relative ${pinFilters ? "sticky -top-2 sm:-top-4 z-30 pb-2 -mx-2 px-2 sm:-mx-4 sm:px-4 border-b" : ""}`} style={pinFilters ? { background: 'var(--bg)', borderColor: 'var(--border)' } : undefined}>
-      {/* Toolbar — three labeled clusters: Tag / View / Filter */}
-      <div className="flex items-start flex-wrap gap-x-2 gap-y-1.5 text-xs pr-6" style={{ color: 'var(--text-secondary)' }}>
+      {/* Toolbar — Tag and View. One line: a cluster folds away to its chip
+          rather than the row wrapping and moving everything under it. */}
+      <div ref={tagViewRow} className="flex items-start flex-wrap gap-x-2 gap-y-1.5 text-xs pr-6" style={{ color: 'var(--text-secondary)' }}>
         <span className="whitespace-nowrap py-1.5">{visibleTaskCount} task{visibleTaskCount !== 1 ? "s" : ""}</span>
         {funnelOn && <button onClick={() => setReviewOpen(true)}
           className="whitespace-nowrap px-2 py-1 mt-0.5 rounded text-[10px] font-medium transition-colors"
@@ -1608,8 +1618,9 @@ export default function Bucket({ onOpenNote }: { onOpenNote: (path: string, name
         </Cluster>
       </div>
 
-      {/* Filter cluster — group chips */}
-      <div className="flex gap-1 items-center flex-wrap mt-1.5">
+      {/* Filter and Stage — the group chips and the funnel's lens, on their
+          own line and held to it the same way. */}
+      <div ref={filterStageRow} className="flex gap-1 items-center flex-wrap mt-1.5">
       <Cluster kind="filter" label="Filter" open={openCluster === "filter"} onToggle={() => toggleCluster("filter")}
         folded={isFolded("Filter")} onFold={(f) => setFolded("Filter", f)}
         summary={filterGroup || "All"}>
