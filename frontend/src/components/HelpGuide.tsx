@@ -182,7 +182,7 @@ const SECTIONS: { id?: string; title: string; img?: string; imgAlt?: string; img
     title: "Time — one timer, honest logs",
     body: [
       "Start the timer on whatever you're doing; stop it from the bar at the bottom of the Plan tab or from the Time tab. Entries are edited in place — click a time, duration or description and type. Past entries can be added manually with a start and end or a duration.",
-      "The distribution chart at the bottom shows where the period went, by company or life area. Tap a slice to filter the log to it; week, month and custom periods are a click away.",
+      "The filters sit at the top with the entry row under them, both stuck there as the log scrolls — starting or adding a time is one press away whatever you have scrolled past. On a wide screen the log and the distribution sit side by side: tap a slice or a legend row and the log beside it narrows to that company, and the chart opens into its sub-projects. The ◕ puts the chart away and gives the log the whole width; on a narrow screen the two stack instead.",
     ],
   },
   {

@@ -601,7 +601,9 @@ export default function App() {
           <div className={view === "habits" ? "max-w-3xl mx-auto" : "hidden"}>
             <Habits onOpenNote={showNote} />
           </div>
-          <div className={view === "time" ? "max-w-3xl mx-auto" : "hidden"}>
+          {/* Wider than the other single-column tabs: Time puts the log and
+              the distribution side by side, and 3xl left both cramped. */}
+          <div className={view === "time" ? "max-w-6xl mx-auto" : "hidden"}>
             {/* Hidden, not unmounted — so the tab has to be told when it is
                 being looked at, or it cannot know a day has passed. */}
             <TimeTab active={view === "time"} />
