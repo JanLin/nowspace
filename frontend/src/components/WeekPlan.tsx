@@ -3,6 +3,7 @@ import { api, type WeekPlanResponse, type DayTasks, type Task, type TaskLink, ty
 import NotesPanel from "./NotesPanel";
 import DiaryPanel from "./DiaryPanel";
 import NoteFilePicker from "./NoteFilePicker";
+import WeekPicker from "./WeekPicker";
 import TaskCheck from "./TaskCheck";
 import { Cluster, useFoldedClusters } from "../clusters";
 import VaultBrowser, { type VaultBrowserState } from "./VaultBrowser";
@@ -416,10 +417,16 @@ export default function WeekPlan({ onOpenNote }: { onOpenNote: (path: string, na
   // strip and never need it)
   const [actionMenu, setActionMenu] = useState<{ dayIdx: number; taskIdx: number } | null>(null);
   const [groupPicker, setGroupPicker] = useState<{ dayIdx: number; taskIdx: number } | null>(null);
+  /** The week calendar, opened from the week label. The toolbar arrows are
+   *  for the week next door; this is for a week in March. */
+  const [weekPickerOpen, setWeekPickerOpen] = useState(false);
+  /** Week labels that have a file, so the calendar can grey out the rest.
+   *  null until asked, and after an older backend that has no such route. */
+  const [availableWeeks, setAvailableWeeks] = useState<Set<string> | null>(null);
   // Any click outside the badge/menu dismisses the pickers (same pattern as
   // the Bucket tab) — wrappers carry .plan-pop so in-menu clicks survive
   useEffect(() => {
-    if (!priorityMenu && panelPrioMenu === null && carryPrioMenu === null && !groupDayMenu && !actionMenu && !groupPicker) return;
+    if (!priorityMenu && panelPrioMenu === null && carryPrioMenu === null && !groupDayMenu && !actionMenu && !groupPicker && !weekPickerOpen) return;
     const closeAll = () => {
       setPriorityMenu(null);
       setPanelPrioMenu(null);
@@ -427,6 +434,7 @@ export default function WeekPlan({ onOpenNote }: { onOpenNote: (path: string, na
       setGroupDayMenu(null);
       setActionMenu(null);
       setGroupPicker(null);
+      setWeekPickerOpen(false);
     };
     const close = (e: MouseEvent) => {
       if (!(e.target as Element | null)?.closest?.(".plan-pop")) closeAll();
@@ -440,7 +448,7 @@ export default function WeekPlan({ onOpenNote }: { onOpenNote: (path: string, na
       document.removeEventListener("mousedown", close);
       document.removeEventListener("keydown", onKey);
     };
-  }, [priorityMenu, panelPrioMenu, carryPrioMenu, groupDayMenu, actionMenu, groupPicker]);
+  }, [priorityMenu, panelPrioMenu, carryPrioMenu, groupDayMenu, actionMenu, groupPicker, weekPickerOpen]);
   const [groupView, setGroupView] = useState(true);
   const [filterGroup, setFilterGroup] = useState<string | null>(null);
   const [showCompleted, setShowCompleted] = useState(false);
@@ -1642,6 +1650,39 @@ export default function WeekPlan({ onOpenNote }: { onOpenNote: (path: string, na
 
     setWeekOffset(newOffset);
     await fetchWeek(newOffset);
+  };
+
+  /** Jump straight to a week, and to a day in it — the calendar's gesture.
+   *  Same seam as the arrows: pending edits are flushed before leaving, and
+   *  next week's file is created if that is where you are going. */
+  const jumpToWeek = async (offset: number, dayIdx?: number) => {
+    setWeekPickerOpen(false);
+    if (offset > 1) return;
+    if (offset === weekOffset) {
+      if (dayIdx !== undefined) goToDay(dayIdx);
+      return;
+    }
+    await flushIfDirty();
+    if (offset === 1) {
+      try {
+        await api.createNextWeek();
+      } catch (e) {
+        setError(e instanceof Error ? e.message : "Failed to create next week");
+        return;
+      }
+    }
+    if (dayIdx !== undefined) setSelectedDayIdx(dayIdx);
+    setWeekOffset(offset);
+    await fetchWeek(offset);
+  };
+
+  /** Which weeks the calendar may offer. Asked for when it opens rather than
+   *  on every week read: it is a directory listing, and it only matters while
+   *  the calendar is on screen. */
+  const openWeekPicker = async () => {
+    setWeekPickerOpen(true);
+    const r = await api.listWeeks();
+    setAvailableWeeks(r ? new Set(r.weeks) : null);
   };
 
   // Navigate one day forward/backward, wrapping across weeks
@@ -4498,6 +4539,8 @@ export default function WeekPlan({ onOpenNote }: { onOpenNote: (path: string, na
             const day = data.days[dayIdx];
             const isToday = dayIdx === todayIdx;
             const dayName = DAY_LABELS[day.day] || day.day;
+            // Same date the day strip and the file's own heading show
+            const dayNum = Number(viewedDateISO(weekOffset, dayIdx).slice(8));
             const filteredTasks = getFilteredTasks(day.tasks);
             const seqNumbers = computeSeqNumbers(filteredTasks);
             const taskCount = filteredTasks.filter((t) => !t.done).length;
@@ -4520,7 +4563,7 @@ export default function WeekPlan({ onOpenNote }: { onOpenNote: (path: string, na
                     onClick={() => { setSelectedDayIdx(dayIdx); setViewMode("day"); }}
                     className={`text-xs font-bold hover:text-blue-600 transition-colors ${isToday ? "text-blue-700" : "text-gray-600"}`}
                   >
-                    {dayName}
+                    {dayName} <span className="font-medium opacity-60">{dayNum}</span>
                   </button>
                   <div className="flex items-center gap-1">
                     <span className="text-[10px] text-gray-400">
@@ -4745,7 +4788,16 @@ export default function WeekPlan({ onOpenNote }: { onOpenNote: (path: string, na
               >
                 «
               </button>
-              <span className="font-medium whitespace-nowrap" style={{ color: "var(--text)" }}>
+              {/* The label is the door to the calendar. The « » arrows next
+                  to it are for the week either side; a week in March is a
+                  dozen presses away by arrow and one by date. */}
+              <div className="relative plan-pop">
+                <button
+                  onClick={(e) => { e.stopPropagation(); if (weekPickerOpen) setWeekPickerOpen(false); else openWeekPicker(); }}
+                  className="font-medium whitespace-nowrap px-1 -mx-1 rounded hover:bg-theme-hover transition-colors"
+                  style={{ color: "var(--text)" }}
+                  title="Pick a week — the calendar reaches back as far as the archive does"
+                >
                 {(() => {
                   const m = data.week_label.match(/wk(\d+)/i);
                   if (m) return `Week ${m[1]}`;
@@ -4761,7 +4813,16 @@ export default function WeekPlan({ onOpenNote }: { onOpenNote: (path: string, na
                   }
                   return data.week_label;
                 })()}
-              </span>
+                </button>
+                {weekPickerOpen && (
+                  <WeekPicker
+                    weekOffset={weekOffset}
+                    selectedDayIdx={selectedDayIdx}
+                    available={availableWeeks}
+                    onPick={jumpToWeek}
+                  />
+                )}
+              </div>
               {/* Always rendered, invisible when you are already on today.
                   It used to come and go, and since it sits between the week
                   and the » arrow, every step off today made this row 49px
@@ -4789,14 +4850,26 @@ export default function WeekPlan({ onOpenNote }: { onOpenNote: (path: string, na
                 »
               </button>
             </div>
-            {/* Day navigation — shown for one day, or a window through the week */}
-            {(viewMode === "day" || windowed) && (
+            {/* Day navigation — always here. It used to appear only for one
+                day or a window through the week, so choosing Mon-Fri, Full
+                week or Weekend took the whole row away: the counts, the drop
+                targets and the week at a glance went with it, and the header
+                changed height on a press that was about column widths. The
+                row stays; what changes is what a press means. The ‹ › arrows
+                step the viewed day, so where there is no viewed day they go
+                invisible rather than dead — the same trick the Today pill
+                uses, and the row keeps its geometry. */}
+            {(() => {
+              const dayStepper = viewMode === "day" || windowed;
+              return (
               <div className="flex items-center gap-2 flex-1 basis-80 min-w-0 max-w-lg mx-auto">
                 <button
                   onClick={() => navigateDay(-1)}
                   disabled={loading || (windowed && selectedDayIdx <= 0)}
-                  className="px-1 sm:px-2 py-1 text-gray-400 hover:text-gray-700 text-lg font-medium transition-colors disabled:opacity-20"
+                  className={`px-1 sm:px-2 py-1 text-gray-400 hover:text-gray-700 text-lg font-medium transition-colors disabled:opacity-20 ${dayStepper ? "" : "invisible pointer-events-none"}`}
                   title="Previous day"
+                  tabIndex={dayStepper ? undefined : -1}
+                  aria-hidden={!dayStepper || undefined}
                 >
                   ‹
                 </button>
@@ -4806,14 +4879,21 @@ export default function WeekPlan({ onOpenNote }: { onOpenNote: (path: string, na
                     40px and only appears when it's needed. */}
                 <div className="flex flex-wrap gap-1 flex-1 justify-center min-w-0">
                   {data.days.map((d, i) => {
-                    const isSelected = i === selectedDayIdx;
+                    // In a whole-week grid no single day is being viewed, so
+                    // nothing is marked selected and a press opens that day —
+                    // the same thing the column's own header already does.
+                    const isSelected = dayStepper && i === selectedDayIdx;
                     const isVisible = windowed && visibleDays.includes(i);
                     const isToday = i === todayIdx;
                     const shortName = DAY_SHORT[i];
+                    // The day of the month, the way the week file itself
+                    // writes a day ("##### Mon 6") and the day view shows it.
+                    const dayNum = Number(viewedDateISO(weekOffset, i).slice(8));
                     return (
                       <button
                         key={d.day}
-                        onClick={() => goToDay(i)}
+                        title={dayStepper ? undefined : `${DAY_LABELS[d.day] || d.day} ${dayNum} — open this day`}
+                        onClick={() => { if (dayStepper) goToDay(i); else { setSelectedDayIdx(i); setViewMode("day"); } }}
                         onDragOver={(e) => {
                           // Day buttons accept carry/bucket drops — carry to THAT day,
                           // regardless of which day is being viewed
@@ -4857,7 +4937,13 @@ export default function WeekPlan({ onOpenNote }: { onOpenNote: (path: string, na
                         }`}
                         style={!(isSelected || isVisible || isToday) ? { color: "var(--text-secondary)" } : undefined}
                       >
-                        <span>{shortName}</span>
+                        <span>
+                          {shortName}
+                          {/* Dimmer and smaller: the date answers "which
+                              Monday is this" without the name losing the
+                              glance, and the cell stays its old width. */}
+                          <span className={`ml-0.5 text-[10px] ${isSelected || isVisible ? "opacity-70" : "opacity-50"}`}>{dayNum}</span>
+                        </span>
                         <span className={`text-[10px] ${
                           isSelected ? "text-blue-100"
                             : isVisible ? "text-blue-400"
@@ -4872,13 +4958,16 @@ export default function WeekPlan({ onOpenNote }: { onOpenNote: (path: string, na
                 <button
                   onClick={() => navigateDay(1)}
                   disabled={loading || (windowed && selectedDayIdx >= 6)}
-                  className="px-1 sm:px-2 py-1 text-gray-400 hover:text-gray-700 text-lg font-medium transition-colors disabled:opacity-20"
+                  className={`px-1 sm:px-2 py-1 text-gray-400 hover:text-gray-700 text-lg font-medium transition-colors disabled:opacity-20 ${dayStepper ? "" : "invisible pointer-events-none"}`}
                   title="Next day"
+                  tabIndex={dayStepper ? undefined : -1}
+                  aria-hidden={!dayStepper || undefined}
                 >
                   ›
                 </button>
               </div>
-            )}
+              );
+            })()}
           </div>
           {/* Then what is shown. Free to wrap: there is nothing above it
               to disturb, and folding a cluster away keeps it to one line. */}
