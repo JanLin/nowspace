@@ -331,6 +331,14 @@ export const api = {
   getWeekModified: (offset: number = 0) =>
     request<{ mtime: number | null }>(`/plan/week-modified?offset=${offset}`),
 
+  // Which weeks hold a file, for the week picker's calendar. null when the
+  // backend is older than the route (Syncthing version skew across
+  // installations) — the picker then offers every week rather than
+  // pretending it knows which ones are empty.
+  listWeeks: () =>
+    request<{ weeks: string[]; current: string }>("/plan/weeks")
+      .catch(() => null),
+
   // allowArchive: only ever true when the owner has unlocked a past week.
   // The flag travels with the write because this route replaces every day
   // section of the file — see SaveWeekRequest.allow_archive.

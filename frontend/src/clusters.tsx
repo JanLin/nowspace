@@ -1,5 +1,5 @@
-import { useEffect, useReducer, useState } from "react";
-import type { CSSProperties, ReactNode } from "react";
+import { useEffect, useLayoutEffect, useReducer, useRef, useState } from "react";
+import type { CSSProperties, ReactNode, RefObject } from "react";
 import { api } from "./api";
 import { useAppMode } from "./appMode";
 
@@ -41,6 +41,13 @@ function useWide(): boolean {
 const overrides: Record<string, boolean> = {};
 const listeners = new Set<() => void>();
 
+/** The cluster the owner unfolded last, until the row that owns it picks
+ *  it up. Making room for it must never mean folding it again — a press
+ *  that undoes itself reads as a dead button. Held here only long enough
+ *  to reach the right row: left global, a Filter opened in Bucket would go
+ *  on protecting Filter over in Plan. */
+let lastUnfolded = "";
+
 /** Keyed by the cluster's own label, not its colour: Bucket's Stage wears
  *  the filter colour but folds on its own. */
 export function useFoldedClusters() {
@@ -57,6 +64,7 @@ export function useFoldedClusters() {
     overrides[key(label)] ?? app[key(label)] === true;
 
   const setFolded = (label: string, folded: boolean): void => {
+    if (!folded) lastUnfolded = label;
     overrides[key(label)] = folded;
     listeners.forEach((fn) => fn());
     api.saveAppSettings({ [key(label)]: folded })
@@ -64,7 +72,89 @@ export function useFoldedClusters() {
       .catch(() => {});  // the fold still holds for this session
   };
 
-  return { isFolded, setFolded };
+  /** Fold because the row ran out of width, not because anyone asked.
+   *  Deliberately NOT saved: a fold in the settings file follows you to
+   *  every other installation, and this one is about the width of this
+   *  window. It holds for the session and the next load decides again. */
+  const foldForFit = (label: string): void => {
+    if (overrides[key(label)] === true) return;
+    overrides[key(label)] = true;
+    listeners.forEach((fn) => fn());
+  };
+
+  return { isFolded, setFolded, foldForFit };
+}
+
+/* ── Keeping a toolbar on one row ───────────────────────────────────────
+ *
+ * Unfolding a cluster used to push the row onto a second line, which moves
+ * everything under it on the very press you are making. The row now gives
+ * up a cluster instead of a line: when it wraps, the least protected one
+ * still open is folded away to its chip, and again until it fits.
+ *
+ * Only ever folds. Growing the window back does not reopen anything —
+ * being open is the owner's choice to make, and making it for them would
+ * undo a fold they had asked for.
+ */
+export function useOneRowClusters(
+  ref: RefObject<HTMLElement | null>,
+  /** Labels most-protected first. The last one is folded first. */
+  keepOrder: string[],
+): void {
+  const wide = useWide();
+  const { isFolded, foldForFit } = useFoldedClusters();
+  /** This row's own copy of the guard, taken from the global one. */
+  const justOpened = useRef("");
+
+  // No dependency list on purpose: every render is a chance that a cluster
+  // grew, and measuring a handful of children is cheaper than tracking
+  // what might have changed. Each fold re-renders, so the effect walks
+  // down keepOrder one cluster at a time and stops when the row fits or
+  // there is nothing left it is allowed to fold.
+  useLayoutEffect(() => {
+    const row = ref.current;
+    // Below 640px every cluster is a chip already: there is nothing to give
+    // up, and the row is built to wrap there.
+    if (!row || !wide) return;
+
+    const fit = () => {
+      const kids = (Array.from(row.children) as HTMLElement[])
+        .filter((el) => el.offsetParent !== null && el.offsetWidth > 0);
+      // A row on a tab that is not on screen has no measurable children.
+      // It bails here, before it can adopt a guard meant for the row the
+      // owner is actually looking at.
+      if (kids.length < 2) return;
+      if (lastUnfolded && keepOrder.includes(lastUnfolded)) {
+        justOpened.current = lastUnfolded;
+        lastUnfolded = "";
+      }
+      // Measure the row against its tallest child rather than comparing the
+      // children to each other: the row centres them, so a short one (the
+      // pin toggle is 20px against a cluster's 26) sits at a different
+      // offsetTop on the very same line and would read as a wrap.
+      const tallest = Math.max(...kids.map((el) => el.offsetHeight));
+      if (row.clientHeight <= tallest + 2) {
+        // It fits, so the press that needed protecting has landed. Let the
+        // guard go: the next squeeze is a window being resized, and there
+        // the priority order should decide, not whatever was opened last.
+        //
+        justOpened.current = "";
+        return;
+      }
+      for (let i = keepOrder.length - 1; i >= 0; i--) {
+        const label = keepOrder[i];
+        if (label === justOpened.current) continue;
+        if (!isFolded(label)) { foldForFit(label); return; }
+      }
+      // Everything foldable is folded and it still wraps — let it wrap
+      // rather than close the cluster the owner just opened.
+    };
+
+    fit();
+    const ro = new ResizeObserver(fit);
+    ro.observe(row);
+    return () => ro.disconnect();
+  });
 }
 
 /* Collapsible cluster: as a compact chip ("TAG ▸ All") it expands on tap,
