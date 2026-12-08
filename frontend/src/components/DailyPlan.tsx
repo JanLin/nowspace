@@ -602,7 +602,7 @@ export default function DailyPlan({
                             dragOverIdx === planIdx
                               ? "border-t-2 border-blue-400"
                               : "border-t-2 border-transparent"
-                          } hover:bg-gray-50`
+                          } hover:bg-theme-hover`
                     }`}
                   >
                     <button
@@ -735,7 +735,7 @@ export default function DailyPlan({
                                     dragOverIdx === planIdx
                                       ? "border-t-2 border-blue-400"
                                       : "border-t-2 border-transparent"
-                                  } hover:bg-gray-50`
+                                  } hover:bg-theme-hover`
                             }`}
                           >
                             <button
