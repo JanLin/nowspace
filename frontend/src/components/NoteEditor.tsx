@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef, useCallback, useMemo } from "react";
 import MDEditor from "@uiw/react-md-editor";
 import { api } from "../api";
-import { findOpenAPs, markHarvested, defaultSections, canonicalGroup } from "../actionPoints";
+import { findOpenAPs, markHarvested, markDropped, defaultSections, canonicalGroup } from "../actionPoints";
 import { caretOffsetTop, caretRectFromOverlay, visibleViewportBottom } from "../caretView";
 
 const VAULT_NAME = "Home";
@@ -158,13 +158,15 @@ export default function NoteEditor({ initialPath, initialName, onClose, embedded
   const [showAPs, setShowAPs] = useState(false);
   const [apSelected, setApSelected] = useState<Set<number>>(new Set());
   const [apBusy, setApBusy] = useState(false);
+  // Dropping writes to the note, so the button asks once before it does
+  const [apConfirmDrop, setApConfirmDrop] = useState(false);
   const [refLinks, setRefLinks] = useState<Record<string, string>>({});
   const openAPs = useMemo(() => (loading ? [] : findOpenAPs(content)), [content, loading]);
 
   useEffect(() => {
     api.referenceLinks().then((r) => setRefLinks(r.links)).catch(() => {});
   }, []);
-  useEffect(() => { setShowAPs(false); }, [currentPath]);
+  useEffect(() => { setShowAPs(false); setApConfirmDrop(false); }, [currentPath]);
 
   // Pre-select only the newest call's APs — long histories stay opt-in
   const openAPPanel = () => {
@@ -201,6 +203,29 @@ export default function NoteEditor({ initialPath, initialName, onClose, embedded
       setShowAPs(false);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Failed to harvest action points");
+    }
+    setApBusy(false);
+  };
+
+  /** Not current any more: mark the picked lines AP ✗ in the note. No
+      bucket task is created — the action point is retired where it was
+      written, so no later scan offers it again. */
+  const dropAPs = async () => {
+    const picked = openAPs.filter((a) => apSelected.has(a.line));
+    if (picked.length === 0) return;
+    setApBusy(true);
+    try {
+      clearTimeout(saveTimerRef.current);
+      const marked = markDropped(content, picked.map((a) => a.line));
+      const res = await api.writeNote(currentPath, marked);
+      setContent(marked);
+      serverContentRef.current = marked;
+      setLastModified(res.modified);
+      setHasUnsaved(false);
+      setApConfirmDrop(false);
+      setApSelected(new Set());
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Failed to drop action points");
     }
     setApBusy(false);
   };
@@ -891,6 +916,13 @@ export default function NoteEditor({ initialPath, initialName, onClose, embedded
         {/* Action-point harvest panel */}
         {showAPs && openAPs.length > 0 && (
           <div className="px-4 py-2 border-b border-amber-200 bg-amber-50/60 max-h-52 overflow-y-auto">
+            <div className="flex items-center gap-2 text-[10px] text-amber-800/70 pb-1">
+              <span className="flex-1">{apSelected.size} of {openAPs.length} picked</span>
+              <button onClick={() => setApSelected(new Set(openAPs.map((a) => a.line)))}
+                className="hover:underline">All</button>
+              <button onClick={() => { setApSelected(new Set()); setApConfirmDrop(false); }}
+                className="hover:underline">None</button>
+            </div>
             {[...new Set(openAPs.map((a) => a.section))].map((sec) => (
               <div key={sec || "(top)"} className="mb-1">
                 {sec && <div className="text-[10px] font-medium text-amber-800/70 mb-0.5">{sec}</div>}
@@ -913,7 +945,19 @@ export default function NoteEditor({ initialPath, initialName, onClose, embedded
                 className="px-2 py-1 rounded text-[11px] font-medium bg-amber-600 text-white hover:bg-amber-700 disabled:opacity-40 transition-colors">
                 {apBusy ? "Adding..." : `→ Add ${apSelected.size} to bucket`}
               </button>
-              <span className="text-[9px] text-amber-700/60">harvested lines become AP→ in the note</span>
+              <button
+                onClick={() => (apConfirmDrop ? dropAPs() : setApConfirmDrop(true))}
+                onBlur={() => setApConfirmDrop(false)}
+                disabled={apBusy || apSelected.size === 0}
+                title="Not current any more — mark them AP ✗ in the note so they stop being offered"
+                className={`px-2 py-1 rounded text-[11px] font-medium border transition-colors disabled:opacity-40 ${
+                  apConfirmDrop
+                    ? "bg-gray-600 text-white border-gray-600"
+                    : "border-amber-300 text-amber-800/80 hover:bg-amber-100"
+                }`}>
+                {apConfirmDrop ? `Drop ${apSelected.size}?` : "✗ Not current"}
+              </button>
+              <span className="text-[9px] text-amber-700/60">AP→ harvested · AP ✗ dropped</span>
             </div>
           </div>
         )}

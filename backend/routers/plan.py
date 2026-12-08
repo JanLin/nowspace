@@ -1246,8 +1246,9 @@ async def carry_forward_tasks(req: CarryForwardRequest):
         day_data = result["days"][di]
         tasks = day_data.tasks if hasattr(day_data, "tasks") else day_data["tasks"]
 
-        # Format task line
-        task_text = item.text
+        # Format task line. Adopt the day's own spelling of the group so the
+        # carried task joins the group that is already there.
+        task_text = _adopt_group_casing(item.text, tasks)
         new_task = {
             "text": task_text,
             "done": False,
@@ -1260,7 +1261,7 @@ async def carry_forward_tasks(req: CarryForwardRequest):
             "focused": item.focused,
             "waiting": item.waiting,
         }
-        tasks.append(type(tasks[0])(**new_task) if tasks else new_task)
+        _insert_in_group_run(tasks, type(tasks[0])(**new_task) if tasks else new_task, task_text)
 
     # Now rewrite the file with the added tasks
     _rewrite_week_file(plan_file, original, result)
@@ -1527,6 +1528,49 @@ def _parse_group(text: str) -> tuple[str, str]:
             and not group.endswith("http") and not group.endswith("https")):
             return group, label
     return "", text
+
+
+def _task_text(t) -> str:
+    return t.text if hasattr(t, "text") else t.get("text", "")
+
+
+def _adopt_group_casing(text: str, tasks: list) -> str:
+    """Spell a group the way the destination day already spells it.
+
+    The writer below compares group names exactly, so "rotary: call" landing
+    beside "Rotary: book" would open a second "* rotary:" section for what the
+    reader sees as one group.
+    """
+    group, label = _parse_group(text)
+    if not group:
+        return text
+    for t in tasks:
+        g, _ = _parse_group(_task_text(t))
+        if g and g.lower() == group.lower() and g != group:
+            return f"{g}: {label}"
+    return text
+
+
+def _insert_in_group_run(tasks: list, new_task, text: str) -> None:
+    """Put a task straight after the last one already in its group.
+
+    The week file opens a "* Group:" header whenever the group changes between
+    two consecutive tasks, so appending a grouped task to the end of a day
+    splits its group into two sections on the page — carried work lands away
+    from the rest of its subject, and the only fix is dragging it back. Tasks
+    with no group, and groups this day hasn't got yet, still go on the end.
+    """
+    group, _ = _parse_group(text)
+    if group:
+        last = -1
+        for i, t in enumerate(tasks):
+            g, _unused = _parse_group(_task_text(t))
+            if g and g.lower() == group.lower():
+                last = i
+        if last >= 0:
+            tasks.insert(last + 1, new_task)
+            return
+    tasks.append(new_task)
 
 
 class _DictAsObj:

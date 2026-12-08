@@ -8,7 +8,7 @@ import { Cluster, useFoldedClusters } from "../clusters";
 import VaultBrowser, { type VaultBrowserState } from "./VaultBrowser";
 import HabitStrip, { type HabitTime } from "./HabitStrip";
 import { shiftTime } from "../timefmt";
-import { markDone as markAPDone } from "../actionPoints";
+import { markDone as markAPDone, markHarvested, markOpen, canonicalGroup } from "../actionPoints";
 import { weekSources, externalRef, WEEK_CHANGED_EVENT } from "../surfaces";
 import { resolveLink, longPressProps } from "../links";
 import { visibleViewportBottom } from "../caretView";
@@ -35,6 +35,9 @@ const PRIORITY_BADGE: Record<string, string> = {
 const PRIORITIES = ["A", "B", "C", "D"] as const;
 
 const DAY_SHORT = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+
+// Lowercase day names, the form the week file and the carry-forward route use.
+const DAY_NAMES = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"];
 
 const DAY_LABELS: Record<string, string> = {
   monday: "Mon", tuesday: "Tue", wednesday: "Wed", thursday: "Thu",
@@ -133,6 +136,19 @@ function parseGroup(rawText: string): { group: string; label: string } {
 }
 
 /** Get display text for a task, stripping [[wiki links]] if clean_text is available */
+/** What the backend would have parsed out of a task's text. A task made in
+    the browser has to carry the same two fields, or its [[note]] shows as
+    raw brackets with no 🔗 until the next reload re-reads the file: the row
+    renders clean_text and takes its link icon from links. Mirrors
+    _extract_wiki_links in obsidian_reader.py. */
+function withWikiLinks(text: string): { clean_text: string; links: TaskLink[] } {
+  const links: TaskLink[] = [];
+  for (const m of text.matchAll(/\[\[([^\]|]+)(?:\|([^\]]+))?\]\]/g)) {
+    links.push({ name: m[1].trim(), display_text: m[2]?.trim() || undefined });
+  }
+  return { clean_text: links.length ? text.replace(/\[\[[^\]]+\]\]/g, "").trim() : "", links };
+}
+
 function getDisplayText(task: Task): string {
   // clean_text has [[...]] stripped; fall back to parsing the label from group prefix
   const base = task.clean_text || task.text;
@@ -386,6 +402,10 @@ export default function WeekPlan({ onOpenNote }: { onOpenNote: (path: string, na
   const [autoSavePaused, setAutoSavePaused] = useState(false);
   const autoSaveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [priorityMenu, setPriorityMenu] = useState<{ day: number; task: number } | null>(null);
+  // While this is on, the badge menu's weekday row targets the week next door
+  // instead of this one — one toggle rather than a second row of seven
+  // buttons. Always off when a menu opens: moving a week is deliberate.
+  const [crossWeek, setCrossWeek] = useState(false);
   // Bucket-panel badge menu (keyed by full-bucket index)
   const [panelPrioMenu, setPanelPrioMenu] = useState<number | null>(null);
   // Carry-panel badge menu (keyed by carry index)
@@ -653,18 +673,24 @@ export default function WeekPlan({ onOpenNote }: { onOpenNote: (path: string, na
     type: "tasks" | "goals" | "both";
     days: DayTasks[];
     goals: string[];
+    // Work this change also did outside the week file, which undo has to
+    // put back and redo has to do again. Booking an action point marks
+    // AP→ in a call note; restoring the day without restoring the note
+    // would leave the action in neither place.
+    side?: { undo: () => Promise<void>; redo: () => Promise<void> };
   };
   const undoStack = useRef<UndoEntry[]>([]);
   const redoStack = useRef<UndoEntry[]>([]);
   const MAX_UNDO = 40;
   const [, setUndoCount] = useState(0); // triggers re-render for indicator
 
-  const pushUndo = (type: UndoEntry["type"] = "tasks") => {
+  const pushUndo = (type: UndoEntry["type"] = "tasks", side?: UndoEntry["side"]) => {
     if (!data) return;
     undoStack.current.push({
       type,
       days: JSON.parse(JSON.stringify(data.days)),
       goals: [...(data.goals || [])],
+      side,
     });
     if (undoStack.current.length > MAX_UNDO) undoStack.current.shift();
     redoStack.current = []; // clear redo on new action
@@ -679,6 +705,7 @@ export default function WeekPlan({ onOpenNote }: { onOpenNote: (path: string, na
       type: entry.type,
       days: JSON.parse(JSON.stringify(data.days)),
       goals: [...(data.goals || [])],
+      side: entry.side,
     });
     // Restore
     const restoredData = { ...data, days: entry.days, goals: entry.goals };
@@ -702,6 +729,7 @@ export default function WeekPlan({ onOpenNote }: { onOpenNote: (path: string, na
         await api.saveGoals(entry.goals, weekOffset);
       } catch { /* silent */ }
     }
+    await entry.side?.undo();
   };
 
   const performRedo = async () => {
@@ -712,6 +740,7 @@ export default function WeekPlan({ onOpenNote }: { onOpenNote: (path: string, na
       type: entry.type,
       days: JSON.parse(JSON.stringify(data.days)),
       goals: [...(data.goals || [])],
+      side: entry.side,
     });
     // Restore
     const restoredData = { ...data, days: entry.days, goals: entry.goals };
@@ -734,6 +763,7 @@ export default function WeekPlan({ onOpenNote }: { onOpenNote: (path: string, na
         await api.saveGoals(entry.goals, weekOffset);
       } catch { /* silent */ }
     }
+    await entry.side?.redo();
   };
 
   // Ctrl+Z / Ctrl+Shift+Z keyboard listener
@@ -896,9 +926,9 @@ export default function WeekPlan({ onOpenNote }: { onOpenNote: (path: string, na
   }, [data, weekOffset, dirty, addingAt]);
 
   /** Mutate week data with undo tracking. Call instead of setData+setDirty. */
-  const applyTaskChange = (newDays: DayTasks[]) => {
+  const applyTaskChange = (newDays: DayTasks[], side?: UndoEntry["side"]) => {
     if (!data) return;
-    pushUndo("tasks");
+    pushUndo("tasks", side);
     setData({ ...data, days: newDays });
     setDirty(true);
   };
@@ -1753,6 +1783,11 @@ export default function WeekPlan({ onOpenNote }: { onOpenNote: (path: string, na
   // than about editing it.
   const readOnly = isArchive && !archiveUnlocked;
 
+  // Which way a task can cross weeks from where we're standing: forward out of
+  // the live week, back out of next week, nowhere from the read-only archive.
+  // Navigation caps at +1, so there is never a choice of two directions.
+  const crossDir: 1 | -1 | 0 = readOnly ? 0 : weekOffset === 0 ? 1 : weekOffset === 1 ? -1 : 0;
+
   const saveWeek = async () => {
     if (!data || readOnly) return;
     setSaving(true);
@@ -1950,7 +1985,7 @@ export default function WeekPlan({ onOpenNote }: { onOpenNote: (path: string, na
       fullText = `${fullText} ${ctxTokenOf(ctxSel[0], ctxTags)}`;
     }
     const newTask: Task = {
-      links: [], clean_text: "",
+      ...withWikiLinks(fullText),
       text: fullText, done: false, source_file: "Plan Week.md", context: "", tags: [], priority: "B", pillars: [], subtasks: [], focused: false, waiting: false,
     };
     // A task whose group already exists in the day joins it, wherever the
@@ -1993,7 +2028,107 @@ export default function WeekPlan({ onOpenNote }: { onOpenNote: (path: string, na
     }, 60);
   };
 
+  /** Several tasks onto one day in one change. The ⚡ action-point strip
+      books a whole call's worth at once, and calling addTask per task
+      would have each of them start from the same stale snapshot — only
+      the last would survive. Groups are matched to the casing the day
+      already uses, so an AP from "rotary" joins "Rotary" instead of
+      starting a twin heading. */
+  /** Where a task belongs in a day so that its group stays one block.
+      The week file opens a new "* Group:" header whenever the group changes
+      between two consecutive tasks, so putting a grouped task on the end of a
+      day splits its group into two sections on the page — the moved task sits
+      away from the rest of its subject and has to be dragged back. Ungrouped
+      tasks, and groups the day hasn't got yet, still go on the end. */
+  const groupInsertAt = (tasks: Task[], text: string): number => {
+    const group = parseGroup(text).group;
+    if (!group) return tasks.length;
+    let last = -1;
+    tasks.forEach((t, i) => { if (parseGroup(t.text).group === group) last = i; });
+    return last >= 0 ? last + 1 : tasks.length;
+  };
+
+  /** Spell a group the way the destination day already spells it, so "rotary"
+      joins "Rotary" instead of opening a second section beside it. */
+  const adoptGroupCasing = (task: Task, tasks: Task[]): Task => {
+    const { group, label } = parseGroup(task.text);
+    if (!group) return task;
+    const canon = canonicalGroup(group, tasks.map((t) => t.text));
+    return canon === group ? task : { ...task, text: `${canon}: ${label}`, clean_text: "" };
+  };
+
+  /** Drop a task into a day beside its own group. */
+  const placeInDay = (tasks: Task[], task: Task): void => {
+    const t = adoptGroupCasing(unpinText(task), tasks);
+    tasks.splice(groupInsertAt(tasks, t.text), 0, t);
+  };
+
+  const addTasksToDay = (
+    dayIdx: number,
+    items: { text: string; group?: string | null }[],
+    notes: { path: string; lines: number[] }[] = [],
+  ) => {
+    if (!data || items.length === 0) return;
+    const days = data.days.map((d, di) => {
+      if (di !== dayIdx) return d;
+      const tasks = [...d.tasks];
+      items.forEach((it) => {
+        const group = canonicalGroup(it.group || "", tasks.map((t) => t.text));
+        let fullText = group ? `${group}: ${it.text}` : it.text;
+        if (ctxEnabled && ctxSel.length > 0 && !ctxSel.includes(resolveContext(fullText, ctxMap, ctxTags))) {
+          fullText = `${fullText} ${ctxTokenOf(ctxSel[0], ctxTags)}`;
+        }
+        tasks.splice(groupInsertAt(tasks, fullText), 0, {
+          ...withWikiLinks(fullText),
+          text: fullText, done: false, source_file: "Plan Week.md", context: "", tags: [],
+          priority: "B", pillars: [], subtasks: [], focused: false, waiting: false,
+        });
+      });
+      return { ...d, tasks };
+    });
+    applyTaskChange(days, notes.length === 0 ? undefined : {
+      undo: () => remarkAPs(notes, markOpen),
+      redo: () => remarkAPs(notes, markHarvested),
+    });
+  };
+
+  /** Re-read each note and move the booked lines between AP and AP→.
+      Re-read rather than remember: the call note is a file other people
+      and other installations write to, and the marker is the only part of
+      it this is entitled to change. */
+  const remarkAPs = async (
+    notes: { path: string; lines: number[] }[],
+    mark: (content: string, lines: number[]) => string,
+  ) => {
+    for (const n of notes) {
+      try {
+        const note = await api.readNote(n.path);
+        const next = mark(note.content, n.lines);
+        if (next !== note.content) await api.writeNote(n.path, next);
+      } catch { /* the note moved or is being written — the week is still right */ }
+    }
+    window.dispatchEvent(new CustomEvent("ap-rescan"));
+  };
+
+  // The notes panel owns the action points; only the week owns the week.
+  const bookRef = useRef(addTasksToDay);
+  bookRef.current = addTasksToDay;
+  useEffect(() => {
+    const onBook = (e: Event) => {
+      const d = (e as CustomEvent).detail as {
+        dayIdx: number;
+        items: { text: string; group?: string }[];
+        notes?: { path: string; lines: number[] }[];
+      };
+      if (typeof d?.dayIdx !== "number" || !Array.isArray(d.items)) return;
+      bookRef.current(d.dayIdx, d.items, d.notes || []);
+    };
+    window.addEventListener("ap-book-day", onBook);
+    return () => window.removeEventListener("ap-book-day", onBook);
+  }, []);
+
   // Selection belongs to the day you're looking at
+  useEffect(() => { setCrossWeek(false); }, [priorityMenu]);
   useEffect(() => { setSelectedTask(null); }, [selectedDayIdx, viewMode, weekOffset]);
 
   // Log a habit completion: a checked Habit: task lands on the day being
@@ -2102,8 +2237,66 @@ export default function WeekPlan({ onOpenNote }: { onOpenNote: (path: string, na
     if (!data || fromDayIdx === toDayIdx) return;
     const days = data.days.map((d) => ({ ...d, tasks: [...d.tasks] }));
     const [moved] = days[fromDayIdx].tasks.splice(fromTaskIdx, 1);
-    days[toDayIdx].tasks.push(unpinText(moved));
+    placeInDay(days[toDayIdx].tasks, moved);
     applyTaskChange(days);
+  };
+
+  // Move a task to the SAME weekday row but a week over — forward into next
+  // week, or back from next week into this one. Weeks are capped at +1 either
+  // way, so the target is always a live, writable file.
+  //
+  // Forward leaves a stub in the closing week: ticked, with the waiting
+  // hourglass, so the archive records "this moved on" rather than the line
+  // silently vanishing. Nothing counts completions anywhere, so the tick
+  // inflates no score; the hourglass is what separates a push from a finish.
+  // The hourglass goes on the stub ONLY — forcing it onto every moved task
+  // would stop it meaning "blocked on someone else" in the live week.
+  //
+  // Backward leaves nothing behind. Pulling work out of a week that has not
+  // started yet is re-planning, not slippage, and there is no history to keep
+  // honest — so the line is simply removed.
+  //
+  // The target file is written first: if that fails, this week is untouched
+  // rather than left with a task ticked off that never arrived anywhere.
+  const moveTaskAcrossWeeks = async (dayIdx: number, taskIdx: number, targetDayIdx: number, dir: 1 | -1) => {
+    if (!data || readOnly) return;
+    const targetOffset = weekOffset + dir;
+    if (targetOffset < 0 || targetOffset > 1) return;
+    const task = data.days[dayIdx]?.tasks[taskIdx];
+    if (!task) return;
+    const item = {
+      text: task.text.replace(/\s*@pin\b/gi, ""),
+      day: DAY_NAMES[targetDayIdx],
+      subtasks: (task.subtasks ?? []).filter((st) => !st.done).map((st) => ({ text: st.text, done: false })),
+      focused: task.focused,
+      waiting: task.waiting,
+      priority: task.priority || "C",
+    };
+    const writeTarget = async () => {
+      // The carry route 404s unless the target week file is already there.
+      if (targetOffset === 1) await api.createNextWeek();
+      // No sourceOffset — the week being viewed is handled locally below, so
+      // the backend never rewrites the file the autosave is about to write.
+      await api.carryForward([item], targetOffset);
+    };
+    try {
+      await writeTarget();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Failed to move the task a week");
+      return;
+    }
+    const days = data.days.map((d, di) => {
+      if (di !== dayIdx) return d;
+      const tasks = [...d.tasks];
+      if (dir === 1) tasks[taskIdx] = unpinText({ ...tasks[taskIdx], done: true, waiting: true });
+      else tasks.splice(taskIdx, 1);
+      return { ...d, tasks };
+    });
+    // Undo has to reach into the other week's file too, or the task sits in both.
+    applyTaskChange(days, {
+      undo: async () => { try { await api.resolveCarry(item.text, targetOffset, "delete"); } catch { /* already gone */ } },
+      redo: async () => { try { await writeTarget(); } catch { /* surfaced on the first move */ } },
+    });
   };
 
   // Move ALL of a day's open (and context-visible) tasks to another day
@@ -2112,7 +2305,9 @@ export default function WeekPlan({ onOpenNote }: { onOpenNote: (path: string, na
     const days = data.days.map((d) => ({ ...d, tasks: [...d.tasks] }));
     const open = days[fromDayIdx].tasks.filter((t) => !t.done && taskVisibleInMode(t.text));
     days[fromDayIdx] = { ...days[fromDayIdx], tasks: days[fromDayIdx].tasks.filter((t) => t.done || !taskVisibleInMode(t.text)) };
-    days[toDayIdx] = { ...days[toDayIdx], tasks: [...days[toDayIdx].tasks, ...open.map(unpinText)] };
+    const dest = [...days[toDayIdx].tasks];
+    open.forEach((t) => placeInDay(dest, t));
+    days[toDayIdx] = { ...days[toDayIdx], tasks: dest };
     applyTaskChange(days);
   };
 
@@ -2616,11 +2811,34 @@ export default function WeekPlan({ onOpenNote }: { onOpenNote: (path: string, na
           </button>
         ))}
       </div>
-      <div className="flex gap-0.5 pt-0.5" style={{ borderTop: "1px solid var(--border)" }}>
-        {DAY_SHORT.map((d, di) => di !== dayIdx && (
-          <button key={d} onClick={(e) => { e.stopPropagation(); setPriorityMenu(null); moveTaskToDay(dayIdx, taskIdx, di); }}
-            title={`Move to ${d}`}
-            className="px-1 py-0 rounded text-[10px] hover:bg-blue-100 hover:text-blue-700"
+      <div className="flex gap-0.5 pt-0.5 items-center" style={{ borderTop: "1px solid var(--border)" }}>
+        {/* One toggle, not a second row: the arrow flips the same seven buttons
+            over to the week next door. Which way it points is the only way it
+            can go — forward from the live week, back from next week. The
+            archive is read-only, so it gets no arrow at all. */}
+        {crossDir !== 0 && (
+          <button onClick={(e) => { e.stopPropagation(); setCrossWeek((v) => !v); }}
+            title={crossWeek
+              ? `Back to ${crossDir === 1 ? "this" : "next"} week — the days mean ${crossDir === 1 ? "next" : "this"} week right now`
+              : `${crossDir === 1 ? "Next" : "This"} week — then pick the day`}
+            className={`px-1 py-0 rounded text-[11px] font-bold leading-none ${crossWeek ? "bg-amber-700 text-white" : "text-amber-600 hover:bg-amber-100 hover:text-amber-700"}`}
+            style={!crossWeek ? { border: "1px solid rgb(217 119 6 / 0.5)" } : undefined}>
+            {/* The glyph always shows what the NEXT press does: aim at the week
+                next door, then aim back at the one you're standing in. Without
+                the flip the only "come back" affordance is un-highlighting a
+                button, which reads as nothing at all. */}
+            {(crossWeek ? -crossDir : crossDir) === 1 ? "\u2192" : "\u2190"}
+          </button>
+        )}
+        {/* The other week's same weekday is a real target, so no day is skipped there. */}
+        {DAY_SHORT.map((d, di) => (crossWeek || di !== dayIdx) && (
+          <button key={d} onClick={(e) => {
+              e.stopPropagation(); setPriorityMenu(null);
+              if (crossWeek && crossDir !== 0) moveTaskAcrossWeeks(dayIdx, taskIdx, di, crossDir);
+              else moveTaskToDay(dayIdx, taskIdx, di);
+            }}
+            title={crossWeek ? `${crossDir === 1 ? "Next" : "This"} week — ${d}` : `Move to ${d}`}
+            className={`px-1 py-0 rounded text-[10px] ${crossWeek ? "hover:bg-amber-100 hover:text-amber-700" : "hover:bg-blue-100 hover:text-blue-700"}`}
             style={{ color: "var(--text-secondary)" }}>
             {d.slice(0, 2)}
           </button>
@@ -3415,8 +3633,8 @@ export default function WeekPlan({ onOpenNote }: { onOpenNote: (path: string, na
           task.done
             ? "opacity-50"
             : isException
-              ? "opacity-75 cursor-grab active:cursor-grabbing hover:bg-gray-50"
-              : "cursor-grab active:cursor-grabbing hover:bg-gray-50"
+              ? "opacity-75 cursor-grab active:cursor-grabbing hover:bg-theme-hover"
+              : "cursor-grab active:cursor-grabbing hover:bg-theme-hover"
         }`}
       >
         <button
@@ -4120,7 +4338,7 @@ export default function WeekPlan({ onOpenNote }: { onOpenNote: (path: string, na
                           handleDrop(selectedDayIdx, firstOrigIdx, e);
                         }
                       }}
-                      className={`flex items-center gap-1.5 py-2 px-2 cursor-grab active:cursor-grabbing rounded group/hdr hover:bg-gray-50 border-2 transition-colors ${
+                      className={`flex items-center gap-1.5 py-2 px-2 cursor-grab active:cursor-grabbing rounded group/hdr hover:bg-theme-hover border-2 transition-colors ${
                         dropGroupTarget?.day === selectedDayIdx && dropGroupTarget?.groupName === section.name
                           ? "border-blue-400 bg-blue-50" : "border-transparent"
                       } ${ufRedactGroup(section.name)}`}
