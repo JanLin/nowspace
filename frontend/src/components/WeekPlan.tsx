@@ -55,8 +55,9 @@ const PILLAR_ICONS: Record<string, { symbol: string; title: string }> = {
 
 type ViewMode = "day" | "2day" | "3day" | "5day" | "7day" | "weekend";
 
-/** How many day columns each view asks for. What it gets may be fewer — see
- *  useContentWidth and the `columns` calculation. */
+/** How many day columns each view shows. A span (Mon-Fri, Full week,
+ *  Weekend) always shows this many and scrolls if it must; a window
+ *  (2 Day, 3 Day) may show fewer — see the `columns` calculation. */
 const VIEW_COLUMNS: Record<ViewMode, number> = { day: 1, "2day": 2, "3day": 3, "5day": 5, "7day": 7, weekend: 2 };
 
 const VIEW_LABELS: Record<ViewMode, string> = {
@@ -3225,32 +3226,46 @@ export default function WeekPlan({ onOpenNote }: { onOpenNote: (path: string, na
   };
 
   // --- View helpers ---
-  // Columns the screen can actually carry: the chosen view asks for so many,
-  // and each one that would come out narrower than a readable column is given
-  // up rather than squeezed. Two is the floor — one column is the Day view,
-  // and someone who picked a multi-day view wants to compare days.
+  //
+  // Two kinds of view, and the name says which:
+  //
+  //  · Mon-Fri, Full week and Weekend are SPANS. They show exactly the days
+  //    they are named after, every time. A narrow screen scrolls them
+  //    sideways at a readable column width rather than quietly dropping a
+  //    day — "Full week" that came out as Tue-Sun was the app disagreeing
+  //    with its own label, and the day strip then had no honest answer for
+  //    which days were on screen.
+  //  · Day, 2 Day and 3 Day are WINDOWS. They show as much as fits and you
+  //    move them through the week with ‹ ›, which is the point of them.
+  //
+  // Either way the day strip lights the days the view is showing, so the
+  // answer to "what am I looking at" is in the same place in every mode.
+  const windowed = viewMode === "2day" || viewMode === "3day";
+
+  // Columns the screen can carry. A span keeps all of them and scrolls; a
+  // window gives up the ones that would come out narrower than a readable
+  // column. Two is the floor — one column is the Day view, and someone who
+  // picked a multi-day view wants to compare days.
   const columns = (() => {
     let c = VIEW_COLUMNS[viewMode];
+    if (!windowed) return c;
     while (c > 2 && contentWidth / c < MIN_COLUMN_PX) c--;
     return c;
   })();
-  // A view showing fewer days than it asked for becomes a window you move
-  // through the week, like 3 Day always has.
-  const windowed = viewMode !== "day" && viewMode !== "weekend" &&
-    (viewMode === "2day" || viewMode === "3day" || columns < VIEW_COLUMNS[viewMode]);
 
   const visibleDays: number[] = (() => {
     if (viewMode === "day") return [selectedDayIdx];
     if (viewMode === "weekend") return [5, 6];
     if (!windowed) return viewMode === "5day" ? [0, 1, 2, 3, 4] : [0, 1, 2, 3, 4, 5, 6];
-    // Selected day leads the window, clamped so it doesn't run off the week —
-    // and Mon-Fri stays Mon-Fri even when it's down to three columns.
-    const lastDay = viewMode === "5day" ? 4 : 6;
-    const start = Math.max(0, Math.min(selectedDayIdx, lastDay - columns + 1));
+    // Selected day leads the window, clamped so it doesn't run off the week.
+    const start = Math.max(0, Math.min(selectedDayIdx, 6 - columns + 1));
     return Array.from({ length: columns }, (_, i) => start + i);
   })();
 
   const gridCols = GRID_COLS[columns] || "grid-cols-3";
+  /** What a span needs to stay readable. Under this the grid scrolls; over
+   *  it the columns simply share the room. */
+  const gridMinWidth = columns > 2 ? columns * MIN_COLUMN_PX : undefined;
   // Writing space on a phone: the notes sit under the day, so a pinned bar
   // and the floating buttons are exactly the space the note wants. Opening
   // notes or diary suspends both — suspends, not overrides: your pin setting
@@ -4527,14 +4542,15 @@ export default function WeekPlan({ onOpenNote }: { onOpenNote: (path: string, na
         {(weekOffset === 0 || archiveUnlocked) && habits.length > 0 && (
           <div className="mb-2">{renderHabits(true)}</div>
         )}
-        {/* On phones the 5/7-day grids scroll horizontally with readable columns
-            instead of crushing; 2-3 columns still fit natively. */}
+        {/* A span too wide for the screen scrolls here, at a readable column
+            width, rather than crushing its columns or dropping a day. */}
         <div className="overflow-x-auto"
           onTouchStart={windowed ? onDayTouchStart : undefined}
           onTouchEnd={windowed ? onDayTouchEnd : undefined}>
         <div
           key={windowed ? `grid-${visibleDays[0]}` : "grid"}
-          className={`grid ${gridCols} gap-2 ${windowed ? slideClass : ""} ${!windowed && viewMode === "5day" ? "min-w-[560px] sm:min-w-0" : !windowed && viewMode === "7day" ? "min-w-[784px] sm:min-w-0" : ""}`}>
+          className={`grid ${gridCols} gap-2 ${windowed ? slideClass : ""}`}
+          style={gridMinWidth ? { minWidth: `${gridMinWidth}px` } : undefined}>
           {visibleDays.map((dayIdx) => {
             const day = data.days[dayIdx];
             // Only the live week has a today. The grid used to tint a column
@@ -4881,11 +4897,14 @@ export default function WeekPlan({ onOpenNote }: { onOpenNote: (path: string, na
                     40px and only appears when it's needed. */}
                 <div className="flex flex-wrap gap-1 flex-1 justify-center min-w-0">
                   {data.days.map((d, i) => {
-                    // In a whole-week grid no single day is being viewed, so
-                    // nothing is marked selected and a press opens that day —
-                    // the same thing the column's own header already does.
+                    // A span shows fixed days and has no "current" one, so
+                    // nothing is marked selected there and a press opens that
+                    // day — the same thing the column's own header does.
                     const isSelected = dayStepper && i === selectedDayIdx;
-                    const isVisible = windowed && visibleDays.includes(i);
+                    // Lit in every mode, not only in a window: Mon-Fri lights
+                    // Mon-Fri, Weekend lights Sat and Sun, Full week lights
+                    // all seven, and a window's lights move with the arrows.
+                    const isVisible = visibleDays.includes(i);
                     const isToday = weekOffset === 0 && i === todayIdx;
                     const shortName = DAY_SHORT[i];
                     // The day of the month, the way the week file itself
