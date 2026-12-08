@@ -4913,7 +4913,7 @@ export default function WeekPlan({ onOpenNote }: { onOpenNote: (path: string, na
                     return (
                       <button
                         key={d.day}
-                        title={dayStepper ? undefined : `${DAY_LABELS[d.day] || d.day} ${dayNum} — open this day`}
+                        title={`${DAY_LABELS[d.day] || d.day} ${dayNum}${isToday ? " — today" : ""}${dayStepper ? "" : " — open this day"}`}
                         onClick={() => { if (dayStepper) goToDay(i); else { setSelectedDayIdx(i); setViewMode("day"); } }}
                         onDragOver={(e) => {
                           // Day buttons accept carry/bucket drops — carry to THAT day,
@@ -4945,18 +4945,25 @@ export default function WeekPlan({ onOpenNote }: { onOpenNote: (path: string, na
                             try { const { dayIdx: fromDay } = JSON.parse(e.dataTransfer.getData("daily-carry-day")); moveOpenTasksToDay(fromDay, i); return; } catch { /* ignore */ }
                           }
                         }}
+                        /* Fill says what the view is doing with a day; an
+                           outline says it is today. Two separate facts, so
+                           they get two separate marks and can both show at
+                           once. Today used to be a third, paler blue fill —
+                           next to the in-view fill it read as "also on
+                           screen", which is why stepping a 2 Day window
+                           past today left today looking like part of it. */
                         className={`flex flex-col items-center px-1 sm:px-2 py-1 rounded text-xs font-medium transition-colors min-w-[34px] sm:min-w-[40px] ${
+                          isToday ? (isSelected ? "ring-1 ring-inset ring-white/70 " : "ring-1 ring-inset ring-[var(--accent)] ") : ""
+                        }${
                           dayNavDropTarget === i ? "ring-2 ring-purple-400 " : ""
                         }${
                           isSelected
                             ? "bg-blue-600 text-white"
                             : isVisible
                               ? "bg-blue-100 text-blue-700 hover:bg-blue-200"
-                              : isToday
-                                ? "bg-blue-50 text-blue-600 hover:bg-blue-100"
-                                : "hover:opacity-80"
+                              : "hover:bg-theme-hover"
                         }`}
-                        style={!(isSelected || isVisible || isToday) ? { color: "var(--text-secondary)" } : undefined}
+                        style={isSelected || isVisible ? undefined : { color: isToday ? "var(--accent)" : "var(--text-secondary)" }}
                       >
                         <span>
                           {shortName}
