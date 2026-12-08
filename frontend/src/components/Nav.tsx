@@ -11,7 +11,9 @@ type View = string;
  *  between two of them (25 → after Bucket, before Notes). Settings stays at
  *  the end; an extension asking for 100 still lands before it, because the
  *  sort is stable and Settings is appended last. */
-const BUILT_IN_ORDER = { week: 10, bucket: 20, notes: 30, habits: 40, time: 50, settings: 90 } as const;
+// Time sits next to Plan: it is reached as often as the week is, and it
+// was four tabs away. Custom surfaces order around these.
+const BUILT_IN_ORDER = { week: 10, time: 15, bucket: 20, notes: 30, habits: 40, settings: 90 } as const;
 
 export default function Nav({
   current,

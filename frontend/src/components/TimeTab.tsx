@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type React from "react";
 import { api } from "../api";
 import type { TimeEntry } from "../api";
@@ -8,7 +8,7 @@ import {
   taskVisibleInCtxSelection, loadCtxSelection, saveCtxSelection, parseSub,
 } from "../contexts";
 import { normTime } from "../timefmt";
-import { Cluster, useFoldedClusters, useOneRowClusters } from "../clusters";
+import { Cluster, CLUSTER_LABEL, useFoldedClusters, useOneRowClusters } from "../clusters";
 
 /* Where the time goes: month log, per-area/company/sub-project sums, and a
    per-day invoice summary per company. Filtering mirrors the Plan tab
@@ -192,6 +192,31 @@ function Donut({ slices, onHover, onSelect }: {
     </svg>
   );
 }
+
+/** Per-device: whether the distribution column is shown. */
+const CHART_KEY = "nowspace-time-chart";
+
+/** Asked as a question rather than written as a class: the chart's two
+ *  layouts anchor it to opposite edges — top of its own column on one
+ *  side, bottom of the screen on the other — and a sticky box cannot be
+ *  given both a top and a bottom and still do as it is told. */
+function useMedia(query: string): boolean {
+  const [on, setOn] = useState(() => window.matchMedia(query).matches);
+  useEffect(() => {
+    const mq = window.matchMedia(query);
+    const onChange = () => setOn(mq.matches);
+    mq.addEventListener("change", onChange);
+    return () => mq.removeEventListener("change", onChange);
+  }, [query]);
+  return on;
+}
+
+/** 768px: a column for the chart and still a readable log beside it. The
+ *  donut is only 120px — what used to want 1024px was the legend sitting
+ *  beside it, not the chart. Under 1024 the legend goes below the donut
+ *  instead and the whole column fits in 14rem. */
+const SIDE_BY_SIDE = "(min-width: 768px)";
+const ROOMY_CHART = "(min-width: 1024px)";
 
 export default function TimeTab({ active = true }: { active?: boolean }) {
   const [mode, setMode] = useState<"week" | "month" | "custom">("month");
@@ -399,12 +424,15 @@ export default function TimeTab({ active = true }: { active?: boolean }) {
   }, [visible, ctxMap, ctxTags]);
 
   // ── Invoice: per-day summaries for one company ─────────────
-  const invoice = useMemo(() => {
-    if (!invoiceCompany) return null;
+  /** The per-day summary for one company, whoever is asking. Export up at
+   *  the chart needs it for a company the select below has not been set to
+   *  yet, so it cannot be read off the memo. */
+  const invoiceFor = (forCompany: string) => {
+    if (!forCompany) return null;
     const days = new Map<string, { minutes: number; labels: Set<string> }>();
     entries.forEach((e) => {
       const { company, sub, label } = parseEntry(e.text);
-      if (company.toLowerCase() !== invoiceCompany.toLowerCase()) return;
+      if (company.toLowerCase() !== forCompany.toLowerCase()) return;
       const d = days.get(e.date) || { minutes: 0, labels: new Set() };
       d.minutes += e.minutes;
       d.labels.add(sub ? `${sub}: ${label}` : label);
@@ -412,18 +440,23 @@ export default function TimeTab({ active = true }: { active?: boolean }) {
     });
     const rows = [...days.entries()].sort().map(([d, v]) => ({ date: d, minutes: v.minutes, labels: [...v.labels] }));
     return { rows, total: rows.reduce((n, r) => n + r.minutes, 0) };
-  }, [entries, invoiceCompany]);
+  };
+
+  type Invoice = NonNullable<ReturnType<typeof invoiceFor>>;
+
+  const invoice = useMemo(() => invoiceFor(invoiceCompany), [entries, invoiceCompany]);
+
+  const invoiceMarkdown = (forCompany: string, inv: Invoice) => [
+    `# ${forCompany} — ${periodLabel}`,
+    "",
+    ...inv.rows.map((r) => `- ${r.date} — ${fmtH(r.minutes, quarterRound)}h: ${r.labels.join("; ")}`),
+    "",
+    `Total: ${fmtH(inv.total, quarterRound)}h`,
+  ].join("\n");
 
   const copyInvoice = () => {
     if (!invoice) return;
-    const lines = [
-      `# ${invoiceCompany} — ${periodLabel}`,
-      "",
-      ...invoice.rows.map((r) => `- ${r.date} — ${fmtH(r.minutes, quarterRound)}h: ${r.labels.join("; ")}`),
-      "",
-      `Total: ${fmtH(invoice.total, quarterRound)}h`,
-    ];
-    navigator.clipboard.writeText(lines.join("\n")).then(() => {
+    navigator.clipboard.writeText(invoiceMarkdown(invoiceCompany, invoice)).then(() => {
       setCopied(true);
       setTimeout(() => setCopied(false), 1500);
     });
@@ -613,8 +646,51 @@ export default function TimeTab({ active = true }: { active?: boolean }) {
     ];
   }, [sums, pieBy, expandedSlice]);
   const pieTotal = pie.reduce((n, s) => n + s.minutes, 0);
-  // Pinned = stuck to the bottom of the screen while entries scroll above
-  const [pinDistribution, setPinDistribution] = useState(true);
+  /** The distribution sits beside the log rather than over it. Whether it
+   *  is there at all is per device, like the text size — it is about this
+   *  screen, not something the vault should carry everywhere. */
+  const [showChart, setShowChart] = useState(() => localStorage.getItem(CHART_KEY) !== "0");
+  const toggleChart = () => setShowChart((v) => { localStorage.setItem(CHART_KEY, v ? "0" : "1"); return !v; });
+  const sideBySide = useMedia(SIDE_BY_SIDE);
+  const roomyChart = useMedia(ROOMY_CHART);
+  /** Narrow column: the legend reads better under the donut than squeezed
+   *  beside it, and gets the full width for long sub-project names. */
+  const stackLegend = sideBySide && !roomyChart;
+  /** Which company Export would take. The chart is what you are looking
+   *  at when you press it, so a selected slice wins; failing that the
+   *  filter the toolbar has narrowed to, and failing that whatever the
+   *  invoice select at the bottom is already set to. */
+  const chartCompany =
+    pieBy === "company" && expandedSlice && expandedSlice !== "Other" ? expandedSlice
+    : companyFilter && companyFilter !== "(no company)" ? companyFilter
+    : invoiceCompany;
+  const [exported, setExported] = useState(false);
+  /** Experiment: the invoice summary without scrolling to the bottom for
+   *  it. Sets the select below to the same company, so the figures it
+   *  copied can be checked against the rows there. */
+  const exportInvoice = () => {
+    const inv = invoiceFor(chartCompany);
+    if (!inv || inv.rows.length === 0) return;
+    setInvoiceCompany(chartCompany);
+    navigator.clipboard.writeText(invoiceMarkdown(chartCompany, inv)).then(() => {
+      setExported(true);
+      setTimeout(() => setExported(false), 1500);
+    });
+  };
+  /** How tall the sticky head is, measured rather than guessed: the entry
+   *  row loses its hint line while a timer runs, and the toolbar grows and
+   *  shrinks as clusters fold. The distribution sticks just under it. */
+  const headRef = useRef<HTMLDivElement | null>(null);
+  const [headH, setHeadH] = useState(0);
+  useLayoutEffect(() => {
+    const el = headRef.current;
+    if (!el) return;
+    const read = () => setHeadH(el.offsetHeight);
+    read();
+    const ro = new ResizeObserver(read);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
   useEffect(() => { setHoverSlice(null); setExpandedSlice(null); }, [pieBy, range.from, range.to]);
   const shownSlice = hoverSlice ?? expandedSlice;
   const breakdown = useMemo(() => {
@@ -634,320 +710,375 @@ export default function TimeTab({ active = true }: { active?: boolean }) {
   void tick;
 
   return (
-    <div className="space-y-5 pb-12">
+    <div className="space-y-4 pb-12">
       {error && <div className="p-2 bg-red-50 text-red-700 rounded text-xs">{error}</div>}
 
-      {/* One entry row — idle: start or log; running: live editor */}
-      <div key={running ? `run-${running.start}|${running.text}` : "idle"}
-        className="rounded-lg p-3" style={{ backgroundColor: "var(--bg-secondary)", border: "1px solid var(--border)" }}>
-        <div className="flex items-center gap-1.5 flex-wrap">
-          {running && <span className="w-2 h-2 rounded-full bg-green-500 animate-pulse shrink-0" />}
-          <input ref={entryDate} type="date" defaultValue={running ? running.date : toISODate(new Date())} disabled={!!running}
-            className="px-1.5 py-1 rounded text-xs disabled:opacity-40"
-            style={{ backgroundColor: "var(--bg)", color: "var(--text)", border: "1px solid var(--border)" }} />
-          <input ref={entryStart} placeholder="start (= now)" autoComplete="off" defaultValue={running ? running.start : ""}
-            onKeyDown={running ? (ev) => { if (ev.key === "Enter") adjustRunningStart(); } : undefined}
-            onBlur={running ? adjustRunningStart : undefined}
-            title={running ? "Started earlier? Type the real start time and press Enter" : "Leave empty to start now"}
-            className="w-24 px-1.5 py-1 rounded text-xs font-mono"
-            style={{ backgroundColor: "var(--bg)", color: "var(--text)", border: "1px solid var(--border)" }} />
-          <input ref={entryEnd} placeholder="end" autoComplete="off" disabled={!!running}
-            className="w-16 px-1.5 py-1 rounded text-xs font-mono disabled:opacity-40"
-            style={{ backgroundColor: "var(--bg)", color: "var(--text)", border: "1px solid var(--border)" }} />
-          {running ? (
-            <span className="w-16 text-center text-xs font-mono py-1" style={{ color: "var(--text-secondary)" }}>{fmtH(running.minutes, false)}h</span>
-          ) : (
-            <input ref={entryDur} placeholder="dur 1:30" autoComplete="off"
-              className="w-16 px-1.5 py-1 rounded text-xs font-mono"
-              style={{ backgroundColor: "var(--bg)", color: "var(--text)", border: "1px solid var(--border)" }} />
-          )}
-          <input ref={entryText} placeholder="what are you doing… (Company/Sub: works inline)" defaultValue={running ? running.text : ""}
-            autoComplete="off" autoCorrect="off" spellCheck={false}
-            onKeyDown={(ev) => { if (ev.key === "Enter") { if (running) adjustRunningText(); else submitEntry(); } }}
-            onBlur={running ? adjustRunningText : undefined}
-            className="flex-1 min-w-[10rem] px-2 py-1 rounded text-xs font-medium"
-            style={{ backgroundColor: "var(--bg)", color: "var(--text)", border: "1px solid var(--border)" }} />
-          {running ? (
-            <button onClick={stopEntry} className="px-2.5 py-1 rounded bg-red-100 text-red-700 text-xs font-medium hover:bg-red-200 shrink-0">■ Stop</button>
-          ) : (
-            <button onClick={submitEntry} className="px-2.5 py-1 rounded bg-green-600 text-white text-xs font-medium hover:bg-green-700 shrink-0">▶ Start</button>
-          )}
-        </div>
-        {!running && (
-          <p className="text-[10px] mt-1" style={{ color: "var(--text-tertiary)" }}>
-            Empty start = now. Fill an end time or duration to log a finished activity instead — Start becomes a plain add.
-          </p>
-        )}
-      </div>
-
-      {/* Month nav + filters (same chips as the Plan tab, and the same
-          one-row rule: a cluster gives way rather than the row wrapping) */}
-      <div ref={clusterRow} className="flex items-center gap-2 flex-wrap">
-        <Cluster kind="view" label="View" open={openCluster === "view"} onToggle={() => toggleCluster("view")}
-          folded={isFolded("View")} onFold={(f) => setFolded("View", f)}
-          summary={mode.charAt(0).toUpperCase() + mode.slice(1)}>
-        <div className="flex items-center gap-0.5 rounded-md p-0.5" style={{ backgroundColor: "var(--bg-tertiary)" }}>
-          {(["week", "month", "custom"] as const).map((m) => (
-            <button key={m} onClick={() => setMode(m)}
-              className={`px-2 py-0.5 rounded text-xs font-medium capitalize ${mode === m ? "text-white" : ""}`}
-              style={mode === m ? { backgroundColor: "var(--accent)" } : { color: "var(--text-secondary)" }}>
-              {m}
-            </button>
-          ))}
-        </div>
-        {mode !== "custom" ? (
-          <>
-            <button onClick={() => periodNav(-1)} className="px-1.5 rounded hover:bg-gray-100 text-gray-500">«</button>
-            <span className="text-sm font-semibold" style={{ color: "var(--text)" }}>{periodLabel}</span>
-            <button onClick={() => periodNav(1)} className="px-1.5 rounded hover:bg-gray-100 text-gray-500">»</button>
-          </>
-        ) : (
-          <>
-            <input type="date" value={customFrom} onChange={(e) => setCustomFrom(e.target.value)}
-              className="px-1.5 py-0.5 rounded text-xs" style={{ backgroundColor: "var(--bg)", color: "var(--text)", border: "1px solid var(--border)" }} />
-            <span className="text-xs" style={{ color: "var(--text-tertiary)" }}>→</span>
-            <input type="date" value={customTo} onChange={(e) => setCustomTo(e.target.value)}
-              className="px-1.5 py-0.5 rounded text-xs" style={{ backgroundColor: "var(--bg)", color: "var(--text)", border: "1px solid var(--border)" }} />
-          </>
-        )}
-        </Cluster>
-        {ctxEnabled && (
-        <Cluster kind="tag" label="Tag" open={openCluster === "tag"} onToggle={() => toggleCluster("tag")}
-          folded={isFolded("Tag")} onFold={(f) => setFolded("Tag", f)}
-          summary={ctxSel.length ? ctxSel.map((c) => c.charAt(0).toUpperCase() + c.slice(1)).join("+") : "All"}>
-        {allContextNames(ctxMap, ctxTags).filter((n) =>
-          ["work", "volunteer", "personal"].includes(n) || ctxSel.includes(n) ||
-          entries.some((e) => resolveContext(`${parseEntry(e.text).company}: x`, ctxMap, ctxTags) === n)
-        ).map((name) => {
-          const active = ctxSel.includes(name);
-          return (
-            <button key={name} onClick={() => toggleCtx(name)}
-              className={`px-2 py-0.5 rounded text-xs font-medium transition-colors ${active ? ctxChipClass(name) : "hover:opacity-80"}`}
-              style={!active ? { backgroundColor: "var(--bg-tertiary)", color: "var(--text-secondary)" } : undefined}>
-              {name.charAt(0).toUpperCase() + name.slice(1)}
-            </button>
-          );
-        })}
-          <button onClick={() => { setCtxSelState([]); saveCtxSelection([]); }}
-            className={`px-2 py-0.5 rounded text-xs font-medium ${ctxSel.length === 0 ? "bg-gray-200 text-gray-700" : ""}`}
-            style={ctxSel.length !== 0 ? { backgroundColor: "var(--bg-tertiary)", color: "var(--text-secondary)" } : undefined}>
-            All
-          </button>
-        </Cluster>
-        )}
-        <Cluster kind="filter" label="Filter" open={openCluster === "filter"} onToggle={() => toggleCluster("filter")}
-          folded={isFolded("Filter")} onFold={(f) => setFolded("Filter", f)}
-          summary={companyFilter || "All"}>
-        <select value={companyFilter} onChange={(e) => setCompanyFilter(e.target.value)}
-          className="px-1.5 py-0.5 rounded text-xs" style={{ backgroundColor: "var(--bg-tertiary)", color: "var(--text-secondary)", border: "none" }}>
-          <option value="">All companies</option>
-          <option value="(no company)">(no company)</option>
-          {companies.map((c) => <option key={c} value={c}>{c}</option>)}
-        </select>
-        </Cluster>
-      </div>
-
-      {/* Entries by day — replay ▶, edit, delete */}
-      <div className="space-y-3">
-        {byDay.map(([d, es]) => (
-          <div key={d}>
-            <div className="flex items-center gap-2 text-xs font-semibold mb-1" style={{ color: "var(--text-secondary)" }}>
-              {d}
-              <span className="font-mono font-normal">{fmtH(es.reduce((n, e) => n + e.minutes, 0), false)}h</span>
-            </div>
-            <div className="space-y-0.5">
-              {es.map((e) => {
-                const key = `${e.date}|${e.start}|${e.text}`;
-                const { company, sub } = parseEntry(e.text);
-                const area = resolveContext(`${company}: x`, ctxMap, ctxTags);
-                // Nothing to offer on a line with no company (there is no
-                // `/Sub` without one) or a company that has never had a
-                // sub-project — except when this entry is the one that has
-                // it, where the picker is how you take it off again.
-                const subs = [...(subsByCompany.get(company.toLowerCase()) || [])].sort();
-                return (
-                  <div key={key} className="group flex items-center gap-2 px-2 py-1 rounded text-xs hover:bg-gray-50"
-                    style={{ boxShadow: `inset 2px 0 0 ${ctxEdgeColor(area)}` }}>
-                    <span className="font-mono shrink-0 flex items-center gap-0.5" style={{ color: "var(--text-secondary)" }}>
-                      <InlineEdit value={e.start} display={e.start} title="Click to edit start time"
-                        onSave={(v) => saveStart(e, v)} />
-                      –
-                      <InlineEdit value={e.end || ""} display={e.end || "…"} title="Click to edit end time (empty = running)"
-                        onSave={(v) => saveEnd(e, v)} />
-                    </span>
-                    <InlineEdit value={fmtH(e.minutes, false)} display={fmtH(e.minutes, false)}
-                      title="Click to set duration (90, 1:30 or 1h30) — adjusts the end time"
-                      className="font-mono shrink-0" style={{ color: "var(--text-tertiary)" }}
-                      inputClassName="w-12 px-1 py-0.5 rounded font-mono text-xs"
-                      onSave={(v) => saveDuration(e, v)} />
-                    <InlineEdit value={e.text} display={e.text} title="Click to edit description"
-                      className="flex-1 truncate" style={{ color: "var(--text)" }}
-                      inputClassName="flex-1 min-w-0 w-full px-1.5 py-0.5 rounded text-xs"
-                      onSave={(v) => saveText(e, v)} />
-                    {/* Offered on anything with a company, including a
-                        company that has no sub-projects yet — that was the
-                        case where the icon simply was not there, and a
-                        company's first sub-project is exactly the one you
-                        most need to make. */}
-                    {company && (namingSubFor === key ? (
-                      <input autoFocus placeholder={`new ${company} sub-project`}
-                        autoComplete="off" autoCorrect="off" spellCheck={false}
-                        onKeyDown={(ev) => {
-                          if (ev.key === "Enter") {
-                            const v = (ev.target as HTMLInputElement).value.trim();
-                            setNamingSubFor(null);
-                            if (v) moveEntrySub(e, v);
-                          }
-                          if (ev.key === "Escape") setNamingSubFor(null);
-                        }}
-                        onBlur={() => setNamingSubFor(null)}
-                        className="w-36 px-1 py-0.5 rounded text-xs shrink-0"
-                        style={{ backgroundColor: "var(--bg)", color: "var(--text)", border: "1px solid var(--border)" }} />
-                    ) : (
-                      <span className="relative w-4 h-4 shrink-0 opacity-0 group-hover:opacity-60 hover:!opacity-100"
-                        title={sub ? `${company}/${sub} — file under another sub-project, make a new one, or none` : `File under one of ${company}'s sub-projects, or make the first`}>
-                        <span style={{ color: "var(--text-secondary)" }}>🏷</span>
-                        <select value={sub}
-                          onChange={(ev) => {
-                            if (ev.target.value === NEW_SUB) { setNamingSubFor(key); return; }
-                            moveEntrySub(e, ev.target.value);
-                          }}
-                          className="absolute inset-0 w-4 h-4 opacity-0 cursor-pointer">
-                          <option value="">(no sub-project)</option>
-                          {subs.map((s) => <option key={s} value={s}>{s}</option>)}
-                          <option value={NEW_SUB}>＋ new sub-project…</option>
-                        </select>
-                      </span>
-                    ))}
-                    <span className="relative w-4 h-4 shrink-0 opacity-0 group-hover:opacity-60 hover:!opacity-100" title="Move to another date">
-                      <span style={{ color: "var(--text-secondary)" }}>📅</span>
-                      <input type="date" defaultValue={e.date}
-                        onChange={(ev) => moveEntryDate(e, ev.target.value)}
-                        className="absolute inset-0 w-4 h-4 opacity-0 cursor-pointer" />
-                    </span>
-                    <button onClick={() => startEntry(e.text)} title="Continue this activity now"
-                      className="opacity-0 group-hover:opacity-60 hover:!opacity-100 text-green-600">▶</button>
-                    <button onClick={() => deleteEntry(e)} title="Delete entry"
-                      className="opacity-0 group-hover:opacity-60 hover:!opacity-100 text-red-400">✕</button>
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-        ))}
-        {byDay.length === 0 && (
-          <p className="text-center text-xs py-6" style={{ color: "var(--text-tertiary)" }}>
-            No entries for {periodLabel}{companyFilter || ctxSel.length ? " with these filters" : ""}.
-          </p>
-        )}
-      </div>
-      {/* Invoice summary */}
-      <div className="rounded-lg p-3 space-y-2" style={{ backgroundColor: "var(--bg-secondary)", border: "1px solid var(--border)" }}>
-        <div className="flex items-center gap-2 flex-wrap">
-          <h3 className="text-xs font-semibold" style={{ color: "var(--text)" }}>Invoice summary</h3>
-          <select value={invoiceCompany} onChange={(e) => setInvoiceCompany(e.target.value)}
-            className="px-1.5 py-0.5 rounded text-xs" style={{ backgroundColor: "var(--bg)", color: "var(--text)", border: "1px solid var(--border)" }}>
-            <option value="">choose company…</option>
-            {companies.map((c) => <option key={c} value={c}>{c}</option>)}
-          </select>
-          <label className="flex items-center gap-1 text-[10px]" style={{ color: "var(--text-secondary)" }}>
-            <input type="checkbox" checked={quarterRound} onChange={(e) => setQuarterRound(e.target.checked)} />
-            round to 15 min
-          </label>
-          {invoice && invoice.rows.length > 0 && (
-            <button onClick={copyInvoice} className="px-2 py-0.5 rounded bg-blue-600 text-white text-[10px] font-medium hover:bg-blue-700">
-              {copied ? "Copied ✓" : "Copy as markdown"}
-            </button>
-          )}
-        </div>
-        {invoice && invoice.rows.map((r) => (
-          <div key={r.date} className="flex items-start gap-2 text-xs">
-            <span className="font-mono shrink-0" style={{ color: "var(--text-secondary)" }}>{r.date}</span>
-            <span className="font-mono shrink-0" style={{ color: "var(--text)" }}>{fmtH(r.minutes, quarterRound)}h</span>
-            <span className="flex-1" style={{ color: "var(--text-secondary)" }}>{r.labels.join("; ")}</span>
-          </div>
-        ))}
-        {invoice && (
-          <div className="text-xs font-semibold pt-1 border-t" style={{ color: "var(--text)", borderColor: "var(--border)" }}>
-            Total: {fmtH(invoice.total, quarterRound)}h
-          </div>
-        )}
-      </div>
-
-      {/* Distribution — pinned to the screen bottom while entries scroll;
-          the 📌 lets it flow with the page like the other pinnable bars */}
-      <div className={pinDistribution ? "sticky bottom-0 z-20 rounded-lg p-3" : "rounded-lg p-3"}
-        style={{ backgroundColor: "var(--bg-secondary)", border: "1px solid var(--border)",
-          ...(pinDistribution ? { boxShadow: "0 -4px 12px rgba(0,0,0,0.18)" } : {}) }}>
-        <div className="flex items-center justify-between mb-2">
-          <h3 className="text-xs font-semibold" style={{ color: "var(--text)" }}>Distribution — total {fmtH(pieTotal, false)}h</h3>
-          <div className="flex items-center gap-0.5">
-            {(["company", "area"] as const).map((k) => (
-              <button key={k} onClick={() => setPieBy(k)}
-                className={`px-1.5 py-0.5 rounded text-[10px] capitalize ${pieBy === k ? "font-semibold" : ""}`}
-                style={pieBy === k ? { backgroundColor: "var(--bg-active-solid)", color: "var(--text)" } : { color: "var(--text-secondary)" }}>
-                {k}
+      <div ref={headRef} className="sticky -top-2 sm:-top-4 z-30 space-y-2 pb-2 -mx-2 px-2 sm:-mx-4 sm:px-4 border-b"
+        style={{ backgroundColor: "var(--bg)", borderColor: "var(--border)" }}>
+        {/* Filters first, then the entry row — both stuck to the top. The
+            thing you come to this tab to do is start or log a time, and it
+            was at the top of a page you had usually scrolled past. */}
+        <div ref={clusterRow} className="flex items-center gap-2 flex-wrap">
+          <Cluster kind="view" label="View" open={openCluster === "view"} onToggle={() => toggleCluster("view")}
+            folded={isFolded("View")} onFold={(f) => setFolded("View", f)}
+            summary={mode.charAt(0).toUpperCase() + mode.slice(1)}>
+          <div className="flex items-center gap-0.5 rounded-md p-0.5" style={{ backgroundColor: "var(--bg-tertiary)" }}>
+            {(["week", "month", "custom"] as const).map((m) => (
+              <button key={m} onClick={() => setMode(m)}
+                className={`px-2 py-0.5 rounded text-xs font-medium capitalize ${mode === m ? "text-white" : ""}`}
+                style={mode === m ? { backgroundColor: "var(--accent)" } : { color: "var(--text-secondary)" }}>
+                {m}
               </button>
             ))}
-            <button onClick={() => setPinDistribution(!pinDistribution)}
-              className={`px-1 py-0.5 rounded text-[11px] transition-colors ${pinDistribution ? "text-blue-400 hover:text-blue-600" : "text-gray-400 hover:text-gray-600"}`}
-              title={pinDistribution ? "Unpin — scroll with the page" : "Pin to the bottom of the screen"}>
-              {pinDistribution ? "✦" : "✧"}
-            </button>
           </div>
-        </div>
-        {pie.length === 0 ? (
-          <div className="text-xs py-4 text-center space-y-2" style={{ color: "var(--text-tertiary)" }}>
-            <p>No time in this period{companyFilter || ctxSel.length ? " with these filters" : ""}.</p>
-            {(companyFilter || ctxSel.length > 0) && (
-              <button
-                onClick={() => { setCompanyFilter(""); setCtxSelState([]); saveCtxSelection([]); setExpandedSlice(null); }}
-                className="px-2 py-1 rounded text-[10px] font-medium text-white"
-                style={{ backgroundColor: "var(--accent)" }}
-              >
-                Clear filters
+          {mode !== "custom" ? (
+            <>
+              <button onClick={() => periodNav(-1)} className="px-1.5 rounded hover:bg-gray-100 text-gray-500">«</button>
+              <span className="text-sm font-semibold" style={{ color: "var(--text)" }}>{periodLabel}</span>
+              <button onClick={() => periodNav(1)} className="px-1.5 rounded hover:bg-gray-100 text-gray-500">»</button>
+            </>
+          ) : (
+            <>
+              <input type="date" value={customFrom} onChange={(e) => setCustomFrom(e.target.value)}
+                className="px-1.5 py-0.5 rounded text-xs" style={{ backgroundColor: "var(--bg)", color: "var(--text)", border: "1px solid var(--border)" }} />
+              <span className="text-xs" style={{ color: "var(--text-tertiary)" }}>→</span>
+              <input type="date" value={customTo} onChange={(e) => setCustomTo(e.target.value)}
+                className="px-1.5 py-0.5 rounded text-xs" style={{ backgroundColor: "var(--bg)", color: "var(--text)", border: "1px solid var(--border)" }} />
+            </>
+          )}
+          </Cluster>
+          {ctxEnabled && (
+          <Cluster kind="tag" label="Tag" open={openCluster === "tag"} onToggle={() => toggleCluster("tag")}
+            folded={isFolded("Tag")} onFold={(f) => setFolded("Tag", f)}
+            summary={ctxSel.length ? ctxSel.map((c) => c.charAt(0).toUpperCase() + c.slice(1)).join("+") : "All"}>
+          {allContextNames(ctxMap, ctxTags).filter((n) =>
+            ["work", "volunteer", "personal"].includes(n) || ctxSel.includes(n) ||
+            entries.some((e) => resolveContext(`${parseEntry(e.text).company}: x`, ctxMap, ctxTags) === n)
+          ).map((name) => {
+            const active = ctxSel.includes(name);
+            return (
+              <button key={name} onClick={() => toggleCtx(name)}
+                className={`px-2 py-0.5 rounded text-xs font-medium transition-colors ${active ? ctxChipClass(name) : "hover:opacity-80"}`}
+                style={!active ? { backgroundColor: "var(--bg-tertiary)", color: "var(--text-secondary)" } : undefined}>
+                {name.charAt(0).toUpperCase() + name.slice(1)}
               </button>
+            );
+          })}
+            <button onClick={() => { setCtxSelState([]); saveCtxSelection([]); }}
+              className={`px-2 py-0.5 rounded text-xs font-medium ${ctxSel.length === 0 ? "bg-gray-200 text-gray-700" : ""}`}
+              style={ctxSel.length !== 0 ? { backgroundColor: "var(--bg-tertiary)", color: "var(--text-secondary)" } : undefined}>
+              All
+            </button>
+          </Cluster>
+          )}
+          <Cluster kind="filter" label="Filter" open={openCluster === "filter"} onToggle={() => toggleCluster("filter")}
+            folded={isFolded("Filter")} onFold={(f) => setFolded("Filter", f)}
+            summary={companyFilter || "All"}>
+          <select value={companyFilter} onChange={(e) => setCompanyFilter(e.target.value)}
+            className="px-1.5 py-0.5 rounded text-xs" style={{ backgroundColor: "var(--bg-tertiary)", color: "var(--text-secondary)", border: "none" }}>
+            <option value="">All companies</option>
+            <option value="(no company)">(no company)</option>
+            {companies.map((c) => <option key={c} value={c}>{c}</option>)}
+          </select>
+          </Cluster>
+          {/* The distribution's own switch. It was a bare glyph with no
+              border and read as decoration rather than a control, so it
+              wears the toolbar's chip shape and carries its name. */}
+          <button
+            type="button"
+            onClick={toggleChart}
+            aria-pressed={showChart}
+            className="ml-auto shrink-0 inline-flex items-center gap-1 rounded-lg px-1.5 py-1 transition-colors"
+            style={showChart
+              ? { border: "1px solid hsl(160 45% 45% / 0.45)", backgroundColor: "hsl(160 55% 45% / 0.10)" }
+              : { border: "1px solid var(--border)" }}
+            title={showChart ? "Hide the distribution — give the log the whole width" : "Show the distribution beside the log"}>
+            <span aria-hidden className="text-[11px] leading-none"
+              style={{ color: showChart ? "var(--accent)" : "var(--text-tertiary)" }}>
+              {showChart ? "◕" : "○"}
+            </span>
+            <span className={CLUSTER_LABEL} style={{ color: "var(--text-tertiary)" }}>Chart</span>
+          </button>
+        </div>
+        {/* One entry row — idle: start or log; running: live editor */}
+        <div key={running ? `run-${running.start}|${running.text}` : "idle"}
+          className="rounded-lg p-3" style={{ backgroundColor: "var(--bg-secondary)", border: "1px solid var(--border)" }}>
+          <div className="flex items-center gap-1.5 flex-wrap">
+            {running && <span className="w-2 h-2 rounded-full bg-green-500 animate-pulse shrink-0" />}
+            <input ref={entryDate} type="date" defaultValue={running ? running.date : toISODate(new Date())} disabled={!!running}
+              className="px-1.5 py-1 rounded text-xs disabled:opacity-40"
+              style={{ backgroundColor: "var(--bg)", color: "var(--text)", border: "1px solid var(--border)" }} />
+            <input ref={entryStart} placeholder="start (= now)" autoComplete="off" defaultValue={running ? running.start : ""}
+              onKeyDown={running ? (ev) => { if (ev.key === "Enter") adjustRunningStart(); } : undefined}
+              onBlur={running ? adjustRunningStart : undefined}
+              title={running ? "Started earlier? Type the real start time and press Enter" : "Leave empty to start now"}
+              className="w-24 px-1.5 py-1 rounded text-xs font-mono"
+              style={{ backgroundColor: "var(--bg)", color: "var(--text)", border: "1px solid var(--border)" }} />
+            <input ref={entryEnd} placeholder="end" autoComplete="off" disabled={!!running}
+              className="w-16 px-1.5 py-1 rounded text-xs font-mono disabled:opacity-40"
+              style={{ backgroundColor: "var(--bg)", color: "var(--text)", border: "1px solid var(--border)" }} />
+            {running ? (
+              <span className="w-16 text-center text-xs font-mono py-1" style={{ color: "var(--text-secondary)" }}>{fmtH(running.minutes, false)}h</span>
+            ) : (
+              <input ref={entryDur} placeholder="dur 1:30" autoComplete="off"
+                className="w-16 px-1.5 py-1 rounded text-xs font-mono"
+                style={{ backgroundColor: "var(--bg)", color: "var(--text)", border: "1px solid var(--border)" }} />
+            )}
+            <input ref={entryText} placeholder="what are you doing… (Company/Sub: works inline)" defaultValue={running ? running.text : ""}
+              autoComplete="off" autoCorrect="off" spellCheck={false}
+              onKeyDown={(ev) => { if (ev.key === "Enter") { if (running) adjustRunningText(); else submitEntry(); } }}
+              onBlur={running ? adjustRunningText : undefined}
+              className="flex-1 min-w-[10rem] px-2 py-1 rounded text-xs font-medium"
+              style={{ backgroundColor: "var(--bg)", color: "var(--text)", border: "1px solid var(--border)" }} />
+            {running ? (
+              <button onClick={stopEntry} className="px-2.5 py-1 rounded bg-red-100 text-red-700 text-xs font-medium hover:bg-red-200 shrink-0">■ Stop</button>
+            ) : (
+              <button onClick={submitEntry} className="px-2.5 py-1 rounded bg-green-600 text-white text-xs font-medium hover:bg-green-700 shrink-0">▶ Start</button>
             )}
           </div>
-        ) : (
-          <div className="flex items-start gap-4">
-            <Donut slices={pie} onHover={setHoverSlice} onSelect={selectSlice} />
-            <div className="flex-1 min-w-0 space-y-0.5">
-              {pie.map((s) => (
-                <div key={s.label}>
-                  <div onClick={() => selectSlice(s.label)}
-                    onMouseEnter={() => setHoverSlice(s.label)} onMouseLeave={() => setHoverSlice(null)}
-                    className={`flex items-center gap-1.5 text-[10px] cursor-pointer hover:opacity-80 rounded px-0.5 ${expandedSlice === s.label ? "font-semibold" : ""}`}
-                    style={expandedSlice === s.label ? { backgroundColor: "var(--bg-tertiary)" } : undefined}
-                    title={s.label === "Other" ? undefined : "Tap to filter the entries and show the breakdown"}>
-                    <span className="w-2 h-2 rounded-[2px] shrink-0" style={{ backgroundColor: s.color }} />
-                    <span className="flex-1 truncate capitalize" style={{ color: "var(--text)" }}>
-                      {s.label !== "Other" && <span className="mr-0.5" style={{ color: "var(--text-tertiary)" }}>{expandedSlice === s.label ? "▾" : "▸"}</span>}
-                      {s.label}
-                    </span>
-                    <span className="font-mono" style={{ color: "var(--text-secondary)" }}>{fmtH(s.minutes, false)}</span>
-                    <span className="font-mono w-7 text-right" style={{ color: "var(--text-tertiary)" }}>
-                      {Math.round((s.minutes / (pieTotal || 1)) * 100)}%
-                    </span>
-                  </div>
-                  {shownSlice === s.label && breakdown && (
-                    <div className="ml-4 border-l pl-2 py-0.5" style={{ borderColor: "var(--border)" }}>
-                      {breakdown.map(([name, mins]) => (
-                        <div key={name} className="flex items-center gap-1.5 text-[10px]">
-                          <span className="flex-1 truncate" style={{ color: "var(--text-secondary)" }}>{name}</span>
-                          <span className="font-mono" style={{ color: "var(--text-tertiary)" }}>{fmtH(mins, false)}</span>
-                        </div>
-                      ))}
-                    </div>
-                  )}
+          {!running && (
+            <p className="text-[10px] mt-1" style={{ color: "var(--text-tertiary)" }}>
+              Empty start = now. Fill an end time or duration to log a finished activity instead — Start becomes a plain add.
+            </p>
+          )}
+        </div>
+
+      </div>
+
+      {/* The log and the distribution side by side: what is selected in one
+          decides what the other shows. One column on a narrow screen, where
+          two would leave neither readable. */}
+      <div className="flex flex-col md:flex-row gap-4 items-start">
+        <div className="flex-1 min-w-0 space-y-5">
+          {/* Entries by day — replay ▶, edit, delete */}
+          <div className="space-y-3">
+            {byDay.map(([d, es]) => (
+              <div key={d}>
+                <div className="flex items-center gap-2 text-xs font-semibold mb-1" style={{ color: "var(--text-secondary)" }}>
+                  {d}
+                  <span className="font-mono font-normal">{fmtH(es.reduce((n, e) => n + e.minutes, 0), false)}h</span>
                 </div>
-              ))}
-            </div>
+                <div className="space-y-0.5">
+                  {es.map((e) => {
+                    const key = `${e.date}|${e.start}|${e.text}`;
+                    const { company, sub } = parseEntry(e.text);
+                    const area = resolveContext(`${company}: x`, ctxMap, ctxTags);
+                    // Nothing to offer on a line with no company (there is no
+                    // `/Sub` without one) or a company that has never had a
+                    // sub-project — except when this entry is the one that has
+                    // it, where the picker is how you take it off again.
+                    const subs = [...(subsByCompany.get(company.toLowerCase()) || [])].sort();
+                    return (
+                      <div key={key} className="group flex items-center gap-2 px-2 py-1 rounded text-xs hover:bg-gray-50"
+                        style={{ boxShadow: `inset 2px 0 0 ${ctxEdgeColor(area)}` }}>
+                        <span className="font-mono shrink-0 flex items-center gap-0.5" style={{ color: "var(--text-secondary)" }}>
+                          <InlineEdit value={e.start} display={e.start} title="Click to edit start time"
+                            onSave={(v) => saveStart(e, v)} />
+                          –
+                          <InlineEdit value={e.end || ""} display={e.end || "…"} title="Click to edit end time (empty = running)"
+                            onSave={(v) => saveEnd(e, v)} />
+                        </span>
+                        <InlineEdit value={fmtH(e.minutes, false)} display={fmtH(e.minutes, false)}
+                          title="Click to set duration (90, 1:30 or 1h30) — adjusts the end time"
+                          className="font-mono shrink-0" style={{ color: "var(--text-tertiary)" }}
+                          inputClassName="w-12 px-1 py-0.5 rounded font-mono text-xs"
+                          onSave={(v) => saveDuration(e, v)} />
+                        <InlineEdit value={e.text} display={e.text} title="Click to edit description"
+                          className="flex-1 truncate" style={{ color: "var(--text)" }}
+                          inputClassName="flex-1 min-w-0 w-full px-1.5 py-0.5 rounded text-xs"
+                          onSave={(v) => saveText(e, v)} />
+                        {/* Offered on anything with a company, including a
+                            company that has no sub-projects yet — that was the
+                            case where the icon simply was not there, and a
+                            company's first sub-project is exactly the one you
+                            most need to make. */}
+                        {company && (namingSubFor === key ? (
+                          <input autoFocus placeholder={`new ${company} sub-project`}
+                            autoComplete="off" autoCorrect="off" spellCheck={false}
+                            onKeyDown={(ev) => {
+                              if (ev.key === "Enter") {
+                                const v = (ev.target as HTMLInputElement).value.trim();
+                                setNamingSubFor(null);
+                                if (v) moveEntrySub(e, v);
+                              }
+                              if (ev.key === "Escape") setNamingSubFor(null);
+                            }}
+                            onBlur={() => setNamingSubFor(null)}
+                            className="w-36 px-1 py-0.5 rounded text-xs shrink-0"
+                            style={{ backgroundColor: "var(--bg)", color: "var(--text)", border: "1px solid var(--border)" }} />
+                        ) : (
+                          <span className="relative w-4 h-4 shrink-0 opacity-0 group-hover:opacity-60 hover:!opacity-100"
+                            title={sub ? `${company}/${sub} — file under another sub-project, make a new one, or none` : `File under one of ${company}'s sub-projects, or make the first`}>
+                            <span style={{ color: "var(--text-secondary)" }}>🏷</span>
+                            <select value={sub}
+                              onChange={(ev) => {
+                                if (ev.target.value === NEW_SUB) { setNamingSubFor(key); return; }
+                                moveEntrySub(e, ev.target.value);
+                              }}
+                              className="absolute inset-0 w-4 h-4 opacity-0 cursor-pointer">
+                              <option value="">(no sub-project)</option>
+                              {subs.map((s) => <option key={s} value={s}>{s}</option>)}
+                              <option value={NEW_SUB}>＋ new sub-project…</option>
+                            </select>
+                          </span>
+                        ))}
+                        <span className="relative w-4 h-4 shrink-0 opacity-0 group-hover:opacity-60 hover:!opacity-100" title="Move to another date">
+                          <span style={{ color: "var(--text-secondary)" }}>📅</span>
+                          <input type="date" defaultValue={e.date}
+                            onChange={(ev) => moveEntryDate(e, ev.target.value)}
+                            className="absolute inset-0 w-4 h-4 opacity-0 cursor-pointer" />
+                        </span>
+                        <button onClick={() => startEntry(e.text)} title="Continue this activity now"
+                          className="opacity-0 group-hover:opacity-60 hover:!opacity-100 text-green-600">▶</button>
+                        <button onClick={() => deleteEntry(e)} title="Delete entry"
+                          className="opacity-0 group-hover:opacity-60 hover:!opacity-100 text-red-400">✕</button>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            ))}
+            {byDay.length === 0 && (
+              <p className="text-center text-xs py-6" style={{ color: "var(--text-tertiary)" }}>
+                No entries for {periodLabel}{companyFilter || ctxSel.length ? " with these filters" : ""}.
+              </p>
+            )}
           </div>
+          {/* Invoice summary */}
+          <div className="rounded-lg p-3 space-y-2" style={{ backgroundColor: "var(--bg-secondary)", border: "1px solid var(--border)" }}>
+            <div className="flex items-center gap-2 flex-wrap">
+              <h3 className="text-xs font-semibold" style={{ color: "var(--text)" }}>Invoice summary</h3>
+              <select value={invoiceCompany} onChange={(e) => setInvoiceCompany(e.target.value)}
+                className="px-1.5 py-0.5 rounded text-xs" style={{ backgroundColor: "var(--bg)", color: "var(--text)", border: "1px solid var(--border)" }}>
+                <option value="">choose company…</option>
+                {companies.map((c) => <option key={c} value={c}>{c}</option>)}
+              </select>
+              <label className="flex items-center gap-1 text-[10px]" style={{ color: "var(--text-secondary)" }}>
+                <input type="checkbox" checked={quarterRound} onChange={(e) => setQuarterRound(e.target.checked)} />
+                round to 15 min
+              </label>
+              {invoice && invoice.rows.length > 0 && (
+                <button onClick={copyInvoice} className="px-2 py-0.5 rounded bg-blue-600 text-white text-[10px] font-medium hover:bg-blue-700">
+                  {copied ? "Copied ✓" : "Copy as markdown"}
+                </button>
+              )}
+            </div>
+            {invoice && invoice.rows.map((r) => (
+              <div key={r.date} className="flex items-start gap-2 text-xs">
+                <span className="font-mono shrink-0" style={{ color: "var(--text-secondary)" }}>{r.date}</span>
+                <span className="font-mono shrink-0" style={{ color: "var(--text)" }}>{fmtH(r.minutes, quarterRound)}h</span>
+                <span className="flex-1" style={{ color: "var(--text-secondary)" }}>{r.labels.join("; ")}</span>
+              </div>
+            ))}
+            {invoice && (
+              <div className="text-xs font-semibold pt-1 border-t" style={{ color: "var(--text)", borderColor: "var(--border)" }}>
+                Total: {fmtH(invoice.total, quarterRound)}h
+              </div>
+            )}
+          </div>
+
+        </div>
+        {/* Distribution. Wide, it is its own column beside the log,
+            following it down the page from under the sticky head.
+            Narrow, there is no room for a second column and it used to
+            stack at the end — below the whole log and the invoice, which
+            is to say out of sight — so instead it anchors to the bottom
+            of the screen and stays there while the log scrolls behind
+            it. Both ways it is on screen; the Chart button is the only
+            thing that puts it away. */}
+        {showChart && (
+          <aside
+            className={!sideBySide
+              ? "w-full sticky bottom-0 z-20"
+              : roomyChart
+                ? "w-[21rem] xl:w-[25rem] shrink-0 sticky self-start"
+                : "w-[14rem] shrink-0 sticky self-start"}
+            style={sideBySide ? { top: headH + 8 } : undefined}>
+          <div
+            className={`rounded-lg p-3 ${sideBySide ? "" : "max-h-[45vh] overflow-y-auto shadow-lg"}`}
+            style={{ backgroundColor: "var(--bg-secondary)", border: "1px solid var(--border)" }}>
+            {/* Narrow column: the title wraps to three lines if it has to
+                share a row with the buttons, so it takes its own. */}
+            <div className={`mb-2 gap-1 ${stackLegend ? "flex flex-col items-stretch" : "flex items-center justify-between"}`}>
+              <h3 className="text-xs font-semibold" style={{ color: "var(--text)" }}>Distribution — total {fmtH(pieTotal, false)}h</h3>
+              <div className={`flex items-center gap-1 shrink-0 ${stackLegend ? "justify-between" : ""}`}>
+                <div className="flex items-center gap-0.5">
+                  {(["company", "area"] as const).map((k) => (
+                    <button key={k} onClick={() => setPieBy(k)}
+                      className={`px-1.5 py-0.5 rounded text-[10px] capitalize ${pieBy === k ? "font-semibold" : ""}`}
+                      style={pieBy === k ? { backgroundColor: "var(--bg-active-solid)", color: "var(--text)" } : { color: "var(--text-secondary)" }}>
+                      {k}
+                    </button>
+                  ))}
+                </div>
+                {/* Experiment: the invoice summary from up here, where you
+                    are already looking at the company, instead of at the
+                    bottom of the log. The one below stays as it was. */}
+                <button type="button" onClick={exportInvoice} disabled={!chartCompany}
+                  className="px-1.5 py-0.5 rounded text-[10px] font-medium disabled:opacity-40 disabled:cursor-default"
+                  style={{ backgroundColor: "var(--bg-tertiary)", color: "var(--text-secondary)" }}
+                  title={chartCompany
+                    ? `Copy ${chartCompany}'s invoice summary as markdown, and set the summary below to it`
+                    : "Tap a company — Export copies that company's invoice summary"}>
+                  {exported ? "Copied ✓" : "Export"}
+                </button>
+              </div>
+            </div>
+            {pie.length === 0 ? (
+              <div className="text-xs py-4 text-center space-y-2" style={{ color: "var(--text-tertiary)" }}>
+                <p>No time in this period{companyFilter || ctxSel.length ? " with these filters" : ""}.</p>
+                {(companyFilter || ctxSel.length > 0) && (
+                  <button
+                    onClick={() => { setCompanyFilter(""); setCtxSelState([]); saveCtxSelection([]); setExpandedSlice(null); }}
+                    className="px-2 py-1 rounded text-[10px] font-medium text-white"
+                    style={{ backgroundColor: "var(--accent)" }}
+                  >
+                    Clear filters
+                  </button>
+                )}
+              </div>
+            ) : (
+              <div className={stackLegend ? "flex flex-col items-center gap-2" : "flex items-start gap-4 flex-wrap"}>
+                <Donut slices={pie} onHover={setHoverSlice} onSelect={selectSlice} />
+                <div className={`space-y-0.5 ${stackLegend ? "w-full" : "flex-1 min-w-0"}`}>
+                  {pie.map((s) => (
+                    <div key={s.label}>
+                      <div onClick={() => selectSlice(s.label)}
+                        onMouseEnter={() => setHoverSlice(s.label)} onMouseLeave={() => setHoverSlice(null)}
+                        className={`flex items-center gap-1.5 text-[10px] cursor-pointer hover:opacity-80 rounded px-0.5 ${expandedSlice === s.label ? "font-semibold" : ""}`}
+                        style={expandedSlice === s.label ? { backgroundColor: "var(--bg-tertiary)" } : undefined}
+                        title={s.label === "Other" ? undefined : "Tap to filter the entries and show the breakdown"}>
+                        <span className="w-2 h-2 rounded-[2px] shrink-0" style={{ backgroundColor: s.color }} />
+                        <span className="flex-1 truncate capitalize" style={{ color: "var(--text)" }}>
+                          {s.label !== "Other" && <span className="mr-0.5" style={{ color: "var(--text-tertiary)" }}>{expandedSlice === s.label ? "▾" : "▸"}</span>}
+                          {s.label}
+                        </span>
+                        <span className="font-mono" style={{ color: "var(--text-secondary)" }}>{fmtH(s.minutes, false)}</span>
+                        <span className="font-mono w-7 text-right" style={{ color: "var(--text-tertiary)" }}>
+                          {Math.round((s.minutes / (pieTotal || 1)) * 100)}%
+                        </span>
+                      </div>
+                      {shownSlice === s.label && breakdown && (
+                        <div className="ml-4 border-l pl-2 py-0.5" style={{ borderColor: "var(--border)" }}>
+                          {breakdown.map(([name, mins]) => (
+                            <div key={name} className="flex items-center gap-1.5 text-[10px]">
+                              <span className="flex-1 truncate" style={{ color: "var(--text-secondary)" }}>{name}</span>
+                              <span className="font-mono" style={{ color: "var(--text-tertiary)" }}>{fmtH(mins, false)}</span>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+            <p className="text-[10px] mt-2" style={{ color: "var(--text-tertiary)" }}>
+              Tap a slice or row to filter the entries and expand {pieBy === "company" ? "its sub-projects" : "its groups"}; tap again to clear.
+            </p>
+          </div>
+          </aside>
         )}
-        <p className="text-[10px] mt-2" style={{ color: "var(--text-tertiary)" }}>
-          Tap a slice or row to filter the entries and expand {pieBy === "company" ? "its sub-projects" : "its groups"}; tap again to clear.
-        </p>
       </div>
 
     </div>
