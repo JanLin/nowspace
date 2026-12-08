@@ -19,6 +19,14 @@ const MONTHS = [
   "July", "August", "September", "October", "November", "December",
 ];
 
+/** `d` shifted by whole days, through the constructor rather than by adding
+ *  milliseconds: a week is not always 7 × 24 h. Adding 7 days of ms across
+ *  the October clock change landed an hour short, on the Sunday before —
+ *  which gave that row the previous week's number, twice. */
+function addDays(d: Date, n: number): Date {
+  return new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
+}
+
 /** Monday of the week containing `d`, at local midnight. */
 function mondayOf(d: Date): Date {
   const m = new Date(d.getFullYear(), d.getMonth(), d.getDate());
@@ -60,28 +68,29 @@ export default function WeekPicker({
   const today = new Date();
   const thisMonday = mondayOf(today);
   // The last day the app will look at: Sunday of next week.
-  const maxMonday = new Date(thisMonday.getTime() + 7 * DAY_MS);
+  const maxMonday = addDays(thisMonday, 7);
   const todayISO = `${today.getFullYear()}-${today.getMonth()}-${today.getDate()}`;
 
   // Open on the month of the week you are looking at, not on the month of
   // today — stepping back two weeks and opening the picker again should
   // carry on from where you are.
-  const viewedMonday = new Date(thisMonday.getTime() + weekOffset * 7 * DAY_MS);
+  const viewedMonday = addDays(thisMonday, weekOffset * 7);
   const [cursor, setCursor] = useState({ y: viewedMonday.getFullYear(), m: viewedMonday.getMonth() });
 
+  // Rounded, so the hour a clock change adds or removes cannot shift a week.
   const offsetOfMonday = (monday: Date) =>
     Math.round((monday.getTime() - thisMonday.getTime()) / (7 * DAY_MS));
 
   // Rows: every week touching the displayed month, Monday first.
   const monthEnd = new Date(cursor.y, cursor.m + 1, 0);
   const rows: Date[] = [];
-  for (let m = mondayOf(new Date(cursor.y, cursor.m, 1)); m <= monthEnd; m = new Date(m.getTime() + 7 * DAY_MS)) {
+  for (let m = mondayOf(new Date(cursor.y, cursor.m, 1)); m <= monthEnd; m = addDays(m, 7)) {
     rows.push(m);
   }
 
   // Forward is capped at the month holding next week's Sunday, so the
   // arrow stops where the weeks stop rather than opening empty months.
-  const maxSunday = new Date(maxMonday.getTime() + 6 * DAY_MS);
+  const maxSunday = addDays(maxMonday, 6);
   const atForwardEdge =
     cursor.y > maxSunday.getFullYear() ||
     (cursor.y === maxSunday.getFullYear() && cursor.m >= maxSunday.getMonth());
@@ -162,8 +171,8 @@ export default function WeekPicker({
               </button>
 
               {Array.from({ length: 7 }, (_, i) => {
-                const d = new Date(monday.getTime() + i * DAY_MS);
-                const beyond = d > new Date(maxMonday.getTime() + 6 * DAY_MS);
+                const d = addDays(monday, i);
+                const beyond = d > maxSunday;
                 const open = !beyond && hasFile;
                 const outside = d.getMonth() !== cursor.m;
                 const isToday = `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}` === todayISO;

@@ -4537,7 +4537,9 @@ export default function WeekPlan({ onOpenNote }: { onOpenNote: (path: string, na
           className={`grid ${gridCols} gap-2 ${windowed ? slideClass : ""} ${!windowed && viewMode === "5day" ? "min-w-[560px] sm:min-w-0" : !windowed && viewMode === "7day" ? "min-w-[784px] sm:min-w-0" : ""}`}>
           {visibleDays.map((dayIdx) => {
             const day = data.days[dayIdx];
-            const isToday = dayIdx === todayIdx;
+            // Only the live week has a today. The grid used to tint a column
+            // blue in week 47 of last month because the weekday matched.
+            const isToday = weekOffset === 0 && dayIdx === todayIdx;
             const dayName = DAY_LABELS[day.day] || day.day;
             // Same date the day strip and the file's own heading show
             const dayNum = Number(viewedDateISO(weekOffset, dayIdx).slice(8));
@@ -4884,7 +4886,7 @@ export default function WeekPlan({ onOpenNote }: { onOpenNote: (path: string, na
                     // the same thing the column's own header already does.
                     const isSelected = dayStepper && i === selectedDayIdx;
                     const isVisible = windowed && visibleDays.includes(i);
-                    const isToday = i === todayIdx;
+                    const isToday = weekOffset === 0 && i === todayIdx;
                     const shortName = DAY_SHORT[i];
                     // The day of the month, the way the week file itself
                     // writes a day ("##### Mon 6") and the day view shows it.
