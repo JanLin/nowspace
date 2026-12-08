@@ -8,7 +8,7 @@ import {
   taskVisibleInCtxSelection, loadCtxSelection, saveCtxSelection, parseSub,
 } from "../contexts";
 import { normTime } from "../timefmt";
-import { Cluster, useFoldedClusters } from "../clusters";
+import { Cluster, useFoldedClusters, useOneRowClusters } from "../clusters";
 
 /* Where the time goes: month log, per-area/company/sub-project sums, and a
    per-day invoice summary per company. Filtering mirrors the Plan tab
@@ -198,6 +198,9 @@ export default function TimeTab({ active = true }: { active?: boolean }) {
   const [openCluster, setOpenCluster] = useState<"tag" | "view" | "filter" | null>(null);
   //: Folded clusters are a remembered preference, shared through the vault.
   const { isFolded, setFolded } = useFoldedClusters();
+  /** Same one-row rule as the Plan toolbar, same order of protection. */
+  const clusterRow = useRef<HTMLDivElement | null>(null);
+  useOneRowClusters(clusterRow, ["Tag", "View", "Filter"]);
   const toggleCluster = (k: "tag" | "view" | "filter") => setOpenCluster((prev) => (prev === k ? null : k));
   const [month, setMonth] = useState(nowMonth());
   const [weekAnchor, setWeekAnchor] = useState(() => toISODate(new Date()));
@@ -677,8 +680,9 @@ export default function TimeTab({ active = true }: { active?: boolean }) {
         )}
       </div>
 
-      {/* Month nav + filters (same chips as the Plan tab) */}
-      <div className="flex items-center gap-2 flex-wrap">
+      {/* Month nav + filters (same chips as the Plan tab, and the same
+          one-row rule: a cluster gives way rather than the row wrapping) */}
+      <div ref={clusterRow} className="flex items-center gap-2 flex-wrap">
         <Cluster kind="view" label="View" open={openCluster === "view"} onToggle={() => toggleCluster("view")}
           folded={isFolded("View")} onFold={(f) => setFolded("View", f)}
           summary={mode.charAt(0).toUpperCase() + mode.slice(1)}>

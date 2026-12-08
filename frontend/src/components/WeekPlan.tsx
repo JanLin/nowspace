@@ -5,7 +5,7 @@ import DiaryPanel from "./DiaryPanel";
 import NoteFilePicker from "./NoteFilePicker";
 import WeekPicker from "./WeekPicker";
 import TaskCheck from "./TaskCheck";
-import { Cluster, useFoldedClusters } from "../clusters";
+import { Cluster, useFoldedClusters, useOneRowClusters } from "../clusters";
 import VaultBrowser, { type VaultBrowserState } from "./VaultBrowser";
 import HabitStrip, { type HabitTime } from "./HabitStrip";
 import { shiftTime } from "../timefmt";
@@ -1064,6 +1064,11 @@ export default function WeekPlan({ onOpenNote }: { onOpenNote: (path: string, na
   const [openCluster, setOpenCluster] = useState<"tag" | "view" | "filter" | null>(null);
   //: Folded clusters are a remembered preference, shared through the vault.
   const { isFolded, setFolded } = useFoldedClusters();
+  /** The toolbar row keeps to one line: unfolding a cluster folds whichever
+   *  other one has to go. Tag is protected first, then View; Filter is the
+   *  one that gives way. */
+  const clusterRow = useRef<HTMLDivElement | null>(null);
+  useOneRowClusters(clusterRow, ["Tag", "View", "Filter"]);
   const toggleCluster = (k: "tag" | "view" | "filter") => setOpenCluster((prev) => (prev === k ? null : k));
   // Habits start folded to a single line at every width. The strip is a
   // standing reminder, not the day's work, and on a wide screen it was
@@ -4997,9 +5002,10 @@ export default function WeekPlan({ onOpenNote }: { onOpenNote: (path: string, na
               );
             })()}
           </div>
-          {/* Then what is shown. Free to wrap: there is nothing above it
-              to disturb, and folding a cluster away keeps it to one line. */}
-          <div className="flex gap-1 items-center flex-wrap justify-end text-sm">
+          {/* Then what is shown. One line, kept that way by giving up a
+              cluster rather than a line — wrapping here moves everything
+              under it on the very press you are making. */}
+          <div ref={clusterRow} className="flex gap-1 items-center flex-wrap justify-end text-sm">
               {/* Context filter — toggleable chips, combine freely; only when contexts are configured.
                   Core three always show; custom contexts only when present in this week or selected. */}
               {ctxEnabled && (
