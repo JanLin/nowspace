@@ -48,6 +48,12 @@ const listeners = new Set<() => void>();
  *  on protecting Filter over in Plan. */
 let lastUnfolded = "";
 
+/** Clusters folded only because a row ran out of width, by the same key.
+ *  They are the only ones a row may take back when the width returns: a
+ *  fold the owner pressed for stays folded however much room there is,
+ *  or the fold button would undo itself. Session-only, like the folds. */
+const fitFolded = new Set<string>();
+
 /** Keyed by the cluster's own label, not its colour: Bucket's Stage wears
  *  the filter colour but folds on its own. */
 export function useFoldedClusters() {
@@ -65,6 +71,8 @@ export function useFoldedClusters() {
 
   const setFolded = (label: string, folded: boolean): void => {
     if (!folded) lastUnfolded = label;
+    // Pressed, so it is no longer ours to take back or to reopen.
+    fitFolded.delete(key(label));
     overrides[key(label)] = folded;
     listeners.forEach((fn) => fn());
     api.saveAppSettings({ [key(label)]: folded })
@@ -79,10 +87,23 @@ export function useFoldedClusters() {
   const foldForFit = (label: string): void => {
     if (overrides[key(label)] === true) return;
     overrides[key(label)] = true;
+    fitFolded.add(key(label));
     listeners.forEach((fn) => fn());
   };
 
-  return { isFolded, setFolded, foldForFit };
+  /** Give a cluster back the room it lost, now that the row has room
+   *  again. Only ever a fold this session made for width — never saved,
+   *  and never applied to one the owner asked for. */
+  const unfoldForFit = (label: string): void => {
+    if (!fitFolded.has(key(label))) return;
+    fitFolded.delete(key(label));
+    overrides[key(label)] = false;
+    listeners.forEach((fn) => fn());
+  };
+
+  const isFitFolded = (label: string): boolean => fitFolded.has(key(label));
+
+  return { isFolded, setFolded, foldForFit, unfoldForFit, isFitFolded };
 }
 
 /* ── Keeping a toolbar on one row ───────────────────────────────────────
@@ -92,25 +113,36 @@ export function useFoldedClusters() {
  * up a cluster instead of a line: when it wraps, the least protected one
  * still open is folded away to its chip, and again until it fits.
  *
- * Only ever folds. Growing the window back does not reopen anything —
- * being open is the owner's choice to make, and making it for them would
- * undo a fold they had asked for.
+ * It also gives the room back. A cluster folded for width is reopened as
+ * soon as the row can hold it — most protected first — so a window that
+ * grows ends up showing as much as it can rather than staying at whatever
+ * the narrowest moment of the session left behind. Only folds this made
+ * itself are taken back; one the owner pressed for is theirs to keep.
  */
 export function useOneRowClusters(
   ref: RefObject<HTMLElement | null>,
-  /** Labels most-protected first. The last one is folded first. */
+  /** Labels most-protected first. The last one is folded first, and the
+   *  first one is reopened first. */
   keepOrder: string[],
 ): void {
   const wide = useWide();
-  const { isFolded, foldForFit } = useFoldedClusters();
+  const { isFolded, isFitFolded, foldForFit, unfoldForFit } = useFoldedClusters();
   /** This row's own copy of the guard, taken from the global one. */
   const justOpened = useRef("");
+  /** The cluster this row is in the middle of trying to reopen, and the
+   *  width at which reopening each one last failed. Trying is the only way
+   *  to know whether a cluster fits: it has no width until it is open. The
+   *  widths are what stops the row from asking the same question twice —
+   *  without them an unfold that does not fit is folded straight back and
+   *  tried again on the next render, forever. */
+  const trying = useRef("");
+  const failedAt = useRef<Record<string, number>>({});
 
   // No dependency list on purpose: every render is a chance that a cluster
   // grew, and measuring a handful of children is cheaper than tracking
-  // what might have changed. Each fold re-renders, so the effect walks
-  // down keepOrder one cluster at a time and stops when the row fits or
-  // there is nothing left it is allowed to fold.
+  // what might have changed. Each fold or unfold re-renders, so the effect
+  // moves one cluster at a time and settles when the row fits and there is
+  // nothing left it is allowed to open.
   useLayoutEffect(() => {
     const row = ref.current;
     // Below 640px every cluster is a chip already: there is nothing to give
@@ -133,21 +165,43 @@ export function useOneRowClusters(
       // pin toggle is 20px against a cluster's 26) sits at a different
       // offsetTop on the very same line and would read as a wrap.
       const tallest = Math.max(...kids.map((el) => el.offsetHeight));
-      if (row.clientHeight <= tallest + 2) {
-        // It fits, so the press that needed protecting has landed. Let the
-        // guard go: the next squeeze is a window being resized, and there
-        // the priority order should decide, not whatever was opened last.
-        //
-        justOpened.current = "";
+      const width = row.clientWidth;
+
+      if (row.clientHeight > tallest + 2) {
+        // A wrap right after an unfold is the row answering it: that
+        // cluster does not fit at this width, so stop offering it one.
+        if (trying.current) {
+          failedAt.current[trying.current] = width;
+          trying.current = "";
+        }
+        for (let i = keepOrder.length - 1; i >= 0; i--) {
+          const label = keepOrder[i];
+          if (label === justOpened.current) continue;
+          if (!isFolded(label)) { foldForFit(label); return; }
+        }
+        // Everything foldable is folded and it still wraps — let it wrap
+        // rather than close the cluster the owner just opened.
         return;
       }
-      for (let i = keepOrder.length - 1; i >= 0; i--) {
-        const label = keepOrder[i];
-        if (label === justOpened.current) continue;
-        if (!isFolded(label)) { foldForFit(label); return; }
+
+      // It fits, so the press that needed protecting has landed. Let the
+      // guard go: the next squeeze is a window being resized, and there
+      // the priority order should decide, not whatever was opened last.
+      justOpened.current = "";
+      trying.current = "";
+
+      // Room to spare: take back the most protected cluster this session
+      // gave up to width. One per render — the next pass measures what it
+      // cost and either keeps it or folds it again, this time for good at
+      // this width.
+      for (const label of keepOrder) {
+        if (!isFitFolded(label) || !isFolded(label)) continue;
+        const failed = failedAt.current[label];
+        if (failed !== undefined && width <= failed) continue;
+        trying.current = label;
+        unfoldForFit(label);
+        return;
       }
-      // Everything foldable is folded and it still wraps — let it wrap
-      // rather than close the cluster the owner just opened.
     };
 
     fit();

@@ -8,7 +8,7 @@ import {
   taskVisibleInCtxSelection, loadCtxSelection, saveCtxSelection, parseSub,
 } from "../contexts";
 import { normTime } from "../timefmt";
-import { Cluster, useFoldedClusters, useOneRowClusters } from "../clusters";
+import { Cluster, CLUSTER_LABEL, useFoldedClusters, useOneRowClusters } from "../clusters";
 
 /* Where the time goes: month log, per-area/company/sub-project sums, and a
    per-day invoice summary per company. Filtering mirrors the Plan tab
@@ -725,11 +725,23 @@ export default function TimeTab({ active = true }: { active?: boolean }) {
             {companies.map((c) => <option key={c} value={c}>{c}</option>)}
           </select>
           </Cluster>
+          {/* The distribution's own switch. It was a bare glyph with no
+              border and read as decoration rather than a control, so it
+              wears the toolbar's chip shape and carries its name. */}
           <button
+            type="button"
             onClick={toggleChart}
-            className={`ml-auto px-1.5 py-0.5 rounded text-xs transition-colors ${showChart ? "text-blue-500 hover:text-blue-700" : "text-gray-400 hover:text-gray-600"}`}
+            aria-pressed={showChart}
+            className="ml-auto shrink-0 inline-flex items-center gap-1 rounded-lg px-1.5 py-1 transition-colors"
+            style={showChart
+              ? { border: "1px solid hsl(160 45% 45% / 0.45)", backgroundColor: "hsl(160 55% 45% / 0.10)" }
+              : { border: "1px solid var(--border)" }}
             title={showChart ? "Hide the distribution — give the log the whole width" : "Show the distribution beside the log"}>
-            ◕
+            <span aria-hidden className="text-[11px] leading-none"
+              style={{ color: showChart ? "var(--accent)" : "var(--text-tertiary)" }}>
+              {showChart ? "◕" : "○"}
+            </span>
+            <span className={CLUSTER_LABEL} style={{ color: "var(--text-tertiary)" }}>Chart</span>
           </button>
         </div>
         {/* One entry row — idle: start or log; running: live editor */}
