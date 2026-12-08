@@ -196,22 +196,27 @@ function Donut({ slices, onHover, onSelect }: {
 /** Per-device: whether the distribution column is shown. */
 const CHART_KEY = "nowspace-time-chart";
 
-/** 1024px: the width at which the log and the distribution can sit side
- *  by side. Asked as a question rather than written as a class because
- *  the two layouts anchor the chart to opposite edges — top of the column
- *  on one side of it, bottom of the screen on the other — and a sticky
- *  box cannot be given both a top and a bottom and still do as it is
- *  told. */
-function useSideBySide(): boolean {
-  const [lg, setLg] = useState(() => window.matchMedia("(min-width: 1024px)").matches);
+/** Asked as a question rather than written as a class: the chart's two
+ *  layouts anchor it to opposite edges — top of its own column on one
+ *  side, bottom of the screen on the other — and a sticky box cannot be
+ *  given both a top and a bottom and still do as it is told. */
+function useMedia(query: string): boolean {
+  const [on, setOn] = useState(() => window.matchMedia(query).matches);
   useEffect(() => {
-    const mq = window.matchMedia("(min-width: 1024px)");
-    const onChange = () => setLg(mq.matches);
+    const mq = window.matchMedia(query);
+    const onChange = () => setOn(mq.matches);
     mq.addEventListener("change", onChange);
     return () => mq.removeEventListener("change", onChange);
-  }, []);
-  return lg;
+  }, [query]);
+  return on;
 }
+
+/** 768px: a column for the chart and still a readable log beside it. The
+ *  donut is only 120px — what used to want 1024px was the legend sitting
+ *  beside it, not the chart. Under 1024 the legend goes below the donut
+ *  instead and the whole column fits in 14rem. */
+const SIDE_BY_SIDE = "(min-width: 768px)";
+const ROOMY_CHART = "(min-width: 1024px)";
 
 export default function TimeTab({ active = true }: { active?: boolean }) {
   const [mode, setMode] = useState<"week" | "month" | "custom">("month");
@@ -646,7 +651,11 @@ export default function TimeTab({ active = true }: { active?: boolean }) {
    *  screen, not something the vault should carry everywhere. */
   const [showChart, setShowChart] = useState(() => localStorage.getItem(CHART_KEY) !== "0");
   const toggleChart = () => setShowChart((v) => { localStorage.setItem(CHART_KEY, v ? "0" : "1"); return !v; });
-  const sideBySide = useSideBySide();
+  const sideBySide = useMedia(SIDE_BY_SIDE);
+  const roomyChart = useMedia(ROOMY_CHART);
+  /** Narrow column: the legend reads better under the donut than squeezed
+   *  beside it, and gets the full width for long sub-project names. */
+  const stackLegend = sideBySide && !roomyChart;
   /** Which company Export would take. The chart is what you are looking
    *  at when you press it, so a selected slice wins; failing that the
    *  filter the toolbar has narrowed to, and failing that whatever the
@@ -839,7 +848,7 @@ export default function TimeTab({ active = true }: { active?: boolean }) {
       {/* The log and the distribution side by side: what is selected in one
           decides what the other shows. One column on a narrow screen, where
           two would leave neither readable. */}
-      <div className="flex flex-col lg:flex-row gap-4 items-start">
+      <div className="flex flex-col md:flex-row gap-4 items-start">
         <div className="flex-1 min-w-0 space-y-5">
           {/* Entries by day — replay ▶, edit, delete */}
           <div className="space-y-3">
@@ -979,16 +988,20 @@ export default function TimeTab({ active = true }: { active?: boolean }) {
             thing that puts it away. */}
         {showChart && (
           <aside
-            className={sideBySide
-              ? "w-[21rem] xl:w-[25rem] shrink-0 sticky self-start"
-              : "w-full sticky bottom-0 z-20"}
+            className={!sideBySide
+              ? "w-full sticky bottom-0 z-20"
+              : roomyChart
+                ? "w-[21rem] xl:w-[25rem] shrink-0 sticky self-start"
+                : "w-[14rem] shrink-0 sticky self-start"}
             style={sideBySide ? { top: headH + 8 } : undefined}>
           <div
             className={`rounded-lg p-3 ${sideBySide ? "" : "max-h-[45vh] overflow-y-auto shadow-lg"}`}
             style={{ backgroundColor: "var(--bg-secondary)", border: "1px solid var(--border)" }}>
-            <div className="flex items-center justify-between mb-2">
+            {/* Narrow column: the title wraps to three lines if it has to
+                share a row with the buttons, so it takes its own. */}
+            <div className={`mb-2 gap-1 ${stackLegend ? "flex flex-col items-stretch" : "flex items-center justify-between"}`}>
               <h3 className="text-xs font-semibold" style={{ color: "var(--text)" }}>Distribution — total {fmtH(pieTotal, false)}h</h3>
-              <div className="flex items-center gap-1 shrink-0">
+              <div className={`flex items-center gap-1 shrink-0 ${stackLegend ? "justify-between" : ""}`}>
                 <div className="flex items-center gap-0.5">
                   {(["company", "area"] as const).map((k) => (
                     <button key={k} onClick={() => setPieBy(k)}
@@ -1025,9 +1038,9 @@ export default function TimeTab({ active = true }: { active?: boolean }) {
                 )}
               </div>
             ) : (
-              <div className="flex items-start gap-4 flex-wrap">
+              <div className={stackLegend ? "flex flex-col items-center gap-2" : "flex items-start gap-4 flex-wrap"}>
                 <Donut slices={pie} onHover={setHoverSlice} onSelect={selectSlice} />
-                <div className="flex-1 min-w-0 space-y-0.5">
+                <div className={`space-y-0.5 ${stackLegend ? "w-full" : "flex-1 min-w-0"}`}>
                   {pie.map((s) => (
                     <div key={s.label}>
                       <div onClick={() => selectSlice(s.label)}
