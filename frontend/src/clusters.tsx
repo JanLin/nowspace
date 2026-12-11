@@ -18,8 +18,10 @@ export const CLUSTER_LABEL = "text-[9px] uppercase tracking-wider select-none";
 
 /** Wide enough that a cluster can be shown in full — the same 640px the
  *  layout has always used, asked as a question instead of a class, because
- *  folding is now a choice above that width and automatic below it. */
-function useWide(): boolean {
+ *  folding is now a choice above that width and automatic below it. The
+ *  Plan header asks the same question of its week bar, so it is exported
+ *  rather than written twice. */
+export function useWide(): boolean {
   const [wide, setWide] = useState(() => window.matchMedia("(min-width: 640px)").matches);
   useEffect(() => {
     const mq = window.matchMedia("(min-width: 640px)");
