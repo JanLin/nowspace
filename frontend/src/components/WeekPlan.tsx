@@ -1,4 +1,5 @@
-import React, { useState, useRef, useMemo, useEffect } from "react";
+import React, { useState, useRef, useMemo, useEffect, useLayoutEffect } from "react";
+import type { RefObject } from "react";
 import { api, type WeekPlanResponse, type DayTasks, type Task, type TaskLink, type Habit, type TimeEntry } from "../api";
 import NotesPanel from "./NotesPanel";
 import DiaryPanel from "./DiaryPanel";
@@ -36,6 +37,46 @@ const PRIORITY_BADGE: Record<string, string> = {
 const PRIORITIES = ["A", "B", "C", "D"] as const;
 
 const DAY_SHORT = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+
+/** How much a row has had to give up to stay on one line: 0 is nothing,
+ *  and each step up is one more thing the caller drops.
+ *
+ *  Measured, not guessed from the window. The day's info bar lives in a
+ *  column the notes panel halves, so the window can be a comfortable
+ *  1100px while the row itself has 509 — and whether that is enough
+ *  depends on what the row is carrying: a Diary button, two digits of
+ *  task count, how many habits are on track. The row knows. The same
+ *  wrap test the toolbar clusters use: compare the row's height to its
+ *  tallest child, because the row centres them and a short child sits at
+ *  a different offsetTop on the very same line. */
+function useRowCuts(ref: RefObject<HTMLElement | null>, max: number): number {
+  const [cuts, setCuts] = useState(0);
+  // The width at which each cut was made, so growing back can be tried
+  // once and only once per width. Without it the row gives a cut back,
+  // wraps, cuts again, and does it on every render for ever.
+  const cutAt = useRef<number[]>([]);
+  useLayoutEffect(() => {
+    const row = ref.current;
+    if (!row) return;
+    const fit = () => {
+      const kids = (Array.from(row.children) as HTMLElement[])
+        .filter((el) => el.offsetParent !== null && el.offsetWidth > 0);
+      if (kids.length < 2) return;
+      const tallest = Math.max(...kids.map((el) => el.offsetHeight));
+      const w = row.clientWidth;
+      if (row.clientHeight > tallest + 2) {
+        setCuts((c) => { if (c >= max) return c; cutAt.current[c] = w; return c + 1; });
+      } else if (cuts > 0 && w > (cutAt.current[cuts - 1] ?? Infinity)) {
+        setCuts((c) => Math.max(0, c - 1));
+      }
+    };
+    fit();
+    const ro = new ResizeObserver(fit);
+    ro.observe(row);
+    return () => ro.disconnect();
+  });
+  return cuts;
+}
 
 // Lowercase day names, the form the week file and the carry-forward route use.
 const DAY_NAMES = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"];
@@ -1071,6 +1112,11 @@ export default function WeekPlan({ onOpenNote }: { onOpenNote: (path: string, na
    *  The same question the toolbar clusters ask. */
   const wide = useWide();
   const clusterRow = useRef<HTMLDivElement | null>(null);
+  /** The day's info bar gives up "on track" first, then the weekday
+   *  badge — the date beside it already says both — rather than drop
+   *  Notes and Diary onto a second line. */
+  const dayInfoBar = useRef<HTMLDivElement | null>(null);
+  const dayBarCuts = useRowCuts(dayInfoBar, 2);
   useOneRowClusters(clusterRow, ["Tag", "View", "Filter"]);
   const toggleCluster = (k: "tag" | "view" | "filter") => setOpenCluster((prev) => (prev === k ? null : k));
   // Habits start folded to a single line at every width. The strip is a
@@ -4223,7 +4269,7 @@ export default function WeekPlan({ onOpenNote }: { onOpenNote: (path: string, na
         }}>
         {/* Day info bar — the habits chip rides along on it, beside Notes,
             rather than taking a row of its own above it. */}
-        <div className="flex items-center flex-wrap gap-x-3 gap-y-1 text-sm" style={{ color: "var(--text-secondary)" }}>
+        <div ref={dayInfoBar} className="flex items-center flex-wrap gap-x-3 gap-y-1 text-sm" style={{ color: "var(--text-secondary)" }}>
           <span className="font-medium whitespace-nowrap" style={{ color: "var(--text)" }}>
             {/* Strip markdown emphasis too — Obsidian-side edits sometimes
                 bold today's date (##### Fri **17**) and it isn't rendered here */}
@@ -4232,14 +4278,14 @@ export default function WeekPlan({ onOpenNote }: { onOpenNote: (path: string, na
           {/* Weekday/weekend and the day's name again: at a larger text size
               the two of them fill a phone's width and push Notes onto a
               second line. The date to the left already says both. */}
-          <span className="hidden sm:inline-block px-2 py-0.5 bg-gray-100 rounded text-xs font-medium">
+          <span className={`${dayBarCuts >= 2 ? "hidden" : "hidden sm:inline-block"} px-2 py-0.5 bg-gray-100 rounded text-xs font-medium`}>
             {selectedDayIdx >= 5 ? "weekend" : "weekday"}
           </span>
           <span className="flex-1 whitespace-nowrap">
             {filteredTasks.filter(t => !t.done).length} tasks
           </span>
           {/* Current week only, and never while the curtain is down. */}
-          {(weekOffset === 0 || archiveUnlocked) && habits.length > 0 && !ultraFocusActive && habitsChip()}
+          {(weekOffset === 0 || archiveUnlocked) && habits.length > 0 && !ultraFocusActive && habitsChip(dayBarCuts >= 1)}
           {viewMode === "day" && (
             <button
               onClick={() => {
@@ -4520,7 +4566,7 @@ export default function WeekPlan({ onOpenNote }: { onOpenNote: (path: string, na
    *  cannot go — it would become another item in that row. The grids still
    *  take both together. One source either way, so folding them away in
    *  one view does not leave them showing in the other. */
-  const habitsChip = () => (
+  const habitsChip = (terse = false) => (
     <button
       onClick={toggleHabits}
       className="flex items-center gap-1.5 text-[11px] px-1.5 py-1 rounded-lg shrink-0"
@@ -4530,7 +4576,7 @@ export default function WeekPlan({ onOpenNote }: { onOpenNote: (path: string, na
       🌱 Habits
       <span style={{ color: "var(--text-tertiary)" }}>
         {/* "on track" is what the tooltip is for once the row is tight. */}
-        {habitsForView.filter(habitOnTrack).length}/{habitsForView.length}{wide ? " on track" : ""}
+        {habitsForView.filter(habitOnTrack).length}/{habitsForView.length}{wide && !terse ? " on track" : ""}
       </span>
       <span className="text-[9px]" style={{ color: "var(--text-tertiary)" }}>{habitsOpen ? "▾" : "▸"}</span>
     </button>
