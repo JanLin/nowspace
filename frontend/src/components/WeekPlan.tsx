@@ -5,7 +5,7 @@ import DiaryPanel from "./DiaryPanel";
 import NoteFilePicker from "./NoteFilePicker";
 import WeekPicker from "./WeekPicker";
 import TaskCheck from "./TaskCheck";
-import { Cluster, useFoldedClusters, useOneRowClusters } from "../clusters";
+import { Cluster, useFoldedClusters, useOneRowClusters, useWide } from "../clusters";
 import VaultBrowser, { type VaultBrowserState } from "./VaultBrowser";
 import HabitStrip, { type HabitTime } from "./HabitStrip";
 import { shiftTime } from "../timefmt";
@@ -1067,6 +1067,9 @@ export default function WeekPlan({ onOpenNote }: { onOpenNote: (path: string, na
   /** The toolbar row keeps to one line: unfolding a cluster folds whichever
    *  other one has to go. Tag is protected first, then View; Filter is the
    *  one that gives way. */
+  /** Below 640px the week bar has to give things up to stay on one line.
+   *  The same question the toolbar clusters ask. */
+  const wide = useWide();
   const clusterRow = useRef<HTMLDivElement | null>(null);
   useOneRowClusters(clusterRow, ["Tag", "View", "Filter"]);
   const toggleCluster = (k: "tag" | "view" | "filter") => setOpenCluster((prev) => (prev === k ? null : k));
@@ -4801,8 +4804,8 @@ export default function WeekPlan({ onOpenNote }: { onOpenNote: (path: string, na
               nothing underneath them is allowed to decide where they sit —
               a toolbar cluster wrapping to a second line used to move the
               day arrows and everything below. */}
-          <div className="flex items-center gap-2 text-sm flex-wrap">
-            <div className="flex items-center gap-2">
+          <div className={`flex items-center text-sm flex-wrap ${wide ? "gap-2" : "gap-1"}`}>
+            <div className={`flex items-center ${wide ? "gap-2" : "gap-1"}`}>
               <button
                 onClick={() => navigateWeek(-1)}
                 disabled={loading}
@@ -4822,8 +4825,11 @@ export default function WeekPlan({ onOpenNote }: { onOpenNote: (path: string, na
                   title="Pick a week — the calendar reaches back as far as the archive does"
                 >
                 {(() => {
+                  // "Week 50" spells out a word the number already says.
+                  // On a phone the row cannot afford it.
+                  const name = (n: string | number) => (wide ? `Week ${n}` : `W${n}`);
                   const m = data.week_label.match(/wk(\d+)/i);
-                  if (m) return `Week ${m[1]}`;
+                  if (m) return name(m[1]);
                   if (!data.week_label) {
                     // ISO week number from current date + offset
                     const d = new Date();
@@ -4832,7 +4838,7 @@ export default function WeekPlan({ onOpenNote }: { onOpenNote: (path: string, na
                     tmp.setUTCDate(tmp.getUTCDate() + 4 - (tmp.getUTCDay() || 7));
                     const yearStart = new Date(Date.UTC(tmp.getUTCFullYear(), 0, 1));
                     const wk = Math.ceil(((tmp.getTime() - yearStart.getTime()) / 86400000 + 1) / 7);
-                    return `Week ${wk}`;
+                    return name(wk);
                   }
                   return data.week_label;
                 })()}
@@ -4855,9 +4861,9 @@ export default function WeekPlan({ onOpenNote }: { onOpenNote: (path: string, na
                   stops moving. */}
               <button
                 onClick={goToToday}
-                className={`px-1.5 py-0.5 rounded text-[10px] bg-blue-50 text-blue-600 hover:bg-blue-100 transition-colors ${
-                  isOnToday ? "invisible pointer-events-none" : ""
-                }`}
+                className={`py-0.5 rounded bg-blue-50 text-blue-600 hover:bg-blue-100 transition-colors ${
+                  wide ? "px-1.5 text-[10px]" : "px-1 text-[9px]"
+                } ${isOnToday ? "invisible pointer-events-none" : ""}`}
                 tabIndex={isOnToday ? -1 : undefined}
                 aria-hidden={isOnToday || undefined}
                 title="Go to today"
@@ -4885,11 +4891,11 @@ export default function WeekPlan({ onOpenNote }: { onOpenNote: (path: string, na
             {(() => {
               const dayStepper = viewMode === "day" || windowed;
               return (
-              <div className="flex items-center gap-2 flex-1 basis-80 min-w-0 max-w-lg mx-auto">
+              <div className={`flex items-center gap-2 flex-1 min-w-0 max-w-lg mx-auto ${wide ? "basis-80" : "basis-auto"}`}>
                 <button
                   onClick={() => navigateDay(-1)}
                   disabled={loading || (windowed && selectedDayIdx <= 0)}
-                  className={`px-1 sm:px-2 py-1 text-gray-400 hover:text-gray-700 text-lg font-medium transition-colors disabled:opacity-20 ${dayStepper ? "" : "invisible pointer-events-none"}`}
+                  className={`px-1 sm:px-2 py-1 text-gray-400 hover:text-gray-700 text-lg font-medium transition-colors disabled:opacity-20 ${wide ? "" : "hidden"} ${dayStepper ? "" : "invisible pointer-events-none"}`}
                   title="Previous day"
                   tabIndex={dayStepper ? undefined : -1}
                   aria-hidden={!dayStepper || undefined}
@@ -4900,7 +4906,7 @@ export default function WeekPlan({ onOpenNote }: { onOpenNote: (path: string, na
                     wider than a phone, and the row was running past the right
                     edge with the last days unreachable. A second line costs
                     40px and only appears when it's needed. */}
-                <div className="flex flex-wrap gap-1 flex-1 justify-center min-w-0">
+                <div className={`flex flex-wrap flex-1 justify-center min-w-0 ${wide ? "gap-1" : "gap-0.5"}`}>
                   {data.days.map((d, i) => {
                     // A span shows fixed days and has no "current" one, so
                     // nothing is marked selected there and a press opens that
@@ -4911,7 +4917,9 @@ export default function WeekPlan({ onOpenNote }: { onOpenNote: (path: string, na
                     // all seven, and a window's lights move with the arrows.
                     const isVisible = visibleDays.includes(i);
                     const isToday = weekOffset === 0 && i === todayIdx;
-                    const shortName = DAY_SHORT[i];
+                    // Two letters on a phone. Mo Tu We Th Fr Sa Su stay
+                    // one another's opposites where M T W T F S S do not.
+                    const shortName = wide ? DAY_SHORT[i] : DAY_SHORT[i].slice(0, 2);
                     // The day of the month, the way the week file itself
                     // writes a day ("##### Mon 6") and the day view shows it.
                     const dayNum = Number(viewedDateISO(weekOffset, i).slice(8));
@@ -4957,7 +4965,7 @@ export default function WeekPlan({ onOpenNote }: { onOpenNote: (path: string, na
                            next to the in-view fill it read as "also on
                            screen", which is why stepping a 2 Day window
                            past today left today looking like part of it. */
-                        className={`flex flex-col items-center px-1 sm:px-2 py-1 rounded text-xs font-medium transition-colors min-w-[34px] sm:min-w-[40px] ${
+                        className={`flex ${wide ? "flex-col items-center px-1 sm:px-2 min-w-[34px] sm:min-w-[40px]" : "flex-row items-baseline gap-px px-0.5 min-w-0 text-[11px]"} py-1 rounded text-xs font-medium transition-colors ${
                           isToday ? (isSelected ? "ring-1 ring-inset ring-white/70 " : "ring-1 ring-inset ring-[var(--accent)] ") : ""
                         }${
                           dayNavDropTarget === i ? "ring-2 ring-purple-400 " : ""
@@ -4977,13 +4985,27 @@ export default function WeekPlan({ onOpenNote }: { onOpenNote: (path: string, na
                               glance, and the cell stays its old width. */}
                           <span className={`ml-0.5 text-[10px] ${isSelected || isVisible ? "opacity-70" : "opacity-50"}`}>{dayNum}</span>
                         </span>
-                        <span className={`text-[10px] ${
-                          isSelected ? "text-blue-100"
-                            : isVisible ? "text-blue-400"
-                            : d.tasks.filter(t => !t.done && taskVisibleInMode(t.text)).length > 0 ? "text-gray-500" : "text-gray-300"
-                        }`}>
-                          {d.tasks.filter(t => !t.done && taskVisibleInMode(t.text)).length}
-                        </span>
+                        {(() => {
+                          const open = d.tasks.filter(t => !t.done && taskVisibleInMode(t.text)).length;
+                          // Not on a phone. Seven counts are what tips the
+                          // bar onto a second line in the weeks that have
+                          // them — two-digit dates and two-digit counts
+                          // together need 318px of a 236px budget — and a
+                          // bar that is one line in a quiet week and two in
+                          // a busy one is the moving header all over again.
+                          // The day you are on still prints its own count
+                          // under the bar.
+                          if (!wide) return null;
+                          return (
+                            <span className={`${wide ? "text-[10px]" : "text-[9px]"} ${
+                              isSelected ? "text-blue-100"
+                                : isVisible ? "text-blue-400"
+                                : open > 0 ? "text-gray-500" : "text-gray-300"
+                            }`}>
+                              {open}
+                            </span>
+                          );
+                        })()}
                       </button>
                     );
                   })}
@@ -4991,7 +5013,7 @@ export default function WeekPlan({ onOpenNote }: { onOpenNote: (path: string, na
                 <button
                   onClick={() => navigateDay(1)}
                   disabled={loading || (windowed && selectedDayIdx >= 6)}
-                  className={`px-1 sm:px-2 py-1 text-gray-400 hover:text-gray-700 text-lg font-medium transition-colors disabled:opacity-20 ${dayStepper ? "" : "invisible pointer-events-none"}`}
+                  className={`px-1 sm:px-2 py-1 text-gray-400 hover:text-gray-700 text-lg font-medium transition-colors disabled:opacity-20 ${wide ? "" : "hidden"} ${dayStepper ? "" : "invisible pointer-events-none"}`}
                   title="Next day"
                   tabIndex={dayStepper ? undefined : -1}
                   aria-hidden={!dayStepper || undefined}
