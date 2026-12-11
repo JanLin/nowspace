@@ -5,7 +5,7 @@ import DiaryPanel from "./DiaryPanel";
 import NoteFilePicker from "./NoteFilePicker";
 import WeekPicker from "./WeekPicker";
 import TaskCheck from "./TaskCheck";
-import { Cluster, useFoldedClusters, useOneRowClusters, useWide } from "../clusters";
+import { Cluster, CLUSTER_LABEL, useFoldedClusters, useOneRowClusters, useWide } from "../clusters";
 import VaultBrowser, { type VaultBrowserState } from "./VaultBrowser";
 import HabitStrip, { type HabitTime } from "./HabitStrip";
 import { shiftTime } from "../timefmt";
@@ -4221,11 +4221,8 @@ export default function WeekPlan({ onOpenNote }: { onOpenNote: (path: string, na
           const types = e.dataTransfer.types;
           if (types.includes("carry-task") || types.includes("carry-group") || types.includes("bucket-task") || types.includes("daily-carry-task") || types.includes("daily-carry-day")) handleDrop(selectedDayIdx, day.tasks.length, e);
         }}>
-        {/* Habit chips — current week only, shrink as the week goes well */}
-        {(weekOffset === 0 || archiveUnlocked) && habits.length > 0 && !ultraFocusActive && (
-          renderHabits()
-        )}
-        {/* Day info bar */}
+        {/* Day info bar — the habits chip rides along on it, beside Notes,
+            rather than taking a row of its own above it. */}
         <div className="flex items-center flex-wrap gap-x-3 gap-y-1 text-sm" style={{ color: "var(--text-secondary)" }}>
           <span className="font-medium whitespace-nowrap" style={{ color: "var(--text)" }}>
             {/* Strip markdown emphasis too — Obsidian-side edits sometimes
@@ -4241,6 +4238,8 @@ export default function WeekPlan({ onOpenNote }: { onOpenNote: (path: string, na
           <span className="flex-1 whitespace-nowrap">
             {filteredTasks.filter(t => !t.done).length} tasks
           </span>
+          {/* Current week only, and never while the curtain is down. */}
+          {(weekOffset === 0 || archiveUnlocked) && habits.length > 0 && !ultraFocusActive && habitsChip()}
           {viewMode === "day" && (
             <button
               onClick={() => {
@@ -4282,6 +4281,7 @@ export default function WeekPlan({ onOpenNote }: { onOpenNote: (path: string, na
             </button>
           )}
         </div>
+        {(weekOffset === 0 || archiveUnlocked) && habits.length > 0 && !ultraFocusActive && habitsStrip()}
 
         {/* Tasks — flat view */}
         {!groupView && (() => {
@@ -4515,30 +4515,40 @@ export default function WeekPlan({ onOpenNote }: { onOpenNote: (path: string, na
 
   /** The habits line: always the fold, the strip only when opened.
    *
-   *  One renderer for the day view and the grids, so folding them away in
-   *  one does not leave them showing in the other. */
+   *  The two halves are separate because the day view puts the chip on the
+   *  day's own info bar, beside Notes, where the strip underneath it
+   *  cannot go — it would become another item in that row. The grids still
+   *  take both together. One source either way, so folding them away in
+   *  one view does not leave them showing in the other. */
+  const habitsChip = () => (
+    <button
+      onClick={toggleHabits}
+      className="flex items-center gap-1.5 text-[11px] px-1.5 py-1 rounded-lg shrink-0"
+      style={{ backgroundColor: "var(--bg-tertiary)", color: "var(--text-secondary)" }}
+      title={`${habitsForView.filter(habitOnTrack).length} of ${habitsForView.length} on track — ${habitsOpen ? "fold the habits away" : "show each habit"}`}
+    >
+      🌱 Habits
+      <span style={{ color: "var(--text-tertiary)" }}>
+        {/* "on track" is what the tooltip is for once the row is tight. */}
+        {habitsForView.filter(habitOnTrack).length}/{habitsForView.length}{wide ? " on track" : ""}
+      </span>
+      <span className="text-[9px]" style={{ color: "var(--text-tertiary)" }}>{habitsOpen ? "▾" : "▸"}</span>
+    </button>
+  );
+
+  const habitsStrip = (compact = false) => habitsOpen ? (
+    <div className="mt-1">
+      <HabitStrip habits={habitsForView} dayIdx={habitDayIdx} noDay={habitDayIdx < 0}
+        todayIdx={weekOffset === 0 ? todayIdx : undefined}
+        onPickDay={viewMode === "day" ? goToDay : undefined}
+        onLog={logHabit} onUnlog={unlogHabit} onOpenNote={onOpenNote} compact={compact} />
+    </div>
+  ) : null;
+
   const renderHabits = (compact = false) => (
     <>
-      <button
-        onClick={toggleHabits}
-        className="flex items-center gap-1.5 text-[11px] px-1.5 py-1 rounded-lg"
-        style={{ backgroundColor: "var(--bg-tertiary)", color: "var(--text-secondary)" }}
-        title={habitsOpen ? "Fold the habits away" : "Show each habit"}
-      >
-        🌱 Habits
-        <span style={{ color: "var(--text-tertiary)" }}>
-          {habitsForView.filter(habitOnTrack).length}/{habitsForView.length} on track
-        </span>
-        <span className="text-[9px]" style={{ color: "var(--text-tertiary)" }}>{habitsOpen ? "▾" : "▸"}</span>
-      </button>
-      {habitsOpen && (
-        <div className="mt-1">
-          <HabitStrip habits={habitsForView} dayIdx={habitDayIdx} noDay={habitDayIdx < 0}
-            todayIdx={weekOffset === 0 ? todayIdx : undefined}
-            onPickDay={viewMode === "day" ? goToDay : undefined}
-            onLog={logHabit} onUnlog={unlogHabit} onOpenNote={onOpenNote} compact={compact} />
-        </div>
-      )}
+      {habitsChip()}
+      {habitsStrip(compact)}
     </>
   );
 
@@ -5028,6 +5038,31 @@ export default function WeekPlan({ onOpenNote }: { onOpenNote: (path: string, na
               cluster rather than a line — wrapping here moves everything
               under it on the very press you are making. */}
           <div ref={clusterRow} className="flex gap-1 items-center flex-wrap justify-end text-sm">
+              {/* Goals. It used to be a full-width amber banner on a row of
+                  its own, which is a lot of header for a line of text you
+                  write on Monday and read on Friday. It is a chip on this
+                  row now — the row is already held to one line — and the
+                  panel opens underneath only when asked for. The count is
+                  the part worth seeing at a glance; the goals themselves
+                  are in the tooltip until you open it. */}
+              {!readOnly && (
+                <button
+                  onClick={() => setGoalsExpanded(!goalsExpanded)}
+                  className="mr-auto shrink-0 inline-flex items-center gap-1 rounded-lg px-1.5 py-1"
+                  style={{ border: "1px solid var(--amber-border)", backgroundColor: "var(--amber-bg)" }}
+                  title={hasGoals
+                    ? `${goalsAsList.length} goal${goalsAsList.length === 1 ? "" : "s"} this week — ${goalsAsList.join(" · ")}`
+                    : "No goals set for this week"}
+                  aria-expanded={goalsExpanded}
+                >
+                  <span className="text-[11px] leading-none" aria-hidden>🎯</span>
+                  <span className={CLUSTER_LABEL} style={{ color: "var(--amber-text)" }}>Goals</span>
+                  <span className="text-[10px] opacity-80" style={{ color: "var(--amber-text)" }}>
+                    {hasGoals ? goalsAsList.length : "—"}
+                  </span>
+                  <span className="text-[9px] opacity-60" style={{ color: "var(--amber-text)" }}>{goalsExpanded ? "▾" : "▸"}</span>
+                </button>
+              )}
               {/* Context filter — toggleable chips, combine freely; only when contexts are configured.
                   Core three always show; custom contexts only when present in this week or selected. */}
               {ctxEnabled && (
@@ -5157,33 +5192,11 @@ export default function WeekPlan({ onOpenNote }: { onOpenNote: (path: string, na
 
       {data && (
         <>
-          {/* Goals Banner */}
-          {!readOnly && (
+          {/* Goals panel. The header that used to sit above this is now a
+              chip on the toolbar row; this is what the chip opens. */}
+          {!readOnly && goalsExpanded && (
             <div className="rounded-lg border transition-all" style={{ backgroundColor: "var(--amber-bg)", borderColor: "var(--amber-border)" }}>
-              {/* Header row — always visible */}
-              <button
-                onClick={() => setGoalsExpanded(!goalsExpanded)}
-                className="w-full flex items-center gap-2 px-3 py-1.5 text-left"
-              >
-                <span className="text-sm">🎯</span>
-                <span className="text-xs font-semibold" style={{ color: "var(--amber-text)" }}>Goals</span>
-                {hasGoals && !goalsExpanded && (
-                  <span className="text-xs truncate flex-1 opacity-70" style={{ color: "var(--amber-text)" }}>
-                    — {goalsAsList.slice(0, 3).join(" · ")}{goalsAsList.length > 3 ? " …" : ""}
-                  </span>
-                )}
-                {!hasGoals && !goalsExpanded && (
-                  <span className="text-xs italic flex-1 opacity-60" style={{ color: "var(--amber-text)" }}>No goals set for this week</span>
-                )}
-                {hasGoals && (
-                  <span className="text-[10px] px-1.5 rounded-full opacity-80" style={{ color: "var(--amber-text)", backgroundColor: "var(--amber-border)" }}>{goalsAsList.length}</span>
-                )}
-                <span className="text-[10px] opacity-60" style={{ color: "var(--amber-text)" }}>{goalsExpanded ? "▾" : "▸"}</span>
-              </button>
-
-              {/* Expanded content */}
-              {goalsExpanded && (
-                <div className="px-3 pb-2 space-y-1.5">
+              <div className="px-3 py-2 space-y-1.5">
                   {goalsEditing ? (
                     /* Editing mode — textarea */
                     <div className="space-y-1.5">
@@ -5256,8 +5269,7 @@ export default function WeekPlan({ onOpenNote }: { onOpenNote: (path: string, na
                   {goalsSaved && (
                     <span className="text-[10px] text-green-600 font-medium">✓ Saved</span>
                   )}
-                </div>
-              )}
+              </div>
             </div>
           )}
 
