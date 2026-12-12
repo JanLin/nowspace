@@ -1342,6 +1342,20 @@ export default function Settings({
         </h2>
         <div className="text-xs space-y-1" style={{ color: "var(--text-secondary)" }}>
           <p>Nowspace v{__APP_VERSION__}</p>
+          {/* Which bundle this actually is. The version alone cannot say —
+              a branch build and the deployment both read 0.8.15, and "has the
+              fix reached my phone yet?" is a question about the build. The
+              time is this machine's local time; the commit pins it exactly. */}
+          <p style={{ color: "var(--text-tertiary)" }}>
+            Built {(() => {
+              const d = new Date(__BUILD_TIME__);
+              return isNaN(d.getTime()) ? "unknown" : d.toLocaleString(undefined, {
+                year: "numeric", month: "short", day: "numeric",
+                hour: "2-digit", minute: "2-digit",
+              });
+            })()}
+            {__BUILD_COMMIT__ && <> · <span className="font-mono">{__BUILD_COMMIT__}</span></>}
+          </p>
           <p>
             Calm personal planning on top of your Obsidian vault — week plan,
             bucket with horizons, habits, time tracking, notes and diary, all

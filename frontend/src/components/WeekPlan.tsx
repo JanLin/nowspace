@@ -2996,6 +2996,24 @@ export default function WeekPlan({ onOpenNote }: { onOpenNote: (path: string, na
     setDropTarget({ day: dayIdx, idx: insertIdx, zone: "task" });
   };
 
+  /** Which stored index a pointer at clientY is aiming at, read off the rows
+   *  that are actually on screen. The rails and the rows each answer for their
+   *  own pixels, but a list is full of pixels that belong to neither — the
+   *  "+ Add task" row, a group's left gutter, the space beside a step list. A
+   *  dragover there used to leave the PREVIOUS target standing, so the task
+   *  landed where the pointer had been rather than where it was let go. Now
+   *  every pixel in the list answers, and the answer is the row whose midpoint
+   *  the pointer is above — past the last one, the end of the list. */
+  const insertIdxAt = (container: HTMLElement, clientY: number, endIdx: number) => {
+    const rows = Array.from(container.querySelectorAll<HTMLElement>("[data-drop-idx]"));
+    for (const el of rows) {
+      const r = el.getBoundingClientRect();
+      if (r.height === 0) continue;
+      if (clientY < r.top + r.height / 2) return Number(el.dataset.dropIdx);
+    }
+    return endIdx;
+  };
+
   const handleDayDragOver = (e: React.DragEvent, dayIdx: number) => {
     e.preventDefault();
     if (!data) return;
@@ -3727,8 +3745,11 @@ export default function WeekPlan({ onOpenNote }: { onOpenNote: (path: string, na
     return (
     <div key={`day-${taskIdx}`} data-task-anchor={`week:${dayIdx}:${trackedTextOf(task)}`}
       className={isSelected ? "task-selected rounded" : undefined}>
+      {/* data-drop-idx: the list container reads it to work out what a pointer
+          between rows is aiming at — see insertIdxAt. */}
       <div
         draggable={!task.done}
+        data-drop-idx={taskIdx}
         onDragStart={!task.done ? (e) => handleDragStart(dayIdx, taskIdx, group, e) : undefined}
         onDragOver={(e) => handleDragOver(e, dayIdx, taskIdx, group, nextIdx)}
         onDrop={(e) => { e.stopPropagation(); handleDrop(dayIdx, taskIdx, e); }}
@@ -4335,7 +4356,12 @@ export default function WeekPlan({ onOpenNote }: { onOpenNote: (path: string, na
           return (
           <div
             className="space-y-0.5"
-            onDragOver={(e) => { if (dragGroupRef.current) return; e.preventDefault(); e.stopPropagation(); setDropTarget({ day: selectedDayIdx, idx: day.tasks.length, zone: "end" }); }}
+            onDragOver={(e) => {
+              if (dragGroupRef.current) return;
+              e.preventDefault(); e.stopPropagation();
+              const idx = insertIdxAt(e.currentTarget, e.clientY, day.tasks.length);
+              setDropTarget({ day: selectedDayIdx, idx, zone: idx === day.tasks.length ? "end" : "task" });
+            }}
             onDrop={(e) => { e.stopPropagation(); handleDrop(selectedDayIdx, day.tasks.length, e); }}
           >
             {renderDayAddRow()}
@@ -4351,10 +4377,14 @@ export default function WeekPlan({ onOpenNote }: { onOpenNote: (path: string, na
                 </div>
               );
             })}
-            {/* Bottom drop zone indicator */}
-            {dropTarget?.day === selectedDayIdx && dropTarget?.idx === day.tasks.length && (
-              <div className="h-0.5 bg-blue-400 rounded" />
-            )}
+            {/* End of the list. Always this tall, so "put it last" is a band you
+                can land on rather than a hairline that only exists once you have
+                already found it. The line inside is the indicator. */}
+            <div className="h-5 flex items-center">
+              <div className={`w-full rounded transition-all ${
+                dropTarget?.day === selectedDayIdx && dropTarget?.idx === day.tasks.length ? "h-1 bg-blue-400" : "h-0"
+              }`} />
+            </div>
           </div>
           );
         })()}
@@ -4363,11 +4393,21 @@ export default function WeekPlan({ onOpenNote }: { onOpenNote: (path: string, na
         {groupView && (
           <div
             className="space-y-1"
-            onDragOver={(e) => { if (!dragGroupRef.current) { e.preventDefault(); e.stopPropagation(); } }}
+            onDragOver={(e) => {
+              if (dragGroupRef.current) return;
+              e.preventDefault(); e.stopPropagation();
+              const idx = insertIdxAt(e.currentTarget, e.clientY, day.tasks.length);
+              setDropTarget({ day: selectedDayIdx, idx, zone: idx === day.tasks.length ? "end" : "task" });
+            }}
             onDrop={(e) => { e.stopPropagation(); if (!dragGroupRef.current) handleDrop(selectedDayIdx, day.tasks.length, e); }}
           >
             {renderDayAddRow()}
-            {/* Top-of-list drop zone — drop here to place above first group */}
+            {/* Top-of-list drop zone — drop here to place above first group.
+                Its height never changes. These rails used to grow from 4px to
+                16px the moment a drag began — with a few groups on the day
+                that pushed the whole list down by 60-odd pixels under a
+                pointer that had not moved, so the row you were aiming at was
+                no longer the row you were over. */}
             <div
               onDragOver={(e) => {
                 if (dragGroupRef.current) {
@@ -4387,13 +4427,14 @@ export default function WeekPlan({ onOpenNote }: { onOpenNote: (path: string, na
                 }
                 e.stopPropagation(); handleDrop(selectedDayIdx, 0, e, null);
               }}
-              className={`rounded transition-all ${
-                dropGroupTarget?.day === selectedDayIdx && dropGroupTarget?.groupName === "__start__"
-                  ? "h-3 bg-blue-400"
-                  : dropTarget?.day === selectedDayIdx && dropTarget?.idx === 0 && dropTarget?.zone === "gap"
-                    ? "h-3 bg-blue-400" : dropTarget || dropGroupTarget ? "h-4" : "h-1"
-              }`}
-            />
+              className="h-3 flex items-center"
+            >
+              <div className={`w-full rounded transition-all ${
+                (dropGroupTarget?.day === selectedDayIdx && dropGroupTarget?.groupName === "__start__") ||
+                (dropTarget?.day === selectedDayIdx && dropTarget?.idx === 0 && dropTarget?.zone === "gap")
+                  ? "h-1 bg-blue-400" : "h-0"
+              }`} />
+            </div>
             {groups.map((section) => {
               const firstOrigIdx = section.items[0]?.originalIdx ?? 0;
               const sectionKey = section.name ? `${section.name}-${firstOrigIdx}` : `ungrouped-${firstOrigIdx}`;
@@ -4417,11 +4458,13 @@ export default function WeekPlan({ onOpenNote }: { onOpenNote: (path: string, na
                         if (dragGroupRef.current) return;
                         e.stopPropagation(); handleDrop(selectedDayIdx, firstOrigIdx, e);
                       }}
-                      className={`rounded transition-all ${
+                      className="h-3 flex items-center"
+                    >
+                      <div className={`w-full rounded transition-all ${
                         dropTarget?.day === selectedDayIdx && dropTarget?.idx === firstOrigIdx && dropTarget?.zone === "gap"
-                          ? "h-3 bg-blue-400" : dropTarget ? "h-4" : "h-1"
-                      }`}
-                    />
+                          ? "h-1 bg-blue-400" : "h-0"
+                      }`} />
+                    </div>
                   )}
                   {/* Group header — draggable, collapsible, also a drop target for inserting before group */}
                   {section.name ? (
@@ -4487,7 +4530,11 @@ export default function WeekPlan({ onOpenNote }: { onOpenNote: (path: string, na
                 </div>
               );
             })}
-            {/* Bottom drop zone — after all sections */}
+            {/* End of the list, after every section. Always 20px tall, so
+                "put it last" is a band you can land on — before this, it was
+                8px that grew to 16px only once you had already aimed
+                somewhere, which is why landing past the last task took a
+                knack and landing ON it was easier. */}
             <div
               onDragOver={(e) => {
                 if (dragGroupRef.current) {
@@ -4507,13 +4554,14 @@ export default function WeekPlan({ onOpenNote }: { onOpenNote: (path: string, na
                 }
                 e.stopPropagation(); handleDrop(selectedDayIdx, day.tasks.length, e);
               }}
-              className={`rounded transition-all ${
-                dropGroupTarget?.day === selectedDayIdx && dropGroupTarget?.groupName === "__end__"
-                  ? "h-3 bg-blue-400"
-                  : dropTarget?.day === selectedDayIdx && dropTarget?.idx === day.tasks.length
-                    ? "h-3 bg-blue-400" : dropTarget || dropGroupTarget ? "h-4" : "h-2"
-              }`}
-            />
+              className="h-5 flex items-center"
+            >
+              <div className={`w-full rounded transition-all ${
+                (dropGroupTarget?.day === selectedDayIdx && dropGroupTarget?.groupName === "__end__") ||
+                (dropTarget?.day === selectedDayIdx && dropTarget?.idx === day.tasks.length)
+                  ? "h-1 bg-blue-400" : "h-0"
+              }`} />
+            </div>
             {/* Add task button */}
           </div>
         )}
