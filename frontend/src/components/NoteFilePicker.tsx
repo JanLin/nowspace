@@ -75,6 +75,18 @@ export default function NoteFilePicker({
   }, []);
   const popupRef = useRef<HTMLDivElement>(null);
   const searchRef = useRef<HTMLInputElement>(null);
+  // The viewport decides where this sits, so it has to be read again when the
+  // phone turns or the window changes.
+  const [vp, setVp] = useState(() => ({
+    w: typeof window === "undefined" ? 1024 : window.innerWidth,
+    h: typeof window === "undefined" ? 768 : window.innerHeight,
+  }));
+  useEffect(() => {
+    const onResize = () => setVp({ w: window.innerWidth, h: window.innerHeight });
+    window.addEventListener("resize", onResize);
+    return () => window.removeEventListener("resize", onResize);
+  }, []);
+  const narrow = vp.w < 640;
   const debounceRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
   // Close on click outside
@@ -205,17 +217,44 @@ export default function NoteFilePicker({
 
   const displayFiles = searchQuery.length >= 2 ? searchResults : files;
 
-  // Adjust position to stay in viewport
-  const style: React.CSSProperties = {
-    position: "fixed",
-    top: Math.min(position.top, window.innerHeight - 400),
-    left: Math.min(position.left, window.innerWidth - 300),
-    zIndex: 50,
-  };
+  // Where the popup sits. It used to clamp one edge of each axis against a
+  // guessed size — right against 300px when the popup is up to 340px wide,
+  // bottom against 400px when it can be taller than that — and never clamped
+  // the left or the top at all. The caller anchors it at `icon.left - 100`,
+  // which on a phone is a negative number: the thing ran off the left edge
+  // with its list and its search box, and the only way to reach them was a
+  // sideways scroll that the fixed position denied.
+  const MARGIN = 8;
+  // On a phone it stops pretending to be a popup and becomes a sheet across
+  // the foot of the screen — full width, scrolls, and nothing can push it off
+  // an edge. On anything wider it still points at the link it came from.
+  const style: React.CSSProperties = narrow
+    ? {
+        position: "fixed",
+        left: MARGIN,
+        right: MARGIN,
+        bottom: MARGIN,
+        maxHeight: "70vh",
+        overflowY: "auto",
+        zIndex: 50,
+      }
+    : (() => {
+        const top = Math.max(MARGIN, Math.min(position.top, vp.h - 320));
+        return {
+          position: "fixed",
+          top,
+          left: Math.max(MARGIN, Math.min(position.left, vp.w - 340 - MARGIN)),
+          maxHeight: vp.h - top - MARGIN,
+          overflowY: "auto",
+          zIndex: 50,
+        } as React.CSSProperties;
+      })();
 
   return (
     <div ref={popupRef} style={style}
-      className="bg-white rounded-lg shadow-xl border border-gray-200 p-3 min-w-[260px] max-w-[340px]">
+      className={`bg-white rounded-lg shadow-xl border border-gray-200 p-3 ${
+        narrow ? "rounded-xl" : "min-w-[260px] max-w-[340px]"
+      }`}>
       {/* Header */}
       <div className="flex items-center justify-between mb-2">
         <div className="flex items-center gap-1 min-w-0">
@@ -342,7 +381,9 @@ export default function NoteFilePicker({
                 <div key={r.path} className="flex items-center gap-1 group/recent">
                   <button
                     onClick={() => { addToRecents(r.path, r.name); if (!attachOrReplace(r.name, r.path)) onSelect(r.path, r.name); }}
-                    className="flex-1 min-w-0 text-left text-xs px-2 py-1 rounded hover:bg-blue-50 text-gray-700 hover:text-blue-700 truncate"
+                    className={`flex-1 min-w-0 text-left text-xs px-2 rounded hover:bg-blue-50 text-gray-700 hover:text-blue-700 truncate ${
+                      narrow ? "py-2.5" : "py-1"
+                    }`}
                     title={r.path}
                   >
                     <span className="text-[10px] mr-1">🕘</span>{r.name}
@@ -406,8 +447,9 @@ export default function NoteFilePicker({
             </div>
           )}
 
-          {/* File list */}
-          <div className="max-h-48 overflow-y-auto">
+          {/* File list. On a phone the sheet itself scrolls, so a second
+              192px scroller inside it would just be a letterbox. */}
+          <div className={narrow ? "" : "max-h-48 overflow-y-auto"}>
             {loading && <div className="text-[10px] text-gray-400 text-center py-2">Loading...</div>}
             {searching && <div className="text-[10px] text-gray-400 text-center py-1">Searching...</div>}
 
@@ -420,7 +462,9 @@ export default function NoteFilePicker({
             {displayFiles.map((file, i) => (
               <button key={`${file.path}-${i}`}
                 onClick={() => handleFileClick(file)}
-                className="w-full text-left flex items-center gap-1.5 px-2 py-1 text-xs rounded hover:bg-blue-50 hover:text-blue-700 text-gray-700 truncate"
+                className={`w-full text-left flex items-center gap-1.5 px-2 text-xs rounded hover:bg-blue-50 hover:text-blue-700 text-gray-700 truncate ${
+                  narrow ? "py-2.5" : "py-1"
+                }`}
               >
                 <span className="text-[10px] shrink-0">
                   {file.type === "call_log" ? "📞" : file.type === "subfolder" ? "📂" : "📄"}
