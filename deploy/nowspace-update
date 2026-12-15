@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+# One word, from any directory: rebuild and restart the Nowspace on this Mac.
+# Install it with `deploy/install-command.sh`, which symlinks it onto PATH.
+# All arguments are passed straight through to deploy/update-local.sh.
+set -euo pipefail
+REPO="${NOWSPACE_REPO:-$HOME/projects/nowspace}"
+[ -x "$REPO/deploy/update-local.sh" ] || {
+  echo "Nowspace repo not found at $REPO" >&2
+  echo "Set NOWSPACE_REPO to where you keep it." >&2
+  exit 1
+}
+exec "$REPO/deploy/update-local.sh" "$@"

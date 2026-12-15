@@ -7,11 +7,12 @@
 # agent serves from is also the development tree, and a hard reset would
 # throw work away. This script never resets and never fetches unless asked.
 #
-#   deploy/update-local.sh           build what is checked out, restart
-#   deploy/update-local.sh --pull    fast-forward this branch first
-#   deploy/update-local.sh --main    switch to main and fast-forward first
+#   deploy/update-local.sh             build what is checked out, restart
+#   deploy/update-local.sh --pull      fast-forward this branch first
+#   deploy/update-local.sh --main      switch to main and fast-forward first
+#   deploy/update-local.sh --no-addons build the baseline, no extensions
 #
-# Both flags refuse on a dirty tree rather than make a decision for you.
+# The git flags refuse on a dirty tree rather than make a decision for you.
 set -euo pipefail
 
 REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -31,11 +32,18 @@ refuse_if_dirty() {
 echo "before:  $(served)"
 
 PULLED=0
-case "${1:-}" in
+WANT_ADDONS=1
+GIT_ACTION=""
+for arg in "$@"; do
+  case "$arg" in
+    --pull|--main) GIT_ACTION="$arg" ;;
+    --no-addons)   WANT_ADDONS=0 ;;
+    *) echo "unknown option: $arg (try --pull, --main or --no-addons)" >&2; exit 2 ;;
+  esac
+done
+case "$GIT_ACTION" in
   --pull) refuse_if_dirty; git pull --ff-only; PULLED=1 ;;
   --main) refuse_if_dirty; git checkout main; git pull --ff-only; PULLED=1 ;;
-  "")     ;;
-  *)      echo "unknown option: $1 (try --pull or --main)" >&2; exit 2 ;;
 esac
 
 echo "building: $(git rev-parse --short HEAD) on $(git rev-parse --abbrev-ref HEAD)"
@@ -50,22 +58,51 @@ cd frontend
 
 # Extensions are a BUILD input, not a runtime switch. With NOWSPACE_ADDONS_UI
 # unset, scripts/generate-addons.mjs writes the empty stub and the bundle
-# comes out with no Relay tab — however cheerfully the backend mounts its own
-# half of it, which is why the loss shows up only in the UI. Default to the
-# checkout next door when it is there; export the variable yourself to
-# override. See docs/EXTENSIONS.md.
-if [ -z "${NOWSPACE_ADDONS_UI:-}" ] && [ -d "$HOME/projects/nowspace-relay" ]; then
-  export NOWSPACE_ADDONS_UI="$HOME/projects/nowspace-relay"
-fi
-if [ -n "${NOWSPACE_ADDONS_UI:-}" ]; then
+# comes out with no Relay tab — however cheerfully the backend goes on
+# mounting its own half, which is why the loss shows up in the UI and in no
+# log at all. See docs/EXTENSIONS.md.
+#
+# So this machine declares what it must have, and a build that cannot deliver
+# it stops rather than quietly handing back a baseline bundle. Override by
+# exporting NOWSPACE_ADDONS_UI, or pass --no-addons to mean it.
+: "${NOWSPACE_ADDONS_UI:=$HOME/projects/nowspace-relay}"
+[ "$WANT_ADDONS" = "1" ] || NOWSPACE_ADDONS_UI=""
+export NOWSPACE_ADDONS_UI
+
+if [ -n "$NOWSPACE_ADDONS_UI" ]; then
   echo "extensions: $NOWSPACE_ADDONS_UI"
+  for spec in $(echo "$NOWSPACE_ADDONS_UI" | tr ',' ' '); do
+    # A path specifier that has gone missing is the silent case: npm would
+    # not install it, generate-addons would write nothing for it, and the
+    # bundle would come out looking fine.
+    case "$spec" in
+      /*|./*|../*)
+        [ -d "$spec" ] || { echo "extension not found: $spec" >&2
+          echo "       point NOWSPACE_ADDONS_UI somewhere real, or pass --no-addons." >&2
+          exit 1; } ;;
+    esac
+  done
   # --no-save: package.json and the lockfile stay as committed, so the next
   # pull still fast-forwards cleanly.
   # shellcheck disable=SC2046
   npm install --no-save --no-audit --no-fund $(echo "$NOWSPACE_ADDONS_UI" | tr ',' ' ')
+else
+  echo "extensions: none (baseline build)"
 fi
 
 npm run build
+
+# Belt and braces: assert the generated file actually imported each one, so a
+# bundle missing the Relay tab can never reach the server quietly.
+if [ -n "$NOWSPACE_ADDONS_UI" ]; then
+  for spec in $(echo "$NOWSPACE_ADDONS_UI" | tr ',' ' '); do
+    grep -q "$spec" src/addons.generated.ts || {
+      echo "build did not include $spec — refusing to deploy a bundle without it" >&2
+      exit 1; }
+  done
+  echo "extensions: in the bundle ✓"
+fi
+
 cd "$REPO"
 
 # The build rewrites this tracked file from NOWSPACE_ADDONS_UI. Put it back,
