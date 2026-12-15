@@ -555,13 +555,27 @@ export default function WeekPlan({ onOpenNote }: { onOpenNote: (path: string, na
     const { sub, label: bare } = parseSub(label);
     return group && sub ? `${group}/${sub}: ${bare}` : raw;
   };
-  const startTracking = async (task: Task) => {
+  const startTrackingText = async (text: string) => {
     try {
-      const r = await api.startTime(trackedTextOf(task));
+      const r = await api.startTime(text);
       setRunningTime(r.running);
       window.dispatchEvent(new CustomEvent("time-changed"));
     } catch { /* backend down — chip stays as-is */ }
   };
+  const startTracking = (task: Task) => startTrackingText(trackedTextOf(task));
+
+  /** A group's own clock, for the hour that belongs to the whole of Rotary
+   *  rather than to one task in it.
+   *
+   *  Time entries are nothing but text, and the Time tab only attributes one
+   *  to a company when it reads "Company: label" — so the group needs a
+   *  label. "general" is the one that was already being typed by hand, as a
+   *  dummy TASK, which is what this replaces. Writing a real label rather
+   *  than a bare "Rotary:" also means an OLD installation across a Syncthing
+   *  skew still counts the hour against Rotary instead of filing it as
+   *  uncategorised. */
+  const GROUP_TRACK_LABEL = "general";
+  const groupTrackText = (groupName: string) => `${groupName}: ${GROUP_TRACK_LABEL}`;
   const stopTracking = async () => {
     try {
       await api.stopTime();
@@ -580,7 +594,11 @@ export default function WeekPlan({ onOpenNote }: { onOpenNote: (path: string, na
   };
 
   // Inline add state
-  const [addingAt, setAddingAt] = useState<{ dayIdx: number; afterIdx: number; group?: string | null } | null>(null);
+  // atTop: the input belongs ABOVE a group's first row rather than below the
+  // row named by afterIdx. It needs its own flag because afterIdx alone is
+  // ambiguous — the top of the first group in a day is afterIdx -1, which is
+  // also the day's own "+ Add task" row.
+  const [addingAt, setAddingAt] = useState<{ dayIdx: number; afterIdx: number; group?: string | null; atTop?: boolean } | null>(null);
   // The task just added stays selected — its row keeps its actions showing, so
   // the priority it deserves is one tap away instead of a hunt back down the
   // list. Held by text rather than index: sorting moves the row immediately.
@@ -2097,7 +2115,11 @@ export default function WeekPlan({ onOpenNote }: { onOpenNote: (path: string, na
     // task to the far end of the day — past every loose task, which is what
     // "everything below jumped above it" looked like.
     const targetGroup = parseGroup(fullText).group;
-    const placed = !!group && group === targetGroup && afterIdx >= 0;
+    // afterIdx -1 means "before the first task in the day", which is a real
+    // place when the caller named the group — it is where the ＋↑ on the
+    // first group's header points. It was read as "no position given" and
+    // sent the task to the foot of the group instead.
+    const placed = !!group && group === targetGroup && afterIdx >= -1;
     let insertAt = afterIdx + 1;
     if (targetGroup && !placed) {
       let lastOfGroup = -1;
@@ -4114,7 +4136,7 @@ export default function WeekPlan({ onOpenNote }: { onOpenNote: (path: string, na
    *  after is what decides where it really sits. */
   const renderDayAddRow = () => {
     if (ultraFocusActive) return null;
-    const open = addingAt?.dayIdx === selectedDayIdx && addingAt?.afterIdx === -1;
+    const open = addingAt?.dayIdx === selectedDayIdx && addingAt?.afterIdx === -1 && !addingAt?.atTop;
     if (open) {
       return (
         <div className="py-0.5 px-2">
@@ -4164,7 +4186,7 @@ export default function WeekPlan({ onOpenNote }: { onOpenNote: (path: string, na
           e.stopPropagation();
           setGroupDayMenu(groupDayMenu?.dayIdx === dayIdx && groupDayMenu?.group === groupName ? null : { dayIdx, group: groupName });
         }}
-        className="text-[11px] px-1 rounded"
+        className="text-[11px] px-1 rounded shrink-0"
         style={{ color: "var(--text-secondary)" }}
         title={`Move ${groupName} to another day`}
       >
@@ -4189,15 +4211,66 @@ export default function WeekPlan({ onOpenNote }: { onOpenNote: (path: string, na
 
   /** The ＋ on a group header: adds straight into that group, no typing the
    *  "Group:" prefix. Same gesture as the Bucket's. */
+  /** The group's clock. Lit while it is the entry running, and pressing it
+   *  then stops it — the group header is where you started it, so it is
+   *  where you look to stop it. */
+  const renderGroupTimerButton = (groupName: string) => {
+    const text = groupTrackText(groupName);
+    const running = runningTime?.text === text;
+    return (
+      <button
+        onClick={(e) => { e.stopPropagation(); if (running) stopTracking(); else startTrackingText(text); }}
+        className="text-[11px] px-1 rounded shrink-0"
+        style={{ color: running ? "var(--accent)" : "var(--text-secondary)" }}
+        title={running
+          ? `Tracking ${text} — stop the clock`
+          : `Track time on ${groupName} as a whole, without a task to hang it on`}
+      >
+        {running ? "⏹" : "▶"}
+      </button>
+    );
+  };
+
+  /** Add at the TOP of the group. What arrives in a group is often the thing
+   *  to look at first, and the foot of a long group is where it goes to be
+   *  forgotten. The ＋ beside it still adds at the bottom. */
+  const renderGroupAddTopButton = (groupName: string, firstIdxInGroup: number) => (
+    <button
+      onClick={(e) => {
+        e.stopPropagation();
+        setAddingAt({ dayIdx: selectedDayIdx, afterIdx: firstIdxInGroup - 1, group: groupName, atTop: true });
+      }}
+      className="text-[11px] px-1 rounded shrink-0"
+      style={{ color: "var(--text-secondary)" }}
+      title={`Add task at the top of ${groupName}`}
+    >
+      ＋<sup className="text-[8px] font-bold">↑</sup>
+    </button>
+  );
+
+  /** The input the ＋↑ opens, drawn above the group's first row. */
+  const renderGroupTopInput = (dayIdx: number, groupName: string) => {
+    if (!addingAt || !addingAt.atTop || addingAt.dayIdx !== dayIdx || addingAt.group !== groupName) return null;
+    return (
+      <div className="py-0.5 px-1">
+        <AutoFocusInput
+          placeholder={`Add to the top of ${groupName}...`}
+          onSubmit={(text) => addTask(dayIdx, addingAt.afterIdx, text, groupName)}
+          onCancel={() => setAddingAt(null)}
+        />
+      </div>
+    );
+  };
+
   const renderGroupAddButton = (groupName: string, lastIdxInGroup: number) => (
     <button
       onClick={(e) => {
         e.stopPropagation();
         setAddingAt({ dayIdx: selectedDayIdx, afterIdx: lastIdxInGroup, group: groupName });
       }}
-      className="text-[11px] px-1 rounded"
+      className="text-[11px] px-1 rounded shrink-0"
       style={{ color: "var(--text-secondary)" }}
-      title={`Add task to ${groupName}`}
+      title={`Add task at the bottom of ${groupName}`}
     >
       ＋
     </button>
@@ -4205,6 +4278,9 @@ export default function WeekPlan({ onOpenNote }: { onOpenNote: (path: string, na
 
   const renderAddInput = (dayIdx: number, afterIdx: number) => {
     if (!addingAt || addingAt.dayIdx !== dayIdx || addingAt.afterIdx !== afterIdx) return null;
+    // That position belongs to renderGroupTopInput, which draws it above the
+    // group's first row instead of below the row afterIdx names.
+    if (addingAt.atTop) return null;
     return (
       <div className="py-0.5 px-1">
         <AutoFocusInput
@@ -4504,10 +4580,15 @@ export default function WeekPlan({ onOpenNote }: { onOpenNote: (path: string, na
                       >
                         {isCollapsed ? "▸" : "▾"}
                       </button>
-                      <span className="text-sm font-semibold" style={{ color: "var(--text)" }}>{section.name}</span>
-                      <span className="text-xs text-gray-400">
+                      {/* truncate + min-w-0: the controls to the right are the
+                          point of the header, and a long group name used to
+                          push them off the end of a phone rather than give. */}
+                      <span className="text-sm font-semibold truncate min-w-0" style={{ color: "var(--text)" }}>{section.name}</span>
+                      <span className="text-xs text-gray-400 shrink-0">
                         ({activeInSection}{doneInSection > 0 && <span className="text-green-500"> +{doneInSection}✓</span>})
                       </span>
+                      {renderGroupTimerButton(section.name)}
+                      {renderGroupAddTopButton(section.name, firstOrigIdx)}
                       {renderGroupAddButton(section.name, section.items[section.items.length - 1]?.originalIdx ?? -1)}
                       {renderGroupDayButton(selectedDayIdx, section.name)}
                     </div>
@@ -4515,6 +4596,7 @@ export default function WeekPlan({ onOpenNote }: { onOpenNote: (path: string, na
                   {/* Tasks within section — hidden when collapsed */}
                   {!isCollapsed && (
                     <div className={section.name ? "ml-4 border-l-2 pl-2" : ""} style={section.name ? { borderColor: "var(--border)" } : undefined}>
+                      {section.name && renderGroupTopInput(selectedDayIdx, section.name)}
                       {section.items.map((entry) => {
                         const seq = seqNumbers.get(filteredTasks.indexOf(entry.task)) || "";
                         return (
