@@ -20,7 +20,7 @@ cd "$REPO"
 AGENT="com.nowspace.server"
 PORT="${NOWSPACE_PORT:-8000}"
 
-served() { curl -s --max-time 2 "http://127.0.0.1:$PORT/version.json" || echo '(not responding)'; }
+served() { curl -s --max-time 5 "http://127.0.0.1:$PORT/version.json" || echo '(not responding)'; }
 refuse_if_dirty() {
   [ -z "$(git status --porcelain)" ] && return 0
   echo "working tree is dirty — commit or stash first, or run with no flag to" >&2
@@ -80,11 +80,22 @@ fi
 
 launchctl kickstart -k "gui/$(id -u)/$AGENT"
 
-for _ in $(seq 1 40); do
-  curl -s --max-time 1 "http://127.0.0.1:$PORT/health" >/dev/null 2>&1 && break
-  sleep 0.25
+# Be patient. A cold start imports the whole backend and reads the vault, and
+# on a laptop that is comfortably more than the few seconds it takes warm —
+# giving up early and printing "(not responding)" for a server that is merely
+# slow sends you to the logs for nothing.
+UP=0
+for _ in $(seq 1 120); do
+  if curl -s --max-time 2 "http://127.0.0.1:$PORT/health" >/dev/null 2>&1; then UP=1; break; fi
+  sleep 0.5
 done
 
-echo "after:   $(served)"
-echo
-echo "Reload the Nowspace window. Settings → About should show the build above."
+if [ "$UP" = "1" ]; then
+  echo "after:   $(served)"
+  echo
+  echo "Reload the Nowspace window. Settings → About should show the build above."
+else
+  echo "after:   still not answering on :$PORT after 60s" >&2
+  echo "         tail -f ~/Library/Logs/nowspace-server.log" >&2
+  exit 1
+fi
