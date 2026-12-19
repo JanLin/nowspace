@@ -17,10 +17,12 @@ const ICON_NAMES = new Set<string>(["plan", "bucket", "notes", "habits", "time",
 const isIconName = (s: string): s is IconName => ICON_NAMES.has(s);
 
 /** Where the built-in views sit, so a registered surface can ask for a place
- *  between two of them (25 → after Bucket, before Notes). The order the guide
- *  fixes is Plan, Time, Bucket, Relay, Notes, Habits. Search and Settings
- *  are utilities, not places, and sit outside the bar. */
-const BUILT_IN_ORDER = { week: 10, time: 15, bucket: 20, notes: 30, habits: 40 } as const;
+ *  between two of them (Relay asks for 25: after Bucket and Time, before
+ *  Notes). The order is Plan, Bucket, Time, Relay, Notes, Habits: planning
+ *  first, then the bucket it draws from, then the time it took (Jan,
+ *  19 Dec 2026, revising the guide's Plan, Time, Bucket). Search and
+ *  Settings are utilities, not places, and sit outside the bar. */
+const BUILT_IN_ORDER = { week: 10, bucket: 20, time: 22, notes: 30, habits: 40 } as const;
 
 /** Below this the header is the phone header: the compass, five views,
  *  Search and More. The same 768px the rest of the layout uses. */
@@ -75,8 +77,8 @@ export default function Nav({
 
   const builtIn: Tab[] = [
     { id: "week", icon: "plan", name: "Plan", order: BUILT_IN_ORDER.week },
-    { id: "time", icon: "time", name: "Time", order: BUILT_IN_ORDER.time },
     { id: "bucket", icon: "bucket", name: "Bucket", order: BUILT_IN_ORDER.bucket },
+    { id: "time", icon: "time", name: "Time", order: BUILT_IN_ORDER.time },
     // The Slate has no tab — it opens from the Nowspace logo (App.tsx),
     // keeping the ambient surface out of the working navigation.
     { id: "notes", icon: "notes", name: "Notes", order: BUILT_IN_ORDER.notes },
