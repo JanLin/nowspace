@@ -111,6 +111,9 @@ const VIEW_LABELS: Record<ViewMode, string> = {
  *  that can't show a task's text isn't showing the day. */
 const MIN_COLUMN_PX = 120;
 
+/** Below this a multi-day column clamps task text to two lines. */
+const CLAMP_BELOW_PX = 240;
+
 /** Usable width in the app's own pixels. Text size is applied as CSS zoom, so
  *  the room a column actually has is the screen divided by that — which is why
  *  turning the text up has to take a column away rather than squeeze three. */
@@ -467,10 +470,12 @@ export default function WeekPlan({ onOpenNote }: { onOpenNote: (path: string, na
   /** Week labels that have a file, so the calendar can grey out the rest.
    *  null until asked, and after an older backend that has no such route. */
   const [availableWeeks, setAvailableWeeks] = useState<Set<string> | null>(null);
+  /** The View chip's menu (Plan top row). */
+  const [viewMenuOpen, setViewMenuOpen] = useState(false);
   // Any click outside the badge/menu dismisses the pickers (same pattern as
   // the Bucket tab) — wrappers carry .plan-pop so in-menu clicks survive
   useEffect(() => {
-    if (!priorityMenu && panelPrioMenu === null && carryPrioMenu === null && !groupDayMenu && !actionMenu && !groupPicker && !weekPickerOpen) return;
+    if (!priorityMenu && panelPrioMenu === null && carryPrioMenu === null && !groupDayMenu && !actionMenu && !groupPicker && !weekPickerOpen && !viewMenuOpen) return;
     const closeAll = () => {
       setPriorityMenu(null);
       setPanelPrioMenu(null);
@@ -479,6 +484,7 @@ export default function WeekPlan({ onOpenNote }: { onOpenNote: (path: string, na
       setActionMenu(null);
       setGroupPicker(null);
       setWeekPickerOpen(false);
+      setViewMenuOpen(false);
     };
     const close = (e: MouseEvent) => {
       if (!(e.target as Element | null)?.closest?.(".plan-pop")) closeAll();
@@ -492,7 +498,7 @@ export default function WeekPlan({ onOpenNote }: { onOpenNote: (path: string, na
       document.removeEventListener("mousedown", close);
       document.removeEventListener("keydown", onKey);
     };
-  }, [priorityMenu, panelPrioMenu, carryPrioMenu, groupDayMenu, actionMenu, groupPicker, weekPickerOpen]);
+  }, [priorityMenu, panelPrioMenu, carryPrioMenu, groupDayMenu, actionMenu, groupPicker, weekPickerOpen, viewMenuOpen]);
   const [groupView, setGroupView] = useState(true);
   const [filterGroup, setFilterGroup] = useState<string | null>(null);
   const [showCompleted, setShowCompleted] = useState(false);
@@ -1137,7 +1143,9 @@ export default function WeekPlan({ onOpenNote }: { onOpenNote: (path: string, na
    *  Notes and Diary onto a second line. */
   const dayInfoBar = useRef<HTMLDivElement | null>(null);
   const dayBarCuts = useRowCuts(dayInfoBar, 2);
-  useOneRowClusters(clusterRow, ["Tag", "View", "Filter"]);
+  // View is not a cluster on the Plan: it is one chip that opens a menu,
+  // so it never takes width from the row.
+  useOneRowClusters(clusterRow, ["Tag", "Filter"]);
   const toggleCluster = (k: "tag" | "view" | "filter") => setOpenCluster((prev) => (prev === k ? null : k));
   // Habits start folded to a single line at every width. The strip is a
   // standing reminder, not the day's work, and on a wide screen it was
@@ -1848,8 +1856,6 @@ export default function WeekPlan({ onOpenNote }: { onOpenNote: (path: string, na
   const ufRedactGroup = (groupName: string) =>
     ultraFocusActive && groupName.toLowerCase() !== (parseGroup(ultraFocus!.taskText).group || "").toLowerCase() ? "uf-redact" : "";
 
-  // Check if currently viewing today
-  const isOnToday = weekOffset === 0 && selectedDayIdx === todayIdx;
   /** The day the habit strip is about. The day view has a day open; the
    *  grids show the whole week at once and have none, so they stay on
    *  today — but a past week has no today to stand on, and a tick there
@@ -3382,6 +3388,20 @@ export default function WeekPlan({ onOpenNote }: { onOpenNote: (path: string, na
   /** What a span needs to stay readable. Under this the grid scrolls; over
    *  it the columns simply share the room. */
   const gridMinWidth = columns > 2 ? columns * MIN_COLUMN_PX : undefined;
+  /** The grid's own width, measured: side panels and the notes column take
+   *  room the window width does not know about. */
+  const [gridEl, setGridEl] = useState<HTMLDivElement | null>(null);
+  const [gridWidth, setGridWidth] = useState(0);
+  useEffect(() => {
+    if (!gridEl) return;
+    const ro = new ResizeObserver(([e]) => setGridWidth(e.contentRect.width));
+    ro.observe(gridEl);
+    return () => ro.disconnect();
+  }, [gridEl]);
+  /** Narrow columns clamp task text to two lines, with the full text on
+   *  hover; wider ones show it in full (Nowspace visual guidelines). */
+  const columnPx = gridWidth ? (gridWidth - 8 * (columns - 1)) / columns : Infinity;
+  const clampColumns = viewMode !== "day" && columnPx < CLAMP_BELOW_PX;
   // Writing space on a phone: the notes sit under the day, so a pinned bar
   // and the floating buttons are exactly the space the note wants. Opening
   // notes or diary suspends both — suspends, not overrides: your pin setting
@@ -3762,8 +3782,9 @@ export default function WeekPlan({ onOpenNote }: { onOpenNote: (path: string, na
       ) : (
         <span
           onClick={(e) => { e.stopPropagation(); if (!task.done) setEditingTask({ dayIdx, taskIdx }); }}
-          className={`break-words flex-1 ${task.focused && !task.done ? "font-bold" : ""} ${task.done ? "text-theme-tertiary line-through" : "cursor-text hover:text-theme-active"}`}
+          className={`break-words flex-1 min-w-0 ${clampColumns ? "line-clamp-2" : ""} ${task.focused && !task.done ? "font-bold" : ""} ${task.done ? "text-theme-tertiary line-through" : "cursor-text hover:text-theme-active"}`}
           style={!task.done ? { color: "var(--text)" } : undefined}
+          title={clampColumns ? parseSub(displayText).label : undefined}
         >
           {task.waiting && <span className="mr-0.5 inline-flex align-middle cursor-pointer text-theme-active" title="Remove wait" aria-label="Remove wait" role="button" onClick={(e) => { e.stopPropagation(); toggleWaiting(dayIdx, taskIdx); }}><Icon name="waiting" size={12} /></span>}
           {renderSubChip(displayText)}
@@ -4783,6 +4804,7 @@ export default function WeekPlan({ onOpenNote }: { onOpenNote: (path: string, na
           onTouchStart={windowed ? onDayTouchStart : undefined}
           onTouchEnd={windowed ? onDayTouchEnd : undefined}>
         <div
+          ref={setGridEl}
           key={windowed ? `grid-${visibleDays[0]}` : "grid"}
           className={`grid ${gridCols} gap-2 ${windowed ? slideClass : ""}`}
           style={gridMinWidth ? { minWidth: `${gridMinWidth}px` } : undefined}>
@@ -4802,24 +4824,25 @@ export default function WeekPlan({ onOpenNote }: { onOpenNote: (path: string, na
             return (
               <div
                 key={day.day}
-                className={`rounded-lg border p-2 min-h-[200px] ${
-                  isToday ? "border-[var(--accent)]/40 bg-[var(--bg-active)]/30" : ""
-                }`}
-                style={!isToday ? { borderColor: "var(--card-border)", backgroundColor: "var(--bg-secondary)" } : undefined}
+                className="rounded-lg border p-2 min-h-[200px] min-w-0"
+                style={{ borderColor: "var(--card-border)", backgroundColor: "var(--bg-secondary)" }}
                 onDragOver={(e) => handleDayDragOver(e, dayIdx)}
                 onDrop={(e) => handleDrop(dayIdx, day.tasks.length, e)}
                 onDoubleClick={() => setAddingAt({ dayIdx, afterIdx: day.tasks.length - 1 })}
               >
                 {/* Day header */}
-                <div className="flex items-center justify-between mb-2 pb-1 border-b" style={{ borderColor: "var(--border)" }}>
+                {/* Date and open-task count over a 2px rule; today's rule is
+                    the accent and its date text-active. */}
+                <div className="flex items-center justify-between mb-2 pb-1 border-b-2" style={{ borderColor: isToday ? "var(--accent)" : "var(--border-strong)" }}>
                   <button
                     onClick={() => { setSelectedDayIdx(dayIdx); setViewMode("day"); }}
                     className={`text-xs font-bold hover:text-theme-active transition-colors ${isToday ? "text-theme-active" : "text-theme-secondary"}`}
+                    title={`Open ${dayName} ${dayNum} in the Day view`}
                   >
                     {dayName} <span className="font-medium opacity-60">{dayNum}</span>
                   </button>
                   <div className="flex items-center gap-1">
-                    <span className="text-[10px] text-theme-tertiary">
+                    <span className="num text-[10px] text-theme-tertiary">
                       {taskCount}{doneCount > 0 && <span className="text-theme-active"> +{doneCount}</span>}
                     </span>
                     <button aria-label="Add task"
@@ -5027,24 +5050,21 @@ export default function WeekPlan({ onOpenNote }: { onOpenNote: (path: string, na
               )}
             </div>
           )}
-          {/* Navigation first, and on a line of its own: the week, then
-              the day. These are the controls pressed over and over, so
-              nothing underneath them is allowed to decide where they sit —
-              a toolbar cluster wrapping to a second line used to move the
-              day arrows and everything below. */}
-          <div className={`flex items-center text-sm flex-wrap ${wide ? "gap-2" : "gap-1"}`}>
-            <div className={`flex items-center ${wide ? "gap-2" : "gap-1"}`}>
+          {/* One row: the week on the left, what is shown on the right
+              (Nowspace visual guidelines, Plan top row). The week bar keeps
+              its own line on a phone, and the toolbar row below it takes
+              whatever width is left and folds clusters to stay on one line. */}
+          <div className={`flex items-center ${wide ? "flex-nowrap gap-3" : "flex-wrap gap-y-1"}`}>
+          <div className={`flex items-center text-sm shrink-0 ${wide ? "gap-2.5" : "gap-1.5 w-full justify-between"}`}>
+            <div className="flex items-center gap-2">
               <button aria-label="Previous week"
                 onClick={() => navigateWeek(-1)}
                 disabled={loading}
-                className="p-1 rounded hover:bg-theme-tertiary text-theme-secondary hover:text-theme disabled:opacity-30 transition-colors"
+                className="p-1 rounded hover:bg-theme-tertiary text-theme-tertiary hover:text-theme disabled:opacity-30 transition-colors"
                 title="Previous week"
               >
                 <Icon name="week-previous" size={16} />
               </button>
-              {/* The label is the door to the calendar. The « » arrows next
-                  to it are for the week either side; a week in March is a
-                  dozen presses away by arrow and one by date. */}
               <div className="relative plan-pop">
                 <button
                   onClick={(e) => { e.stopPropagation(); if (weekPickerOpen) setWeekPickerOpen(false); else openWeekPicker(); }}
@@ -5080,82 +5100,73 @@ export default function WeekPlan({ onOpenNote }: { onOpenNote: (path: string, na
                   />
                 )}
               </div>
-              {/* Always rendered, invisible when you are already on today.
-                  It used to come and go, and since it sits between the week
-                  and the » arrow, every step off today made this row 49px
-                  wider — enough, at some window widths, to push a toolbar
-                  cluster onto a second line and drop everything below it by
-                  24px. Reserving the space costs nothing and the header
-                  stops moving. */}
-              <button
-                onClick={goToToday}
-                className={`py-0.5 rounded bg-theme-active text-theme-active hover:bg-theme-active transition-colors ${
-                  wide ? "px-1.5 text-[10px]" : "px-1 text-[9px]"
-                } ${isOnToday ? "invisible pointer-events-none" : ""}`}
-                tabIndex={isOnToday ? -1 : undefined}
-                aria-hidden={isOnToday || undefined}
-                title="Go to today"
-              >
-                Today
-              </button>
+              {/* The date chip replaces the Today button: today's date,
+                  always in the same place, so the row never changes width.
+                  Solid when the view is on today, outlined when it is
+                  anywhere else; either way a press goes back to today. */}
+              {(() => {
+                const now = new Date();
+                const onToday = weekOffset === 0 && (viewMode === "day" ? selectedDayIdx === todayIdx : visibleDays.includes(todayIdx));
+                const label = `Go to today, ${now.getDate()} ${now.toLocaleDateString(undefined, { month: "long" })}`;
+                return (
+                  <button
+                    onClick={goToToday}
+                    aria-label={label}
+                    title={onToday ? "On today" : label}
+                    aria-current={onToday ? "date" : undefined}
+                    className={`num shrink-0 w-6 h-[22px] rounded-[5px] text-[11px] font-bold leading-none inline-flex items-center justify-center transition-colors ${
+                      onToday ? "bg-[var(--accent)] text-on-accent" : "text-theme-secondary hover:text-theme"
+                    }`}
+                    style={onToday ? undefined : { boxShadow: "inset 0 0 0 1.5px var(--text-tertiary)" }}
+                  >
+                    {now.getDate()}
+                  </button>
+                );
+              })()}
               <button aria-label="Next week"
                 onClick={() => navigateWeek(1)}
                 disabled={loading || weekOffset >= 1}
-                className="p-1 rounded hover:bg-theme-tertiary text-theme-secondary hover:text-theme disabled:opacity-30 transition-colors"
+                className="p-1 rounded hover:bg-theme-tertiary text-theme-tertiary hover:text-theme disabled:opacity-30 transition-colors"
                 title="Next week"
               >
                 <Icon name="week-next" size={16} />
               </button>
             </div>
-            {/* Day navigation — always here. It used to appear only for one
-                day or a window through the week, so choosing Mon-Fri, Full
-                week or Weekend took the whole row away: the counts, the drop
-                targets and the week at a glance went with it, and the header
-                changed height on a press that was about column widths. The
-                row stays; what changes is what a press means. The ‹ › arrows
-                step the viewed day, so where there is no viewed day they go
-                invisible rather than dead — the same trick the Today pill
-                uses, and the row keeps its geometry. */}
+            <span aria-hidden className={`w-px h-[22px] shrink-0 ${wide ? "" : "hidden"}`} style={{ backgroundColor: "var(--border-strong)" }} />
+            {/* The week as seven round day buttons: the weekday's initial, a
+                small dot underneath when it has open tasks (the count is in
+                the tooltip, never a coloured number). In the Day view the
+                selected day is solid accent and today, when it is not the
+                one selected, carries an accent outline. In a multi-day view
+                the days on screen sit in a bg-active band and today stays
+                solid. A press opens that day; carried and bucket tasks can
+                still be dropped on a day to file them there. */}
             {(() => {
               const dayStepper = viewMode === "day" || windowed;
+              const multi = viewMode !== "day";
               return (
-              <div className={`flex items-center gap-2 flex-1 min-w-0 max-w-lg mx-auto ${wide ? "basis-80" : "basis-auto"}`}>
-                <button aria-label="Previous day"
-                  onClick={() => navigateDay(-1)}
-                  disabled={loading || (windowed && selectedDayIdx <= 0)}
-                  className={`px-1 sm:px-2 py-1 text-theme-tertiary hover:text-theme text-lg font-medium transition-colors disabled:opacity-20 ${wide ? "" : "hidden"} ${dayStepper ? "" : "invisible pointer-events-none"}`}
-                  title="Previous day"
-                  tabIndex={dayStepper ? undefined : -1}
-                  aria-hidden={!dayStepper || undefined}
-                >
-                  <Icon name="day-previous" size={16} />
-                </button>
-                {/* Wraps: at a larger text size seven days and two arrows are
-                    wider than a phone, and the row was running past the right
-                    edge with the last days unreachable. A second line costs
-                    40px and only appears when it's needed. */}
-                <div className={`flex flex-wrap flex-1 justify-center min-w-0 ${wide ? "gap-1" : "gap-0.5"}`}>
-                  {data.days.map((d, i) => {
-                    // A span shows fixed days and has no "current" one, so
-                    // nothing is marked selected there and a press opens that
-                    // day — the same thing the column's own header does.
-                    const isSelected = dayStepper && i === selectedDayIdx;
-                    // Lit in every mode, not only in a window: Mon-Fri lights
-                    // Mon-Fri, Weekend lights Sat and Sun, Full week lights
-                    // all seven, and a window's lights move with the arrows.
-                    const isVisible = visibleDays.includes(i);
-                    const isToday = weekOffset === 0 && i === todayIdx;
-                    // Two letters on a phone. Mo Tu We Th Fr Sa Su stay
-                    // one another's opposites where M T W T F S S do not.
-                    const shortName = wide ? DAY_SHORT[i] : DAY_SHORT[i].slice(0, 2);
-                    // The day of the month, the way the week file itself
-                    // writes a day ("##### Mon 6") and the day view shows it.
-                    const dayNum = Number(viewedDateISO(weekOffset, i).slice(8));
-                    return (
-                      <button
-                        key={d.day}
-                        title={`${DAY_LABELS[d.day] || d.day} ${dayNum}${isToday ? " — today" : ""}${dayStepper ? "" : " — open this day"}`}
-                        onClick={() => { if (dayStepper) goToDay(i); else { setSelectedDayIdx(i); setViewMode("day"); } }}
+              <div className="flex items-center" role="group" aria-label="Days of the week">
+                {data.days.map((d, i) => {
+                  const isSelected = dayStepper && i === selectedDayIdx;
+                  const isToday = weekOffset === 0 && i === todayIdx;
+                  const band = multi && visibleDays.includes(i);
+                  const solid = multi ? isToday : isSelected;
+                  const todayRing = !multi && isToday && !isSelected;
+                  const dayNum = Number(viewedDateISO(weekOffset, i).slice(8));
+                  const dayName = DAY_LABELS[d.day] || d.day;
+                  const open = d.tasks.filter((t) => !t.done && taskVisibleInMode(t.text)).length;
+                  const ring = dayNavDropTarget === i ? "inset 0 0 0 2px var(--accent)"
+                    : solid ? undefined
+                    : todayRing ? "inset 0 0 0 1.5px var(--accent)"
+                    : band ? undefined
+                    : "inset 0 0 0 1px var(--border-strong)";
+                  return (
+                    <button
+                      key={d.day}
+                      aria-label={`${dayName} ${dayNum}, ${open} open task${open === 1 ? "" : "s"}${isToday ? ", today" : ""}`}
+                      aria-current={isSelected && !multi ? "date" : undefined}
+                      title={`${dayName} ${dayNum} · ${open} open task${open === 1 ? "" : "s"}${isToday ? " · today" : ""}${dayStepper ? "" : " — open this day"}`}
+                      onClick={() => { if (dayStepper) goToDay(i); else { setSelectedDayIdx(i); setViewMode("day"); } }}
                         onDragOver={(e) => {
                           // Day buttons accept carry/bucket drops — carry to THAT day,
                           // regardless of which day is being viewed
@@ -5186,68 +5197,27 @@ export default function WeekPlan({ onOpenNote }: { onOpenNote: (path: string, na
                             try { const { dayIdx: fromDay } = JSON.parse(e.dataTransfer.getData("daily-carry-day")); moveOpenTasksToDay(fromDay, i); return; } catch { /* ignore */ }
                           }
                         }}
-                        /* Fill says what the view is doing with a day; an
-                           outline says it is today. Two separate facts, so
-                           they get two separate marks and can both show at
-                           once. Today used to be a third, paler blue fill —
-                           next to the in-view fill it read as "also on
-                           screen", which is why stepping a 2 Day window
-                           past today left today looking like part of it. */
-                        className={`flex ${wide ? "flex-col items-center px-1 sm:px-2 min-w-[34px] sm:min-w-[40px]" : "flex-row items-baseline gap-px px-0.5 min-w-0 text-[11px]"} py-1 rounded text-xs font-medium transition-colors ${
-                          isToday ? (isSelected ? "ring-1 ring-inset ring-[var(--on-accent)]/70 " : "ring-1 ring-inset ring-[var(--accent)] ") : ""
-                        }${
-                          dayNavDropTarget === i ? "ring-2 ring-[var(--accent)] " : ""
-                        }${
-                          isSelected
-                            ? "bg-[var(--accent)] text-on-accent"
-                            : isVisible
-                              ? "bg-theme-active text-theme-active hover:bg-theme-active-solid"
-                              : "hover:bg-theme-tertiary"
+                      className={`group/day relative flex items-center justify-center shrink-0 ${wide ? "w-7 h-7" : "w-[34px] h-11"} ${
+                        band ? "bg-theme-active" : ""
+                      } ${band && !visibleDays.includes(i - 1) ? "rounded-l-full" : ""} ${band && !visibleDays.includes(i + 1) ? "rounded-r-full" : ""}`}
+                    >
+                      <span
+                        className={`relative w-6 h-6 rounded-full inline-flex items-center justify-center text-[11px] font-semibold leading-none transition-colors ${
+                          solid ? "bg-[var(--accent)] text-on-accent"
+                            : band ? "text-theme-active group-hover/day:bg-theme-active-solid"
+                            : "text-theme-secondary group-hover/day:bg-theme-tertiary"
                         }`}
-                        style={isSelected || isVisible ? undefined : { color: isToday ? "var(--accent)" : "var(--text-secondary)" }}
+                        style={ring ? { boxShadow: ring } : undefined}
                       >
-                        <span>
-                          {shortName}
-                          {/* Dimmer and smaller: the date answers "which
-                              Monday is this" without the name losing the
-                              glance, and the cell stays its old width. */}
-                          <span className={`ml-0.5 text-[10px] ${isSelected || isVisible ? "opacity-70" : "opacity-50"}`}>{dayNum}</span>
-                        </span>
-                        {(() => {
-                          const open = d.tasks.filter(t => !t.done && taskVisibleInMode(t.text)).length;
-                          // Not on a phone. Seven counts are what tips the
-                          // bar onto a second line in the weeks that have
-                          // them — two-digit dates and two-digit counts
-                          // together need 318px of a 236px budget — and a
-                          // bar that is one line in a quiet week and two in
-                          // a busy one is the moving header all over again.
-                          // The day you are on still prints its own count
-                          // under the bar.
-                          if (!wide) return null;
-                          return (
-                            <span className={`${wide ? "text-[10px]" : "text-[9px]"} ${
-                              isSelected ? "text-on-accent"
-                                : isVisible ? "text-theme-active"
-                                : open > 0 ? "text-theme-secondary" : "text-theme-disabled"
-                            }`}>
-                              {open}
-                            </span>
-                          );
-                        })()}
-                      </button>
-                    );
-                  })}
-                </div>
-                <button aria-label="Next day"
-                  onClick={() => navigateDay(1)}
-                  disabled={loading || (windowed && selectedDayIdx >= 6)}
-                  className={`px-1 sm:px-2 py-1 text-theme-tertiary hover:text-theme text-lg font-medium transition-colors disabled:opacity-20 ${wide ? "" : "hidden"} ${dayStepper ? "" : "invisible pointer-events-none"}`}
-                  title="Next day"
-                  tabIndex={dayStepper ? undefined : -1}
-                  aria-hidden={!dayStepper || undefined}
-                >
-                  <Icon name="day-next" size={16} />
-                </button>
+                        {DAY_SHORT[i].charAt(0)}
+                        {open > 0 && (
+                          <span aria-hidden className="absolute left-1/2 -translate-x-1/2 w-1 h-1 rounded-full"
+                            style={{ bottom: -6, backgroundColor: "var(--text-tertiary)" }} />
+                        )}
+                      </span>
+                    </button>
+                  );
+                })}
               </div>
               );
             })()}
@@ -5255,7 +5225,7 @@ export default function WeekPlan({ onOpenNote }: { onOpenNote: (path: string, na
           {/* Then what is shown. One line, kept that way by giving up a
               cluster rather than a line — wrapping here moves everything
               under it on the very press you are making. */}
-          <div ref={clusterRow} className="flex gap-1 items-center flex-wrap justify-end text-sm">
+          <div ref={clusterRow} className={`flex gap-1 items-center flex-wrap justify-end text-sm ${wide ? "flex-1 min-w-0" : "w-full"}`}>
               {/* Goals. It used to be a full-width amber banner on a row of
                   its own, which is a lot of header for a line of text you
                   write on Monday and read on Friday. It is a chip on this
@@ -5307,7 +5277,7 @@ export default function WeekPlan({ onOpenNote }: { onOpenNote: (path: string, na
                   })}
                   <button
                     onClick={() => setCtxSel([])}
-                    className={`px-2 py-0.5 rounded text-xs font-medium transition-colors ${ctxSel.length === 0 ? "bg-[var(--border-strong)] text-theme" : "hover:opacity-80"}`}
+                    className={`px-2 py-0.5 rounded text-xs font-medium transition-colors ${ctxSel.length === 0 ? "bg-theme-active text-theme-active font-semibold" : "hover:opacity-80"}`}
                     style={ctxSel.length !== 0 ? { backgroundColor: "var(--bg-tertiary)", color: "var(--text-secondary)" } : undefined}
                     title="Show every context"
                   >
@@ -5359,34 +5329,53 @@ export default function WeekPlan({ onOpenNote }: { onOpenNote: (path: string, na
 
               </Cluster>
 
-              {/* View cluster — layout modes */}
-              <Cluster kind="view" label="View" open={openCluster === "view"} onToggle={() => toggleCluster("view")}
-                  folded={isFolded("View")} onFold={(f) => setFolded("View", f)}
-                summary={columns < VIEW_COLUMNS[viewMode]
-                  ? `${VIEW_LABELS[viewMode]} · ${columns}`   // narrowed to fit the text size
-                  : VIEW_LABELS[viewMode]}>
-              <button
-                onClick={() => setViewMode("day")}
-                className={`px-2 py-0.5 rounded text-xs font-medium transition-colors ${
-                  viewMode === "day" ? "bg-theme-active text-theme-active" : "hover:opacity-80"
-                }`}
-                style={viewMode !== "day" ? { backgroundColor: "var(--bg-tertiary)", color: "var(--text-secondary)" } : undefined}
-              >
-                Day
-              </button>
-              {(["2day", "3day", "5day", "7day", "weekend"] as ViewMode[]).map((mode) => (
+              {/* View: one chip showing the current view, which opens a short
+                  menu (Nowspace visual guidelines: "View folds to one chip").
+                  A menu rather than an inline cluster, so choosing a view
+                  never reflows the row under the press. */}
+              <div className="relative plan-pop shrink-0">
                 <button
-                  key={mode}
-                  onClick={() => setViewMode(mode)}
-                  className={`px-2 py-0.5 rounded text-xs font-medium transition-colors ${
-                    viewMode === mode ? "bg-theme-active text-theme-active" : "hover:opacity-80"
-                  } ${VIEW_COLUMNS[mode] > 3 ? "hidden sm:inline-block" : ""}`}
-                  style={viewMode !== mode ? { backgroundColor: "var(--bg-tertiary)", color: "var(--text-secondary)" } : undefined}
+                  type="button"
+                  onClick={(e) => { e.stopPropagation(); setViewMenuOpen((o) => !o); }}
+                  aria-haspopup="menu"
+                  aria-expanded={viewMenuOpen}
+                  title="Change the view"
+                  className="inline-flex items-center gap-1 rounded-lg px-1.5 py-1"
+                  style={{ border: "1px solid var(--border-strong)" }}
                 >
-                  {VIEW_LABELS[mode]}
+                  <span className={CLUSTER_LABEL} style={{ color: "var(--text-tertiary)" }}>View</span>
+                  <span className="text-xs font-semibold text-theme-active whitespace-nowrap">
+                    {columns < VIEW_COLUMNS[viewMode]
+                      ? `${VIEW_LABELS[viewMode]} · ${columns}`   // narrowed to fit the text size
+                      : VIEW_LABELS[viewMode]}
+                  </span>
+                  <span className="inline-flex" style={{ color: "var(--text-tertiary)" }}><Disclosure open={viewMenuOpen} size={10} /></span>
                 </button>
-              ))}
-              </Cluster>
+                {viewMenuOpen && (
+                  <div role="menu" aria-label="View"
+                    className="absolute right-0 top-full mt-1 z-40 min-w-[9rem] py-1 rounded-lg shadow-lg"
+                    style={{ backgroundColor: "var(--bg-secondary)", border: "1px solid var(--border-strong)" }}>
+                    {(["day", "2day", "3day", "5day", "7day", "weekend"] as ViewMode[])
+                      // A phone has no room for more than three columns.
+                      .filter((mode) => wide || VIEW_COLUMNS[mode] <= 3)
+                      .map((mode) => (
+                        <button
+                          key={mode}
+                          type="button"
+                          role="menuitemradio"
+                          aria-checked={viewMode === mode}
+                          onClick={() => { setViewMode(mode); setViewMenuOpen(false); }}
+                          className={`w-full flex items-center gap-2 px-3 text-left text-xs transition-colors hover:bg-theme-tertiary ${wide ? "py-1.5" : "min-h-[44px]"} ${
+                            viewMode === mode ? "text-theme-active font-semibold" : "text-theme"
+                          }`}
+                        >
+                          <span className="w-3 inline-flex">{viewMode === mode && <Icon name="saved" size={12} />}</span>
+                          {VIEW_LABELS[mode]}
+                        </button>
+                      ))}
+                  </div>
+                )}
+              </div>
               {/* Pin/unpin toggle */}
               <button
                 onClick={() => setPinFilters(!pinFilters)}
@@ -5400,6 +5389,7 @@ export default function WeekPlan({ onOpenNote }: { onOpenNote: (path: string, na
                 <Icon name="pin" size={14} />
               </button>
             </div>
+          </div>
           </div>
       )}
 
