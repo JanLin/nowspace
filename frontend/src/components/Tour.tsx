@@ -119,14 +119,14 @@ export default function Tour({ onClose, onOpenGuide }: { onClose: () => void; on
           )}
           {step < STEPS.length - 1 ? (
             <button onClick={() => setStep(step + 1)}
-              className="px-2.5 py-1 rounded-lg text-xs font-semibold text-white"
+              className="px-2.5 py-1 rounded-lg text-xs font-semibold text-on-accent"
               style={{ backgroundColor: "var(--accent)" }}>
               Next
             </button>
           ) : (
             <>
               <button onClick={onClose}
-                className="px-2.5 py-1 rounded-lg text-xs font-semibold text-white"
+                className="px-2.5 py-1 rounded-lg text-xs font-semibold text-on-accent"
                 style={{ backgroundColor: "var(--accent)" }}>
                 Done
               </button>

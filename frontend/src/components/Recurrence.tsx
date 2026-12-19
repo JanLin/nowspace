@@ -320,7 +320,7 @@ export function RepeatPopover({ template, onSave, onPause, onStop, onClose, alig
             </>
           )}
           <button onClick={() => result && onSave(result)} disabled={!result || !changed}
-            className="w-full py-1 rounded text-[10px] font-medium text-white disabled:opacity-40"
+            className="w-full py-1 rounded text-[10px] font-medium text-on-accent disabled:opacity-40"
             style={{ background: "var(--accent)" }}>
             {template ? "Change schedule" : "Repeat"}
           </button>

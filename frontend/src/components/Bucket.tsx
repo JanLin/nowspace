@@ -1938,7 +1938,7 @@ export default function Bucket({ onOpenNote }: { onOpenNote: (path: string, name
               const v = (quickAddRef.current?.value || "").trim();
               if (v) { quickAdd(v); if (quickAddRef.current) quickAddRef.current.value = ""; }
             }}
-            className="px-3 py-1.5 rounded-lg text-sm font-medium text-white shrink-0"
+            className="px-3 py-1.5 rounded-lg text-sm font-medium text-on-accent shrink-0"
             style={{ backgroundColor: "var(--accent)" }}
             title="Add to bucket"
           >

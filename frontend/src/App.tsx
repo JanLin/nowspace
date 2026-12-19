@@ -502,7 +502,7 @@ export default function App() {
       {updateVersion && (
         <div className="fixed bottom-20 inset-x-0 z-50 flex justify-center pointer-events-none">
           <div className="pointer-events-auto flex items-center gap-2 px-3 py-2 rounded-full shadow-lg text-xs font-medium"
-            style={{ backgroundColor: "var(--accent)", color: "white" }}>
+            style={{ backgroundColor: "var(--accent)", color: "var(--on-accent)" }}>
             {__IS_TAURI__ ? (
               <>
                 <span title="Update: git pull, ./build-backend.sh, npm run tauri:build">

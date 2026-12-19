@@ -725,7 +725,7 @@ export default function TimeTab({ active = true }: { active?: boolean }) {
           <div className="flex items-center gap-0.5 rounded-md p-0.5" style={{ backgroundColor: "var(--bg-tertiary)" }}>
             {(["week", "month", "custom"] as const).map((m) => (
               <button key={m} onClick={() => setMode(m)}
-                className={`px-2 py-0.5 rounded text-xs font-medium capitalize ${mode === m ? "text-white" : ""}`}
+                className={`px-2 py-0.5 rounded text-xs font-medium capitalize ${mode === m ? "text-on-accent" : ""}`}
                 style={mode === m ? { backgroundColor: "var(--accent)" } : { color: "var(--text-secondary)" }}>
                 {m}
               </button>
@@ -1030,7 +1030,7 @@ export default function TimeTab({ active = true }: { active?: boolean }) {
                 {(companyFilter || ctxSel.length > 0) && (
                   <button
                     onClick={() => { setCompanyFilter(""); setCtxSelState([]); saveCtxSelection([]); setExpandedSlice(null); }}
-                    className="px-2 py-1 rounded text-[10px] font-medium text-white"
+                    className="px-2 py-1 rounded text-[10px] font-medium text-on-accent"
                     style={{ backgroundColor: "var(--accent)" }}
                   >
                     Clear filters

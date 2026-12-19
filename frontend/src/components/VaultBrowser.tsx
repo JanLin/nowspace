@@ -458,7 +458,7 @@ export default function VaultBrowser({ onClose, stateRef, onOpenNote, onInsertLi
                 style={{ background: "var(--bg)", color: "var(--text)", border: "1px solid var(--border)" }}
               />
               <button onClick={submitCreate} disabled={!newName.trim() || busy}
-                className="px-2 py-1 rounded text-xs font-medium text-white disabled:opacity-50 shrink-0"
+                className="px-2 py-1 rounded text-xs font-medium text-on-accent disabled:opacity-50 shrink-0"
                 style={{ backgroundColor: "var(--accent)" }}>
                 {busy ? "…" : "Create"}
               </button>

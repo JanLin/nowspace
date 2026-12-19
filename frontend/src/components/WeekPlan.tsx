@@ -5006,7 +5006,7 @@ export default function WeekPlan({ onOpenNote }: { onOpenNote: (path: string, na
               <div className="relative plan-pop">
                 <button
                   onClick={(e) => { e.stopPropagation(); if (weekPickerOpen) setWeekPickerOpen(false); else openWeekPicker(); }}
-                  className="font-medium whitespace-nowrap px-1 -mx-1 rounded hover:bg-theme-hover transition-colors"
+                  className="font-medium whitespace-nowrap px-1 -mx-1 rounded hover:bg-theme-tertiary transition-colors"
                   style={{ color: "var(--text)" }}
                   title="Pick a week — the calendar reaches back as far as the archive does"
                 >
@@ -5160,7 +5160,7 @@ export default function WeekPlan({ onOpenNote }: { onOpenNote: (path: string, na
                             ? "bg-blue-600 text-white"
                             : isVisible
                               ? "bg-blue-100 text-blue-700 hover:bg-blue-200"
-                              : "hover:bg-theme-hover"
+                              : "hover:bg-theme-tertiary"
                         }`}
                         style={isSelected || isVisible ? undefined : { color: isToday ? "var(--accent)" : "var(--text-secondary)" }}
                       >

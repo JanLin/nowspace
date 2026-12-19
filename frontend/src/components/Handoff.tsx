@@ -107,7 +107,7 @@ export function DispatchComposer({ task, area, onDone, onCancel }: {
       <div className="flex justify-end gap-2">
         <button onClick={onCancel} className="px-3 py-1.5 rounded-lg text-xs font-medium" style={ghostStyle}>Cancel</button>
         <button disabled={!artifact || busy} onClick={create}
-          className="px-3 py-1.5 rounded-lg text-xs font-medium text-white disabled:opacity-40"
+          className="px-3 py-1.5 rounded-lg text-xs font-medium text-on-accent disabled:opacity-40"
           style={{ background: "var(--accent)" }}>
           {busy ? "Checking…" : "Create draft"}
         </button>

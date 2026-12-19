@@ -612,7 +612,7 @@ export default function Settings({
               onClick={() => saveVaultPath(false)}
               disabled={saving}
               className="px-5 py-2.5 rounded-lg text-sm font-medium shrink-0 transition-colors"
-              style={{ backgroundColor: "var(--accent)", color: "white", opacity: saving ? 0.6 : 1 }}
+              style={{ backgroundColor: "var(--accent)", color: "var(--on-accent)", opacity: saving ? 0.6 : 1 }}
             >
               {saving ? "Saving..." : "Save"}
             </button>
@@ -621,7 +621,7 @@ export default function Settings({
               onClick={() => saveVaultPath(true)}
               disabled={saving}
               className="px-4 py-2.5 rounded-lg text-sm font-medium shrink-0 transition-colors"
-              style={{ backgroundColor: "var(--accent)", color: "white", opacity: saving ? 0.6 : 1 }}
+              style={{ backgroundColor: "var(--accent)", color: "var(--on-accent)", opacity: saving ? 0.6 : 1 }}
             >
               {saving ? "Creating..." : "Create & Save"}
             </button>
@@ -826,7 +826,7 @@ export default function Settings({
           />
           <button
             onClick={() => api.saveDiaryFolder(diaryFolder.trim()).then(() => setDiaryFolderSaved(true)).catch(() => flash("err", "Failed to save diary folder"))}
-            className="px-3 py-2 rounded-lg text-sm font-medium text-white shrink-0"
+            className="px-3 py-2 rounded-lg text-sm font-medium text-on-accent shrink-0"
             style={{ backgroundColor: "var(--accent)" }}
           >
             {diaryFolderSaved ? "Saved ✓" : "Save"}
@@ -872,7 +872,7 @@ export default function Settings({
           <button
             onClick={() => api.saveFunnelSettings({ binding_limit: funnelLimit, evening_cutoff: funnelCutoff })
               .then(() => setFunnelSaved(true)).catch(() => flash("err", "Failed to save funnel settings"))}
-            className="px-3 py-2 rounded-lg text-sm font-medium text-white shrink-0"
+            className="px-3 py-2 rounded-lg text-sm font-medium text-on-accent shrink-0"
             style={{ backgroundColor: "var(--accent)" }}
           >
             {funnelSaved ? "Saved ✓" : "Save"}
@@ -910,7 +910,7 @@ export default function Settings({
           <button
             onClick={() => api.saveNotesSettings({ max_open: notesMaxOpen })
               .then(() => setNotesSaved(true)).catch(() => flash("err", "Failed to save notes settings"))}
-            className="px-3 py-2 rounded-lg text-sm font-medium text-white shrink-0"
+            className="px-3 py-2 rounded-lg text-sm font-medium text-on-accent shrink-0"
             style={{ backgroundColor: "var(--accent)" }}
           >
             {notesSaved ? "Saved ✓" : "Save"}
@@ -964,7 +964,7 @@ export default function Settings({
               onClick={() => api.saveHandoffAreas(agentAreas)
                 .then((r) => { setAgentAreas(r.areas); setAreasSaved(true); })
                 .catch(() => flash("err", "Failed to save areas"))}
-              className="px-3 py-1.5 rounded-lg text-xs font-medium text-white"
+              className="px-3 py-1.5 rounded-lg text-xs font-medium text-on-accent"
               style={{ backgroundColor: "var(--accent)" }}
             >
               {areasSaved ? "Saved ✓" : "Save areas"}
@@ -1038,7 +1038,7 @@ export default function Settings({
                   <button
                     onClick={() => saveEditLink(key)}
                     className="px-2.5 py-1 rounded text-xs font-medium"
-                    style={{ backgroundColor: "var(--accent)", color: "white" }}
+                    style={{ backgroundColor: "var(--accent)", color: "var(--on-accent)" }}
                   >
                     Save
                   </button>
@@ -1134,7 +1134,7 @@ export default function Settings({
             className="px-3 py-1.5 rounded text-sm font-medium transition-colors"
             style={{
               backgroundColor: newName.trim() && newPath.trim() ? "var(--accent)" : "var(--bg-tertiary)",
-              color: newName.trim() && newPath.trim() ? "white" : "var(--text-tertiary)",
+              color: newName.trim() && newPath.trim() ? "var(--on-accent)" : "var(--text-tertiary)",
             }}
           >
             + Add
@@ -1159,7 +1159,7 @@ export default function Settings({
             disabled={ctxSaving || !ctxDirty}
             className="px-3 py-1 rounded-lg text-xs font-medium"
             style={ctxDirty
-              ? { backgroundColor: "var(--accent)", color: "white" }
+              ? { backgroundColor: "var(--accent)", color: "var(--on-accent)" }
               : { backgroundColor: "var(--bg-tertiary)", color: "var(--text-secondary)", border: "1px solid var(--border)" }}
             title={ctxDirty ? "Save changes (Enter in a field also saves)" : "All changes saved"}
           >
@@ -1291,7 +1291,7 @@ export default function Settings({
             <button
               onClick={() => selectBrowserFolder(browsePath)}
               className="mb-2 px-3 py-2 rounded-lg text-xs font-medium text-left"
-              style={{ backgroundColor: "var(--accent)", color: "white" }}
+              style={{ backgroundColor: "var(--accent)", color: "var(--on-accent)" }}
             >
               ✓ Select this folder{browsePath ? `: ${browseMode === "system" ? browsePath.split("/").pop() : browsePath.split("/").pop() || "vault root"}` : ""}
             </button>

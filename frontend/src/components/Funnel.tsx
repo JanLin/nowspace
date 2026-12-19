@@ -81,7 +81,7 @@ export function ModalShell({ children, onClose, z = 50, wide = false }: {
   );
 }
 
-const btnPrimary = "px-3 py-1.5 rounded-lg text-xs font-medium text-white";
+const btnPrimary = "px-3 py-1.5 rounded-lg text-xs font-medium text-on-accent";
 const btnGhost = "px-3 py-1.5 rounded-lg text-xs font-medium";
 const ghostStyle = { background: "var(--bg-tertiary)", color: "var(--text-secondary)" } as const;
 
