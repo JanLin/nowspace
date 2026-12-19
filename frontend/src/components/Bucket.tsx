@@ -2152,7 +2152,7 @@ export default function Bucket({ onOpenNote }: { onOpenNote: (path: string, name
                           className="flex-1 text-sm px-1.5 py-0.5 border rounded outline-none focus:ring-1 focus:ring-[var(--accent)]" style={{ borderColor: 'var(--border-strong)', background: 'var(--bg)', color: 'var(--text)' }} />
                       ) : (
                         <span onClick={() => setEditingTask(originalIdx)}
-                          className={`flex-1 text-sm cursor-text hover:text-theme-active ${task.focused ? "font-bold" : ""}`}
+                          className={`flex-1 min-w-0 [overflow-wrap:anywhere] text-sm cursor-text hover:text-theme-active ${task.focused ? "font-bold" : ""}`}
                           style={{ color: 'var(--text)' }}>
                           {renderWikiText(displayLabel, onOpenNote)}
                           {hasSubtasks && (

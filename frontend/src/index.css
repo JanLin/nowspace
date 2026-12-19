@@ -216,6 +216,9 @@ body {
 /* Zoomed past ~110%: the tab labels are what push the header past the edge
    of a phone, and the icons carry the meaning anyway. */
 .ui-scaled-up .nav-label { display: none; }
+/* Scrolls by touch or trackpad without drawing a bar under a row of buttons */
+.no-scrollbar { scrollbar-width: none; }
+.no-scrollbar::-webkit-scrollbar { display: none; }
 
 .app-shell {
   height: 100vh;

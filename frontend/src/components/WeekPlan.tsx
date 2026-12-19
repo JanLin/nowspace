@@ -1150,6 +1150,20 @@ export default function WeekPlan({ onOpenNote }: { onOpenNote: (path: string, na
   const wide = useWide();
   const clusterRow = useRef<HTMLDivElement | null>(null);
   const [topRowEl, setTopRowEl] = useState<HTMLDivElement | null>(null);
+  // Only scrolls when the row is too narrow for seven days (phone, large
+  // text): then the day being looked at is kept in view.
+  const dayStrip = useRef<HTMLDivElement>(null);
+  // The status bar wraps to a second line when it runs out of room (a
+  // running timer on a phone, a large text size); the floating buttons
+  // above it follow its real height instead of assuming one line.
+  const [footerEl, setFooterEl] = useState<HTMLDivElement | null>(null);
+  const [footerH, setFooterH] = useState(0);
+  useEffect(() => {
+    if (!footerEl) { setFooterH(0); return; }
+    const ro = new ResizeObserver(() => setFooterH(footerEl.offsetHeight));
+    ro.observe(footerEl);
+    return () => ro.disconnect();
+  }, [footerEl]);
   /** The day's info bar gives up "on track" first, then the weekday
    *  badge — the date beside it already says both — rather than drop
    *  Notes and Diary onto a second line. */
@@ -5031,6 +5045,16 @@ export default function WeekPlan({ onOpenNote }: { onOpenNote: (path: string, na
   // from everything on the row and let the measuring above move parts again.
   useLayoutEffect(() => { setToolbarMoved([]); }, [openCluster, readOnly, ctxEnabled]);
   useEffect(() => {
+    const strip = dayStrip.current;
+    if (!strip || strip.scrollWidth <= strip.clientWidth + 1) return;
+    const target = strip.children[viewMode === "day" ? selectedDayIdx : Math.max(0, visibleDays[0] ?? 0)] as HTMLElement | undefined;
+    if (!target) return;
+    const left = target.offsetLeft - strip.offsetLeft;
+    if (left < strip.scrollLeft || left + target.offsetWidth > strip.scrollLeft + strip.clientWidth) {
+      strip.scrollLeft = left - (strip.clientWidth - target.offsetWidth) / 2;
+    }
+  }, [selectedDayIdx, viewMode, visibleDays, weekOffset, topRowEl, toolbarMoved]);
+  useEffect(() => {
     if (!topRowEl) return;
     let last = topRowEl.clientWidth;
     const ro = new ResizeObserver(() => {
@@ -5095,13 +5119,17 @@ export default function WeekPlan({ onOpenNote }: { onOpenNote: (path: string, na
               never wraps. Out of room, Tag and Filter fold to chips first,
               and then whatever still does not fit moves into a More menu at
               the end of the row. */}
-          <div ref={setTopRowEl} className={`flex items-center flex-nowrap ${wide ? "gap-3" : "gap-1.5"}`}>
-          <div className={`flex items-center text-sm shrink-0 ${wide ? "gap-2.5" : "gap-1"}`}>
-            <div className={`flex items-center ${wide ? "gap-2" : "gap-0.5"}`}>
+          {/* On a phone at a large text size even that is not enough room
+              for the week: below 20rem the « » steppers go (the week name
+              still opens the picker), and below that the seven days scroll
+              sideways rather than push the row off the screen. */}
+          <div ref={setTopRowEl} className={`@container flex items-center flex-nowrap ${wide ? "gap-3" : "gap-1.5"}`}>
+          <div className={`flex items-center text-sm min-w-0 ${wide ? "gap-2.5" : "gap-1"}`}>
+            <div className={`flex items-center shrink-0 ${wide ? "gap-2" : "gap-0.5"}`}>
               <button aria-label="Previous week"
                 onClick={() => navigateWeek(-1)}
                 disabled={loading}
-                className={`${wide ? "p-1" : "p-0.5"} rounded hover:bg-theme-tertiary text-theme-tertiary hover:text-theme disabled:opacity-30 transition-colors`}
+                className={`${wide ? "p-1" : "p-0.5"} @max-[20rem]:hidden rounded hover:bg-theme-tertiary text-theme-tertiary hover:text-theme disabled:opacity-30 transition-colors`}
                 title="Previous week"
               >
                 <Icon name="week-previous" size={16} />
@@ -5167,7 +5195,7 @@ export default function WeekPlan({ onOpenNote }: { onOpenNote: (path: string, na
               <button aria-label="Next week"
                 onClick={() => navigateWeek(1)}
                 disabled={loading || weekOffset >= 1}
-                className={`${wide ? "p-1" : "p-0.5"} rounded hover:bg-theme-tertiary text-theme-tertiary hover:text-theme disabled:opacity-30 transition-colors`}
+                className={`${wide ? "p-1" : "p-0.5"} @max-[20rem]:hidden rounded hover:bg-theme-tertiary text-theme-tertiary hover:text-theme disabled:opacity-30 transition-colors`}
                 title="Next week"
               >
                 <Icon name="week-next" size={16} />
@@ -5186,7 +5214,7 @@ export default function WeekPlan({ onOpenNote }: { onOpenNote: (path: string, na
               const dayStepper = viewMode === "day" || windowed;
               const multi = viewMode !== "day";
               return (
-              <div className="flex items-center" role="group" aria-label="Days of the week">
+              <div ref={dayStrip} className="flex items-center min-w-0 overflow-x-auto no-scrollbar" role="group" aria-label="Days of the week">
                 {data.days.map((d, i) => {
                   const isSelected = dayStepper && i === selectedDayIdx;
                   const isToday = weekOffset === 0 && i === todayIdx;
@@ -5444,7 +5472,7 @@ export default function WeekPlan({ onOpenNote }: { onOpenNote: (path: string, na
             const shown = items.filter((it) => !toolbarMoved.includes(it.id));
             const moved = items.filter((it) => toolbarMoved.includes(it.id));
             return (
-          <div ref={clusterRow} className="flex gap-1 items-center flex-nowrap text-sm flex-1 min-w-0">
+          <div ref={clusterRow} className={`flex gap-1 items-center flex-nowrap text-sm ${shown.length ? "flex-1 min-w-0" : "shrink-0"}`}>
             {shown.map((it) => (
               <React.Fragment key={it.id}>
                 {/* Each part keeps its natural width, so a part that does
@@ -5824,7 +5852,7 @@ export default function WeekPlan({ onOpenNote }: { onOpenNote: (path: string, na
 
     {/* Bucket & Carry icons — above status bar, togglable */}
     {data && showBottomBar && (
-      <div className={`fixed bottom-8 z-40 flex items-end gap-2 right-6 ${notesEditing ? "max-sm:hidden" : ""} ${
+      <div style={{ bottom: Math.max(32, footerH + 6) }} className={`fixed z-40 flex items-end gap-2 right-6 ${notesEditing ? "max-sm:hidden" : ""} ${
         vaultBrowserOpen ? "md:right-[max(21.5rem,calc(50vw-14.5rem))]"
           : (bucketOpen || carryForwardOpen || dailyCarryOpen) ? "md:right-[max(19.5rem,calc(50vw-16.5rem))]" : ""
       }`}>
@@ -5945,10 +5973,10 @@ export default function WeekPlan({ onOpenNote }: { onOpenNote: (path: string, na
       /* Always present: this bar carries the 🪣 toggle that brings the
          floating buttons back, so hiding it leaves no way to reach the
          vault panel — or anything else out there — while writing. */
-      <div className="fixed bottom-0 left-0 right-0 z-40 backdrop-blur border-t px-4 py-1" style={{ backgroundColor: "color-mix(in srgb, var(--bg) 95%, transparent)", borderColor: "var(--border)" }}>
+      <div ref={setFooterEl} className="fixed bottom-0 left-0 right-0 z-40 backdrop-blur border-t px-2 sm:px-4 py-1" style={{ backgroundColor: "color-mix(in srgb, var(--bg) 95%, transparent)", borderColor: "var(--border)" }}>
         {/* flex-wrap: on phones the running-timer pill drops to its own row
             instead of pushing the stop button off the right edge */}
-        <div className="max-w-6xl mx-auto flex flex-wrap items-center gap-x-2 gap-y-1">
+        <div className="max-w-6xl mx-auto flex flex-wrap items-center gap-x-1.5 sm:gap-x-2 gap-y-1">
           {!readOnly && (
             <button
               onClick={() => {
@@ -6037,10 +6065,9 @@ export default function WeekPlan({ onOpenNote }: { onOpenNote: (path: string, na
               </div>
             );
           })()}
-          <div className="flex-1" />
           <button
             onClick={() => setShowBottomBar(!showBottomBar)}
-            className={`px-2 py-0.5 rounded text-[10px] font-medium transition-colors ${
+            className={`ml-auto px-2 py-0.5 rounded text-[10px] font-medium transition-colors ${
               showBottomBar ? "bg-theme-tertiary text-theme-tertiary hover:bg-[var(--border-strong)]" : "bg-theme-active text-theme-active hover:bg-theme-active"
             }`}
             title={showBottomBar ? "Hide toolbar" : "Show toolbar"}
