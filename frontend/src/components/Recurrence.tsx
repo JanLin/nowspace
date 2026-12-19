@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { type RecurrenceTemplate } from "../api";
+import { Icon } from "./Icon";
 
 /* Recurring schedules — set and edited on the task itself via the ↻
    popover; there is no separate management layout. Tone rules, from the
@@ -233,7 +234,7 @@ export function RepeatPopover({ template, onSave, onPause, onStop, onClose, alig
     || (result.nextAction !== undefined && result.nextAction !== template.next_action);
 
   const chip = (active: boolean) =>
-    `px-1.5 py-0.5 rounded text-[10px] font-medium transition-colors ${active ? "bg-blue-600 text-white" : ""}`;
+    `px-1.5 py-0.5 rounded text-[10px] font-medium transition-colors ${active ? "bg-[var(--accent)] text-on-accent" : ""}`;
   const chipStyle = (active: boolean) =>
     active ? undefined : ({ background: "var(--bg-tertiary)", color: "var(--text-secondary)" } as const);
 
@@ -268,7 +269,7 @@ export function RepeatPopover({ template, onSave, onPause, onStop, onClose, alig
               className="w-8 px-0.5 py-0.5 rounded text-center"
               style={{ background: "var(--bg)", color: "var(--text)", border: "1px solid var(--border)" }} />
             <button onClick={() => setEvery(Math.min(everyMax, clampedEvery + 1))}
-              className="px-1.5 rounded" style={{ background: "var(--bg-tertiary)", color: "var(--text-secondary)" }}>＋</button>
+              className="px-1.5 rounded" style={{ background: "var(--bg-tertiary)", color: "var(--text-secondary)" }}><Icon name="add" size={14} /></button>
             {kind === "interval" && <span>{intUnit === "w" ? "wk" : "d"}</span>}
           </div>
           {kind === "weekly" && (
@@ -277,7 +278,7 @@ export function RepeatPopover({ template, onSave, onPause, onStop, onClose, alig
                 {WDAY_LABELS.map((label, i) => (
                   <button key={label}
                     onClick={() => setWeekdays((p) => p.includes(i) ? p.filter((x) => x !== i) : [...p, i].sort())}
-                    className={`flex-1 py-0.5 rounded text-[9px] font-medium ${weekdays.includes(i) ? "bg-blue-600 text-white" : ""}`}
+                    className={`flex-1 py-0.5 rounded text-[9px] font-medium ${weekdays.includes(i) ? "bg-[var(--accent)] text-on-accent" : ""}`}
                     style={weekdays.includes(i) ? undefined : { background: "var(--bg-tertiary)", color: "var(--text-secondary)" }}>
                     {label.slice(0, 2)}
                   </button>
@@ -293,7 +294,7 @@ export function RepeatPopover({ template, onSave, onPause, onStop, onClose, alig
               <div className="grid grid-cols-7 gap-0.5">
                 {Array.from({ length: 31 }, (_, i) => i + 1).map((day) => (
                   <button key={day} onClick={() => setMonthDay(day)}
-                    className={`py-0.5 rounded text-[9px] ${monthDay === day ? "bg-blue-600 text-white font-bold" : ""}`}
+                    className={`py-0.5 rounded text-[9px] ${monthDay === day ? "bg-[var(--accent)] text-on-accent font-bold" : ""}`}
                     style={monthDay === day ? undefined : { background: "var(--bg-tertiary)", color: "var(--text-secondary)" }}>
                     {day}
                   </button>
@@ -310,7 +311,7 @@ export function RepeatPopover({ template, onSave, onPause, onStop, onClose, alig
             <>
               <input type="text" value={nextAction} onChange={(e) => setNextAction(e.target.value)}
                 placeholder="first action — e.g. propose a date to X (required)"
-                className="w-full text-[10px] px-2 py-1 rounded outline-none focus:ring-1 focus:ring-blue-400"
+                className="w-full text-[10px] px-2 py-1 rounded outline-none focus:ring-1 focus:ring-[var(--accent)]"
                 style={{ background: "var(--bg)", color: "var(--text)", border: "1px solid var(--border)" }} />
               <p className="text-[9px]" style={{ color: "var(--text-tertiary)" }}>
                 Counts from the last time it was done. Wakes in the weekly
@@ -320,7 +321,7 @@ export function RepeatPopover({ template, onSave, onPause, onStop, onClose, alig
             </>
           )}
           <button onClick={() => result && onSave(result)} disabled={!result || !changed}
-            className="w-full py-1 rounded text-[10px] font-medium text-white disabled:opacity-40"
+            className="w-full py-1 rounded text-[10px] font-medium text-on-accent disabled:opacity-40"
             style={{ background: "var(--accent)" }}>
             {template ? "Change schedule" : "Repeat"}
           </button>
@@ -330,7 +331,7 @@ export function RepeatPopover({ template, onSave, onPause, onStop, onClose, alig
         <div className="flex gap-1 pt-0.5 border-t" style={{ borderColor: "var(--border)" }}>
           {onPause && (
             <button onClick={onPause} className="flex-1 py-0.5 rounded text-[9px]"
-              style={{ background: "var(--bg-tertiary)", color: template.state === "paused" ? "#b45309" : "var(--text-secondary)" }}
+              style={{ background: "var(--bg-tertiary)", color: template.state === "paused" ? "var(--amber-text)" : "var(--text-secondary)" }}
               title={template.state === "paused" ? "Paused — spawns nothing. Resume it." : "Pause — spawns nothing until resumed"}>
               {template.state === "paused" ? "resume" : "pause"}
             </button>

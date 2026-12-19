@@ -2,10 +2,10 @@ import { useState, useEffect, useRef, useCallback } from "react";
 import { api, type CoachResponse, type Task, type PillarBalance } from "../api";
 
 const PRIORITY_BADGE: Record<string, string> = {
-  A: "bg-red-100 text-red-700",
-  B: "bg-amber-100 text-amber-700",
-  C: "bg-green-100 text-green-700",
-  D: "bg-gray-100 text-gray-500",
+  A: "bg-[var(--pri-a-bg)] text-[var(--pri-a-text)]",
+  B: "bg-[var(--pri-b-bg)] text-[var(--pri-b-text)]",
+  C: "bg-[var(--pri-c-bg)] text-[var(--pri-c-text)]",
+  D: "bg-[var(--pri-d-bg)] text-[var(--pri-d-text)] ring-1 ring-inset ring-[var(--pri-d-border)]",
 };
 
 const PRIORITIES = ["A", "B", "C", "D"] as const;
@@ -198,8 +198,8 @@ export default function Coaching({
   };
 
   const pillarPanel = pillars.length > 0 && (
-    <div className="mb-4 border border-gray-100 rounded-lg p-3 bg-gray-50">
-      <p className="text-xs font-medium text-gray-500 mb-2">Pillar balance</p>
+    <div className="mb-4 border border-theme rounded-lg p-3 bg-theme-secondary">
+      <p className="text-xs font-medium text-theme-secondary mb-2">Pillar balance</p>
       <div className="grid grid-cols-2 gap-y-1.5 gap-x-4">
         {pillars.map((p) => {
           const key = PILLAR_NAME_TO_KEY[p.name.toLowerCase()] || "";
@@ -207,7 +207,7 @@ export default function Coaching({
           return (
             <div key={p.name} className="relative group flex items-center gap-1.5 text-xs cursor-help">
               {icon && <span>{icon.symbol}</span>}
-              <span className="text-gray-500 min-w-0 truncate">{p.name}</span>
+              <span className="text-theme-secondary min-w-0 truncate">{p.name}</span>
               <div className="flex gap-0.5 shrink-0 ml-auto">
                 {[1, 2, 3, 4, 5].map((n) => (
                   <div
@@ -215,19 +215,19 @@ export default function Coaching({
                     className={`w-1.5 h-3 rounded-sm ${
                       n <= p.score
                         ? p.score <= 2
-                          ? "bg-red-400"
+                          ? "bg-[var(--red-text)]"
                           : p.score <= 3
-                            ? "bg-amber-400"
-                            : "bg-green-400"
-                        : "bg-gray-200"
+                            ? "bg-[var(--amber-text)]"
+                            : "bg-[var(--accent)]"
+                        : "bg-[var(--border-strong)]"
                     }`}
                   />
                 ))}
               </div>
               {icon?.description && (
-                <div className="absolute left-0 top-full mt-1 z-50 hidden group-hover:block w-56 p-2 rounded-lg bg-gray-800 text-white text-xs leading-relaxed shadow-lg">
+                <div className="absolute left-0 top-full mt-1 z-50 hidden group-hover:block w-56 p-2 rounded-lg bg-[var(--text)] text-[var(--bg)] text-xs leading-relaxed shadow-lg">
                   <p className="font-medium mb-0.5">{icon.title}</p>
-                  <p className="text-gray-300">{icon.description}</p>
+                  <p className="text-theme-disabled">{icon.description}</p>
                 </div>
               )}
             </div>
@@ -238,8 +238,8 @@ export default function Coaching({
   );
 
   const focusPanel = focusTasks.length > 0 && (
-    <div className="mb-4 border border-gray-100 rounded-lg p-3 bg-gray-50">
-      <p className="text-xs font-medium text-gray-500 mb-2">Today's focus</p>
+    <div className="mb-4 border border-theme rounded-lg p-3 bg-theme-secondary">
+      <p className="text-xs font-medium text-theme-secondary mb-2">Today's focus</p>
       <div className="space-y-1">
         {focusTasks.map((task, i) => (
           <div key={task.text} className="flex items-center gap-2 text-sm">
@@ -251,7 +251,7 @@ export default function Coaching({
                 {task.priority}
               </button>
               {priorityMenuIdx === i && (
-                <div className="absolute left-0 top-full mt-1 flex gap-0.5 z-10 bg-white rounded shadow-md p-1">
+                <div className="absolute left-0 top-full mt-1 flex gap-0.5 z-10 bg-card rounded shadow-md p-1">
                   {PRIORITIES.filter((p) => p !== task.priority).map((p) => (
                     <button
                       key={p}
@@ -264,7 +264,7 @@ export default function Coaching({
                 </div>
               )}
             </div>
-            <span className="text-gray-800">{task.text}</span>
+            <span className="text-theme">{task.text}</span>
             {task.pillars?.length > 0 && (
               <span className="shrink-0" title={task.pillars.map((p) => PILLAR_ICONS[p]?.title || p).join(", ")}>
                 {task.pillars.map((p) => PILLAR_ICONS[p]?.symbol || p).join("")}
@@ -298,28 +298,28 @@ export default function Coaching({
     return (
       <div>
         <div className="flex items-center justify-between mb-3">
-          <h2 className="text-lg font-semibold text-gray-900">Coaching</h2>
+          <h2 className="text-lg font-semibold text-theme">Coaching</h2>
           <button
             onClick={toggleLog}
             disabled={logLoading}
-            className="text-xs text-gray-400 hover:text-gray-600 transition-colors"
+            className="text-xs text-theme-tertiary hover:text-theme-secondary transition-colors"
           >
             {logLoading ? "Loading..." : showLog ? "Hide log" : "View log"}
           </button>
         </div>
         {showLog && logContent && (
-          <div className="mb-4 bg-gray-50 border border-gray-200 rounded-lg overflow-hidden">
-            <div className="flex items-center justify-between px-3 py-1.5 border-b border-gray-200">
-              <span className="text-xs font-medium text-gray-500">Today's log</span>
+          <div className="mb-4 bg-theme-secondary border border-theme-strong rounded-lg overflow-hidden">
+            <div className="flex items-center justify-between px-3 py-1.5 border-b border-theme-strong">
+              <span className="text-xs font-medium text-theme-secondary">Today's log</span>
               <button
                 onClick={fetchLog}
                 disabled={logLoading}
-                className="text-xs text-gray-400 hover:text-gray-600 transition-colors"
+                className="text-xs text-theme-tertiary hover:text-theme-secondary transition-colors"
               >
                 {logLoading ? "Refreshing..." : "Refresh"}
               </button>
             </div>
-            <div className="p-3 text-xs text-gray-700 whitespace-pre-wrap font-mono max-h-48 overflow-y-auto">
+            <div className="p-3 text-xs text-theme whitespace-pre-wrap num max-h-48 overflow-y-auto">
               {logContent}
             </div>
           </div>
@@ -330,15 +330,15 @@ export default function Coaching({
           <button
             onClick={createAndStartSession}
             disabled={loading}
-            className="px-6 py-3 bg-gray-900 text-white rounded-lg font-medium hover:bg-gray-800 disabled:opacity-50 transition-colors"
+            className="px-6 py-3 bg-[var(--accent)] text-on-accent rounded-lg font-medium hover:opacity-90 disabled:opacity-50 transition-colors"
           >
             {loading ? "Starting..." : "Start Coaching Session"}
           </button>
-          <p className="text-sm text-gray-400 mt-2">
+          <p className="text-sm text-theme-tertiary mt-2">
             Uses today's tasks from your Obsidian vault
           </p>
           {sessionError && (
-            <p className="text-sm text-red-500 mt-2">{sessionError}</p>
+            <p className="text-sm text-[var(--red-text)] mt-2">{sessionError}</p>
           )}
         </div>
       </div>
@@ -348,29 +348,29 @@ export default function Coaching({
   return (
     <div className="flex flex-col h-full">
       <div className="flex items-center justify-between mb-3">
-        <h2 className="text-lg font-semibold text-gray-900">Coaching</h2>
+        <h2 className="text-lg font-semibold text-theme">Coaching</h2>
         <button
           onClick={toggleLog}
           disabled={logLoading}
-          className="text-xs text-gray-400 hover:text-gray-600 transition-colors"
+          className="text-xs text-theme-tertiary hover:text-theme-secondary transition-colors"
         >
           {logLoading ? "Loading..." : showLog ? "Hide log" : "View log"}
         </button>
       </div>
 
       {showLog && logContent && (
-        <div className="mb-4 bg-gray-50 border border-gray-200 rounded-lg overflow-hidden">
-          <div className="flex items-center justify-between px-3 py-1.5 border-b border-gray-200">
-            <span className="text-xs font-medium text-gray-500">Today's log</span>
+        <div className="mb-4 bg-theme-secondary border border-theme-strong rounded-lg overflow-hidden">
+          <div className="flex items-center justify-between px-3 py-1.5 border-b border-theme-strong">
+            <span className="text-xs font-medium text-theme-secondary">Today's log</span>
             <button
               onClick={fetchLog}
               disabled={logLoading}
-              className="text-xs text-gray-400 hover:text-gray-600 transition-colors"
+              className="text-xs text-theme-tertiary hover:text-theme-secondary transition-colors"
             >
               {logLoading ? "Refreshing..." : "Refresh"}
             </button>
           </div>
-          <div className="p-3 text-xs text-gray-700 whitespace-pre-wrap font-mono max-h-48 overflow-y-auto">
+          <div className="p-3 text-xs text-theme whitespace-pre-wrap num max-h-48 overflow-y-auto">
             {logContent}
           </div>
         </div>
@@ -384,7 +384,7 @@ export default function Coaching({
           <button
             onClick={startSession}
             disabled={loading}
-            className="px-6 py-3 bg-gray-900 text-white rounded-lg font-medium hover:bg-gray-800 disabled:opacity-50 transition-colors"
+            className="px-6 py-3 bg-[var(--accent)] text-on-accent rounded-lg font-medium hover:opacity-90 disabled:opacity-50 transition-colors"
           >
             {loading ? "Starting..." : "Start Coaching Session"}
           </button>
@@ -398,7 +398,7 @@ export default function Coaching({
             {canScrollUp && (
               <button
                 onClick={() => messagesContainerRef.current?.scrollTo({ top: 0, behavior: "smooth" })}
-                className="absolute top-0 left-1/2 -translate-x-1/2 z-10 bg-white/90 border border-gray-200 rounded-full px-3 py-1 text-xs text-gray-500 hover:text-gray-700 shadow-sm transition-colors"
+                className="absolute top-0 left-1/2 -translate-x-1/2 z-10 bg-card border border-theme-strong rounded-full px-3 py-1 text-xs text-theme-secondary hover:text-theme shadow-sm transition-colors"
               >
                 ↑ Earlier messages
               </button>
@@ -413,15 +413,15 @@ export default function Coaching({
                   key={i}
                   className={`p-3 rounded-lg text-sm ${
                     msg.role === "assistant"
-                      ? "bg-gray-50 text-gray-800"
-                      : "bg-blue-50 text-blue-900 ml-8"
+                      ? "bg-theme-secondary text-theme"
+                      : "bg-theme-active text-theme-active ml-8"
                   }`}
                 >
                   <FormattedText text={msg.text} />
                 </div>
               ))}
               {loading && (
-                <div className="p-3 bg-gray-50 rounded-lg text-sm text-gray-400">
+                <div className="p-3 bg-theme-secondary rounded-lg text-sm text-theme-tertiary">
                   Thinking...
                 </div>
               )}
@@ -431,29 +431,29 @@ export default function Coaching({
 
           {complete ? (
             <div>
-              <div className="p-3 bg-green-50 text-green-700 rounded-lg text-sm font-medium">
+              <div className="p-3 bg-theme-active text-theme-active rounded-lg text-sm font-medium">
                 Session complete — summary saved to memory.
               </div>
               <button
                 onClick={toggleLog}
                 disabled={logLoading}
-                className="mt-2 px-3 py-1.5 text-xs font-medium text-gray-600 border border-gray-200 rounded-lg hover:bg-gray-50 transition-colors"
+                className="mt-2 px-3 py-1.5 text-xs font-medium text-theme-secondary border border-theme-strong rounded-lg hover:bg-theme-secondary transition-colors"
               >
                 {logLoading ? "Loading..." : showLog ? "Hide Log" : "View Log"}
               </button>
               {showLog && logContent && (
-                <div className="mt-2 bg-gray-50 border border-gray-200 rounded-lg overflow-hidden">
-                  <div className="flex items-center justify-between px-3 py-1.5 border-b border-gray-200">
-                    <span className="text-xs font-medium text-gray-500">Today's log</span>
+                <div className="mt-2 bg-theme-secondary border border-theme-strong rounded-lg overflow-hidden">
+                  <div className="flex items-center justify-between px-3 py-1.5 border-b border-theme-strong">
+                    <span className="text-xs font-medium text-theme-secondary">Today's log</span>
                     <button
                       onClick={fetchLog}
                       disabled={logLoading}
-                      className="text-xs text-gray-400 hover:text-gray-600 transition-colors"
+                      className="text-xs text-theme-tertiary hover:text-theme-secondary transition-colors"
                     >
                       {logLoading ? "Refreshing..." : "Refresh"}
                     </button>
                   </div>
-                  <div className="p-3 text-xs text-gray-700 whitespace-pre-wrap font-mono max-h-48 overflow-y-auto">
+                  <div className="p-3 text-xs text-theme whitespace-pre-wrap num max-h-48 overflow-y-auto">
                     {logContent}
                   </div>
                 </div>
@@ -467,13 +467,13 @@ export default function Coaching({
                 onChange={(e) => setInput(e.target.value)}
                 onKeyDown={(e) => e.key === "Enter" && !loading && sendMessage()}
                 placeholder="Type your response..."
-                className="flex-1 px-3 py-2.5 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-gray-900 focus:border-transparent"
+                className="flex-1 px-3 py-2.5 border border-theme-strong rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-[var(--text)] focus:border-transparent"
                 disabled={loading}
               />
               <button
                 onClick={sendMessage}
                 disabled={loading || !input.trim()}
-                className="px-4 py-2.5 bg-gray-900 text-white rounded-lg text-sm font-medium hover:bg-gray-800 disabled:opacity-50 transition-colors"
+                className="px-4 py-2.5 bg-[var(--accent)] text-on-accent rounded-lg text-sm font-medium hover:opacity-90 disabled:opacity-50 transition-colors"
               >
                 Send
               </button>

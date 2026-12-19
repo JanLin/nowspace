@@ -20,6 +20,8 @@ import { useAppMode, useAddonSettings } from "./appMode";
 import { surfaces, surfaceEnabled, _registerSurfaceOpener } from "./surfaces";
 import SurfaceBoundary from "./components/SurfaceBoundary";
 import { useUiScaleShortcuts } from "./uiScale";
+import { Icon } from "./components/Icon";
+import { PLAN_HOME_EVENT, PLAN_OPEN_EVENT } from "./planEvents";
 
 // A registered surface's id is a view too, so this is a string. The built-in
 // names are listed for the reader, not enforced by the type.
@@ -258,7 +260,7 @@ export default function App() {
       setView("settings");
     });
   }, [backendUp]);
-  const { theme, setTheme } = useTheme();
+  const { theme, setTheme, dark } = useTheme();
 
   // The Slate opens from the compass logo (no tab — the app's face is the
   // ambient surface). After the evening cutoff a quiet half-moon appears
@@ -383,7 +385,8 @@ export default function App() {
   if (!backendUp) {
     return (
       <div className="h-screen flex flex-col items-center justify-center gap-3" style={{ height: "100dvh", backgroundColor: "var(--bg)", color: "var(--text)" }}>
-        <img src="/nowspace-compass-icon.svg" alt="Nowspace" className="w-12 h-12 animate-pulse" />
+        <img src="/nowspace-mark-on-light.svg" alt="Nowspace" className="logo-on-light w-12 h-12 animate-pulse" />
+        <img src="/nowspace-mark-on-dark.svg" alt="Nowspace" className="logo-on-dark w-12 h-12 animate-pulse" />
         <p className="text-sm" style={{ color: "var(--text-secondary)" }}>Starting Nowspace…</p>
         {slowStart && (
           <p className="text-xs max-w-xs text-center" style={{ color: "var(--text-secondary)" }}>
@@ -410,20 +413,40 @@ export default function App() {
         <div className="mx-auto max-w-6xl flex items-center gap-2 sm:gap-4">
           <header className="shrink-0">
             <button
-              onClick={() => { if (funnelOn) setView(view === "slate" ? "week" : "slate"); else setView("week"); }}
-              className="flex items-center gap-2 rounded-md px-0.5 transition-opacity hover:opacity-80"
-              title={!funnelOn ? "Nowspace — back to the plan"
+              onClick={() => {
+                if (funnelOn) { setView(view === "slate" ? "week" : "slate"); return; }
+                // The compass goes home: the Plan, on today, in the Day view.
+                setView("week");
+                window.dispatchEvent(new CustomEvent(PLAN_HOME_EVENT));
+              }}
+              className="flex items-center gap-2.5 h-8 rounded-md px-1 transition-colors hover:bg-theme-tertiary"
+              title={!funnelOn ? "Home: today's plan"
                 : isEvening
                 ? "The evening slate — what you're rehearsing (tap again to leave)"
                 : "The slate — the questions you're carrying (tap again to leave)"}
-              aria-label="Open the slate"
+              aria-label={funnelOn ? "Open the slate" : "Home: today's plan"}
             >
-              <img src="/nowspace-compass-icon.svg" alt="" className="w-6 h-6 sm:w-7 sm:h-7" />
-              <h1 className="text-base sm:text-lg font-bold hidden sm:block" style={{ color: "var(--text)" }}>Nowspace</h1>
+              <img src="/nowspace-mark-on-light.svg" alt="" className="logo-on-light w-[26px] h-[26px]" />
+              <img src="/nowspace-mark-on-dark.svg" alt="" className="logo-on-dark w-[26px] h-[26px]" />
+              <h1 className="wordmark hidden md:block" style={{ color: "var(--text)" }}>Nowspace</h1>
               {funnelOn && isEvening && <span className="text-xs -ml-1" aria-hidden="true">🌒</span>}
             </button>
           </header>
-          <Nav current={view} onChange={setView} hideCoach={!coachEnabled} onSearch={() => setSearchOpen(true)} />
+          <Nav
+            current={view}
+            onChange={(v) => {
+              setView(v);
+              // The Plan tab is for planning ahead: it opens the multi-day
+              // view used last. The compass, not the tab, is "today".
+              if (v === "week") window.dispatchEvent(new CustomEvent(PLAN_OPEN_EVENT));
+            }}
+            hideCoach={!coachEnabled}
+            onSearch={() => setSearchOpen(true)}
+            onSettings={() => setView("settings")}
+            theme={theme}
+            dark={dark}
+            onThemeChange={setTheme}
+          />
         </div>
       </div>
 
@@ -432,20 +455,20 @@ export default function App() {
           match, so say it up front instead of failing at the first save. */}
       {schemaSkew && (
         <div className="px-3 py-1.5 text-center text-xs font-medium flex items-center justify-center gap-2"
-          style={{ backgroundColor: "rgb(245 158 11 / 0.15)", color: "#b45309", borderBottom: "1px solid rgb(245 158 11 / 0.4)" }}>
+          style={{ backgroundColor: "var(--amber-bg)", color: "var(--amber-text)", borderBottom: "1px solid var(--amber-border)" }}>
           {schemaSkew === "client-old" ? (
             <>
-              ⚠️ This Nowspace app is older than its server — bucket edits will be
+              This Nowspace app is older than its server — bucket edits will be
               refused to protect your data.
               <button onClick={() => window.location.reload()} className="underline font-semibold">
                 Reload to update
               </button>
             </>
           ) : schemaSkew === "vault-newer" ? (
-            <>⚠️ Another device already writes a newer data format to this vault —
+            <>Another device already writes a newer data format to this vault —
               update this Nowspace installation before editing the bucket.</>
           ) : (
-            <>⚠️ The Nowspace server on this machine is out of date — update it
+            <>The Nowspace server on this machine is out of date — update it
               (desktop app: rebuild the backend) before editing the bucket.</>
           )}
         </div>
@@ -455,7 +478,7 @@ export default function App() {
       {offlineAt !== false && (
         <div className="px-3 py-1.5 text-center text-xs font-medium"
           style={{ backgroundColor: "var(--bg-tertiary)", color: "var(--text-secondary)", borderBottom: "1px solid var(--border)" }}>
-          📴 Offline — showing your plan as of{" "}
+          Offline — showing your plan as of{" "}
           {offlineAt ? new Date(offlineAt).toLocaleString([], { hour: "2-digit", minute: "2-digit", day: "numeric", month: "short" }) : "your last visit"}.
           Changes won't be saved until you're back online.
         </div>
@@ -472,20 +495,19 @@ export default function App() {
               onClick={() => setVaultOpen((v) => !v)}
             >
               <div className={`w-11 h-11 rounded-xl flex items-center justify-center text-lg shadow-md border-2 transition-colors ${
-                vaultOpen ? "bg-blue-200 border-blue-500" : "bg-white border-gray-200 hover:border-blue-300"
-              }`}>📁</div>
+                vaultOpen ? "bg-theme-active-solid border-[var(--accent)] text-theme-active" : "bg-card border-theme-strong hover:border-[var(--accent)]/40 text-theme-secondary"
+              }`}><Icon name="vault" size={20} /></div>
             </div>
           </div>
           <div className="fixed bottom-0 left-0 right-0 z-30 backdrop-blur border-t px-4 py-1"
             style={{ backgroundColor: "color-mix(in srgb, var(--bg) 95%, transparent)", borderColor: "var(--border)" }}>
             <div className="max-w-6xl mx-auto flex items-center gap-2 text-[10px]" style={{ color: "var(--text-tertiary)" }}>
               {noteStatus && activeNote ? (
-                <span className={`px-2 py-0.5 rounded font-medium ${
-                  noteStatus.saving ? "bg-blue-100 text-blue-700"
-                    : noteStatus.unsaved ? "bg-amber-100 text-amber-700"
-                    : "bg-green-100 text-green-700"
-                }`}>
-                  {noteStatus.saving ? "Saving…" : noteStatus.unsaved ? "Unsaved" : "✓ Saved"}
+                /* Saved is a small tick in the accent with the word in
+                   text-secondary: no pill, no green (guide, Notes). */
+                <span className="py-0.5 font-medium text-theme-secondary">
+                  {noteStatus.saving ? "Saving…" : noteStatus.unsaved ? "Unsaved"
+                    : <span className="inline-flex items-center gap-1"><Icon name="saved" size={12} style={{ color: "var(--accent)" }} />Saved</span>}
                 </span>
               ) : (
                 <span className="px-2 py-0.5 rounded" style={{ backgroundColor: "var(--bg-secondary)" }}>No note open</span>
@@ -502,7 +524,7 @@ export default function App() {
       {updateVersion && (
         <div className="fixed bottom-20 inset-x-0 z-50 flex justify-center pointer-events-none">
           <div className="pointer-events-auto flex items-center gap-2 px-3 py-2 rounded-full shadow-lg text-xs font-medium"
-            style={{ backgroundColor: "var(--accent)", color: "white" }}>
+            style={{ backgroundColor: "var(--accent)", color: "var(--on-accent)" }}>
             {__IS_TAURI__ ? (
               <>
                 <span title="Update: git pull, ./build-backend.sh, npm run tauri:build">
@@ -510,7 +532,7 @@ export default function App() {
                 </span>
                 <button
                   onClick={() => { localStorage.setItem("nowspace-skipped-update", updateVersion); setUpdateVersion(null); }}
-                  className="px-2 py-0.5 rounded-full bg-white/20 hover:bg-white/30 font-semibold"
+                  className="px-2 py-0.5 rounded-full bg-[var(--on-accent)]/15 hover:bg-[var(--on-accent)]/25 font-semibold"
                   title="Don't show again for this version"
                 >
                   Skip this version
@@ -519,12 +541,12 @@ export default function App() {
             ) : (
               <>
                 <span>Nowspace v{updateVersion} is ready</span>
-                <button onClick={() => window.location.reload()} className="px-2 py-0.5 rounded-full bg-white/20 hover:bg-white/30 font-semibold">
+                <button onClick={() => window.location.reload()} className="px-2 py-0.5 rounded-full bg-[var(--on-accent)]/15 hover:bg-[var(--on-accent)]/25 font-semibold">
                   Restart
                 </button>
               </>
             )}
-            <button onClick={() => setUpdateVersion(null)} className="opacity-70 hover:opacity-100" aria-label="Dismiss">✕</button>
+            <button onClick={() => setUpdateVersion(null)} className="inline-flex opacity-70 hover:opacity-100" aria-label="Dismiss" title="Dismiss"><Icon name="close" size={14} /></button>
           </div>
         </div>
       )}
@@ -568,9 +590,8 @@ export default function App() {
                   />
                 ) : (
                   <div className="max-w-lg mx-auto text-center py-16 px-4" style={{ color: "var(--text-secondary)" }}>
-                    <div className="text-3xl mb-2">📝</div>
                     <p className="text-sm">No note open yet.</p>
-                    <p className="text-xs mt-1">Tap a <span className="font-mono">[[link]]</span> in your notes, or a linked note on a task, and it opens here — flip back to Plan any time without losing your place. The 📁 button opens the vault: browse, search, and make a note or folder anywhere.</p>
+                    <p className="text-xs mt-1">Tap a <span className="num">[[link]]</span> in your notes, or a linked note on a task, and it opens here — flip back to Plan any time without losing your place. The vault button, bottom right, opens the vault: browse, search, and make a note or folder anywhere.</p>
                   </div>
                 )}
               </div>

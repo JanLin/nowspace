@@ -2,16 +2,18 @@ import { useEffect, useLayoutEffect, useReducer, useRef, useState } from "react"
 import type { CSSProperties, ReactNode, RefObject } from "react";
 import { api } from "./api";
 import { useAppMode } from "./appMode";
+import { Disclosure } from "./components/Icon";
 
 export type ClusterKind = "tag" | "view" | "filter";
 
-// Toolbar cluster styling — the same label means the same color on every
-// tab: Tag = blue (context chips), View = violet (layout/period switches),
-// Filter = amber (what's shown). Low-alpha tints stay pastel in both themes.
+// Toolbar cluster styling: one neutral outline for every group (Nowspace
+// visual guidelines, 19 Dec 2026: "no tinted outlines on the filter groups").
+// The label inside each cluster says what it is; colour no longer does.
+const NEUTRAL_CLUSTER: CSSProperties = { border: "1px solid var(--border-strong)" };
 export const CLUSTER: Record<ClusterKind, CSSProperties> = {
-  tag: { border: "1px solid hsl(215 45% 55% / 0.35)", backgroundColor: "hsl(215 60% 55% / 0.08)" },
-  view: { border: "1px solid hsl(270 40% 60% / 0.35)", backgroundColor: "hsl(270 55% 60% / 0.08)" },
-  filter: { border: "1px solid hsl(40 55% 50% / 0.35)", backgroundColor: "hsl(40 65% 55% / 0.08)" },
+  tag: NEUTRAL_CLUSTER,
+  view: NEUTRAL_CLUSTER,
+  filter: NEUTRAL_CLUSTER,
 };
 
 export const CLUSTER_LABEL = "text-[9px] uppercase tracking-wider select-none";
@@ -41,6 +43,11 @@ export function useWide(): boolean {
  * re-read arrives the two agree and it stops being consulted.
  */
 const overrides: Record<string, boolean> = {};
+
+/** Folds that hold until the owner says otherwise (Nowspace visual
+ *  guidelines: the Bucket's View and Filter fold to chips). A fold or
+ *  unfold the owner presses is saved and wins. */
+const FOLDED_BY_DEFAULT = new Set(["fold_bucket view", "fold_bucket filter"]);
 const listeners = new Set<() => void>();
 
 /** The cluster the owner unfolded last, until the row that owns it picks
@@ -69,7 +76,7 @@ export function useFoldedClusters() {
   const key = (label: string) => `fold_${label.trim().toLowerCase()}`;
 
   const isFolded = (label: string): boolean =>
-    overrides[key(label)] ?? app[key(label)] === true;
+    overrides[key(label)] ?? (typeof app[key(label)] === "boolean" ? app[key(label)] === true : FOLDED_BY_DEFAULT.has(key(label)));
 
   const setFolded = (label: string, folded: boolean): void => {
     if (!folded) lastUnfolded = label;
@@ -169,7 +176,9 @@ export function useOneRowClusters(
       const tallest = Math.max(...kids.map((el) => el.offsetHeight));
       const width = row.clientWidth;
 
-      if (row.clientHeight > tallest + 2) {
+      // Out of room: wrapped onto a second line, or (in a row that does not
+      // wrap, like the Plan's) running past its right edge.
+      if (row.clientHeight > tallest + 2 || row.scrollWidth > row.clientWidth + 1) {
         // A wrap right after an unfold is the row answering it: that
         // cluster does not fit at this width, so stop offering it one.
         if (trying.current) {
@@ -250,7 +259,7 @@ export function Cluster({ kind, label, summary, open, onToggle, folded = false, 
       >
         <span className={CLUSTER_LABEL} style={{ color: "var(--text-tertiary)" }}>{label}</span>
         {summary && <span className="text-[10px] max-w-[7rem] truncate" style={{ color: "var(--text-secondary)" }}>{summary}</span>}
-        <span className="text-[9px]" style={{ color: "var(--text-tertiary)" }}>▸</span>
+        <span className="inline-flex" style={{ color: "var(--text-tertiary)" }}><Disclosure open={false} size={10} /></span>
       </button>
       <span
         className={`${!asChip || open ? "flex" : "hidden"} items-center gap-1 flex-wrap rounded-lg px-1.5 py-1`}

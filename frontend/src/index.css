@@ -1,5 +1,30 @@
 @import "tailwindcss";
 
+/* Fraunces: the brand face. In the app it sets the wordmark and nothing
+   else (Nowspace visual guidelines, Typography). Bundled, latin subset,
+   variable weight; licence in assets/fonts/OFL.txt. No font service. */
+@font-face {
+  font-family: "Fraunces";
+  src: url("./assets/fonts/Fraunces-Variable.woff2") format("woff2");
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+/* The wordmark: Fraunces 600, one word, capital N only. 18px in the header. */
+.wordmark {
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 18px;
+  line-height: 1;
+}
+
+/* The compass comes in two drawings, one per ground: show the one that
+   matches the theme. */
+.logo-on-dark { display: none; }
+.dark .logo-on-dark { display: inline-block; }
+.dark .logo-on-light { display: none; }
+
 /* Ultra focus: redaction curtain over every non-focused row — full-line
    dark bars like a redacted document; blocks reading and interaction. */
 .uf-redact { position: relative; pointer-events: none; }
@@ -8,103 +33,130 @@
   position: absolute;
   inset: 1px 0;
   border-radius: 6px;
-  background: #334155; /* slate-700 — reads as covered in both themes */
+  background: var(--text-tertiary); /* mid ink: reads as covered in both themes */
   animation: uf-drop 0.2s ease;
   z-index: 5;
 }
 @keyframes uf-drop { from { opacity: 0; } to { opacity: 1; } }
 
 /* ── Theme variables ──────────────────────────────────────── */
+/* Chart palette, from the Nowspace visual guidelines (19 Dec 2026).
+   :root is light, .dark is dark. Values come from the handoff tokens.css;
+   change them there and here together. */
 :root {
-  --bg: #ffffff;
-  --bg-secondary: #f9fafb;    /* gray-50 */
-  --bg-tertiary: #f3f4f6;     /* gray-100 */
-  --bg-hover: #f3f4f6;        /* gray-100 */
-  --bg-active: #eff6ff;       /* blue-50 */
-  --bg-active-solid: #dbeafe; /* blue-100 */
+  /* Grounds */
+  --bg: #faf8f3;
+  --bg-secondary: #f0ece3;
+  --bg-tertiary: #e5e0d5;
+  --bg-hover: #f4f1ea;
+  --bg-active: #d5ebe6;
+  --bg-active-solid: #bfe0d9;
+  /* Text */
+  --text: #1e1c19;
+  --text-secondary: #59544b;
+  --text-tertiary: #6e685d;
+  --text-disabled: #a39c8e;
+  --text-active: #0a5449;
+  --text-muted: #a39c8e; /* old name, same as --text-disabled */
+  /* Lines and surfaces */
+  --border: #e5e0d5;
+  --border-strong: #d5cfc2;
+  --card: #f0ece3;
+  --card-border: #d5cfc2;
+  --shadow: rgba(30, 28, 25, 0.06);
+  --overlay: rgba(30, 28, 25, 0.12);
+  /* Accent */
+  --accent: #0f6f63;
+  --on-accent: #ffffff;
+  --accent-bg: #d5ebe6;
+  --link: #0f6f63;
+  /* Priority: fading heat */
+  --pri-a-bg: #f9ddd3; --pri-a-text: #9c2d12;
+  --pri-b-bg: #f6e7bf; --pri-b-text: #6f4a00;
+  --pri-c-bg: #e5e0d5; --pri-c-text: #59544b;
+  --pri-d-bg: transparent; --pri-d-text: #59544b; --pri-d-border: #a39c8e;
+  /* Goals chip (ochre) */
+  --amber-bg: #f6e7bf; --amber-border: rgba(111, 74, 0, 0.3); --amber-text: #6f4a00;
+  /* Status. Green and blue no longer exist as colours: both map to the accent pair. */
+  --green-bg: #d5ebe6; --green-text: #0a5449;
+  --red-bg: #f9ddd3; --red-text: #9c2d12;
+  --blue-bg: #d5ebe6; --blue-text: #0a5449;
+  /* Groups */
+  --group-1: #2f8a62; --group-2: #7654c9; --group-3: #2f78c4;
+  /* Charts: 1-6 are the guide's; 7-8 only keep the app's eight slots filled */
+  --viz-1: #2f78c4; --viz-2: #2f8a62; --viz-3: #7654c9; --viz-4: #8a5a00; --viz-5: #b3401f; --viz-6: #6e685d; --viz-7: #8a4f97; --viz-8: #4f6680;
 
-  --text: #111827;             /* gray-900 */
-  --text-secondary: #6b7280;  /* gray-500 */
-  --text-tertiary: #9ca3af;   /* gray-400 */
-  --text-muted: #d1d5db;      /* gray-300 */
-  --text-active: #1d4ed8;     /* blue-700 */
-
-  --border: #f3f4f6;          /* gray-100 */
-  --border-strong: #e5e7eb;   /* gray-200 */
-
-  --card: #ffffff;
-  --card-border: #e5e7eb;
-
-  --shadow: rgba(0, 0, 0, 0.05);
-  --overlay: rgba(0, 0, 0, 0.1);
-
-  /* Priority colors */
-  --pri-a-bg: #fee2e2; --pri-a-text: #b91c1c;
-  --pri-b-bg: #fef3c7; --pri-b-text: #92400e;
-  --pri-c-bg: #dcfce7; --pri-c-text: #15803d;
-  --pri-d-bg: #f3f4f6; --pri-d-text: #6b7280;
-
-  /* Accent: amber/goals */
-  --amber-bg: #fffbeb;
-  --amber-border: rgba(217, 119, 6, 0.3);
-  --amber-text: #92400e;
-
-  /* Status */
-  --green-bg: #dcfce7; --green-text: #15803d;
-  --red-bg: #fef2f2;   --red-text: #b91c1c;
-  --blue-bg: #eff6ff;   --blue-text: #1d4ed8;
-
-  /* Primary accent (buttons, highlights) */
-  --accent: #2563eb;      /* blue-600 */
-  --accent-bg: #eff6ff;   /* blue-50 */
-
-  /* Data-viz categorical palette (CVD + contrast validated per mode) */
-  --viz-1: #2a78d6; --viz-2: #1baf7a; --viz-3: #eda100; --viz-4: #008300;
-  --viz-5: #4a3aa7; --viz-6: #e34948; --viz-7: #e87ba4; --viz-8: #eb6834;
+  /* Not themed */
+  --font-display: "Fraunces", Georgia, serif;
+  --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-6: 24px;
+  --space-16: 64px;
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 8px;
+  --radius-xl: 12px;
+  --radius-full: 999px;
+  --size-chip: 20px;
+  --size-control: 32px;
+  --size-touch: 44px;
+  --size-icon-row: 16px;
+  --size-icon-tab: 18px;
+  --size-icon-float: 20px;
 }
 
 .dark {
-  --bg: #0f172a;               /* slate-900 */
-  --bg-secondary: #1e293b;     /* slate-800 */
-  --bg-tertiary: #334155;      /* slate-700 */
-  --bg-hover: #334155;
-  --bg-active: #1e3a5f;
-  --bg-active-solid: #1e40af;
-
-  --viz-1: #3987e5; --viz-2: #199e70; --viz-3: #c98500; --viz-4: #008300;
-  --viz-5: #9085e9; --viz-6: #e66767; --viz-7: #d55181; --viz-8: #d95926;
-
-  --text: #f1f5f9;             /* slate-100 */
-  --text-secondary: #94a3b8;   /* slate-400 */
-  --text-tertiary: #64748b;    /* slate-500 */
-  --text-muted: #475569;       /* slate-600 */
-  --text-active: #60a5fa;      /* blue-400 */
-
-  --border: #1e293b;           /* slate-800 */
-  --border-strong: #334155;    /* slate-700 */
-
-  --card: #1e293b;
-  --card-border: #334155;
-
+  /* Grounds */
+  --bg: #171614;
+  --bg-secondary: #211f1c;
+  --bg-tertiary: #2f2c28;
+  --bg-hover: #1d1c19;
+  --bg-active: #183a33;
+  --bg-active-solid: #1f4a41;
+  /* Text */
+  --text: #efece6;
+  --text-secondary: #b5aea3;
+  --text-tertiary: #928b7f;
+  --text-disabled: #5e584f;
+  --text-active: #8adccd;
+  --text-muted: #5e584f; /* old name, same as --text-disabled */
+  /* Lines and surfaces */
+  --border: #2f2c28;
+  --border-strong: #3d3934;
+  --card: #211f1c;
+  --card-border: #3d3934;
   --shadow: rgba(0, 0, 0, 0.3);
   --overlay: rgba(0, 0, 0, 0.5);
-
-  --pri-a-bg: #450a0a; --pri-a-text: #fca5a5;
-  --pri-b-bg: #451a03; --pri-b-text: #fcd34d;
-  --pri-c-bg: #052e16; --pri-c-text: #86efac;
-  --pri-d-bg: #1e293b; --pri-d-text: #94a3b8;
-
-  --amber-bg: #451a03;
-  --amber-border: rgba(217, 119, 6, 0.4);
-  --amber-text: #fcd34d;
-
-  --green-bg: #052e16; --green-text: #86efac;
-  --red-bg: #450a0a;   --red-text: #fca5a5;
-  --blue-bg: #1e3a5f;   --blue-text: #60a5fa;
-
-  --accent: #3b82f6;      /* blue-500 */
-  --accent-bg: #1e3a5f;
+  /* Accent */
+  --accent: #3fb5a3;
+  --on-accent: #06201c;
+  --accent-bg: #183a33;
+  --link: #6fcfbf;
+  /* Priority: fading heat */
+  --pri-a-bg: #4d1d14; --pri-a-text: #ffb59f;
+  --pri-b-bg: #43310f; --pri-b-text: #edc76f;
+  --pri-c-bg: #2f2c28; --pri-c-text: #b5aea3;
+  --pri-d-bg: transparent; --pri-d-text: #b5aea3; --pri-d-border: #6b655b;
+  /* Goals chip (ochre) */
+  --amber-bg: #43310f; --amber-border: rgba(237, 199, 111, 0.35); --amber-text: #edc76f;
+  /* Status. Green and blue no longer exist as colours: both map to the accent pair. */
+  --green-bg: #183a33; --green-text: #8adccd;
+  --red-bg: #4d1d14; --red-text: #ffb59f;
+  --blue-bg: #183a33; --blue-text: #8adccd;
+  /* Groups */
+  --group-1: #4fa87f; --group-2: #9a7be0; --group-3: #5a9be0;
+  /* Charts: 1-6 are the guide's; 7-8 only keep the app's eight slots filled */
+  --viz-1: #5a9be0; --viz-2: #4fa87f; --viz-3: #9a7be0; --viz-4: #d9a441; --viz-5: #e8846a; --viz-6: #928b7f; --viz-7: #c58fd0; --viz-8: #8aa0b8;
 }
+
+/* Numbers: times, durations and counts line up without a typewriter font. */
+.num { font-variant-numeric: tabular-nums; }
+
+/* Focus: one ring everywhere. */
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
 /* ── Theme utility classes ────────────────────────────────── */
 @utility bg-theme { background-color: var(--bg); }
@@ -119,6 +171,9 @@
 @utility text-theme-tertiary { color: var(--text-tertiary); }
 @utility text-theme-muted { color: var(--text-muted); }
 @utility text-theme-active { color: var(--text-active); }
+@utility text-theme-disabled { color: var(--text-disabled); }
+@utility text-on-accent { color: var(--on-accent); }
+@utility text-link { color: var(--link); }
 
 @utility border-theme { border-color: var(--border); }
 @utility border-theme-strong { border-color: var(--border-strong); }
@@ -238,20 +293,6 @@ body {
 .wmde-markdown ul ul ul { list-style-type: square !important; }
 .wmde-markdown li { list-style-type: inherit !important; }
 
-/* Several inputs/textareas keep a white background in both themes
-   (notes scratchpad, add-task fields, popovers). Text typed into a
-   white field must stay dark regardless of theme, or dark mode types
-   white-on-white. Checkbox exempt; fields with their own bg- classes
-   or themed inline backgrounds are unaffected. */
-input.bg-white,
-textarea.bg-white,
-select.bg-white,
-.bg-white input:not([class*="bg-"]):not([type="checkbox"]),
-.bg-white textarea:not([class*="bg-"]) {
-  color: #111827;
-  caret-color: #111827;
-}
-
 /* Touch screens can't hover: every row action in the app is hidden with
    `opacity-0 group-hover/…:opacity-100`, which makes tasks look
    action-less on phones. On no-hover devices, show those controls
@@ -263,7 +304,7 @@ select.bg-white,
     opacity: 0.35;
   }
   /* Text glyphs (→ Plan, ✕) have no inherent color like emoji do —
-     at 0.35 over gray-300 they vanish; give them a bit more presence */
+     at 0.35 over a pale ground they vanish; give them a bit more presence */
   .glyph-action.opacity-0[class*="group-hover"] {
     opacity: 0.6;
   }
@@ -318,3 +359,34 @@ select.bg-white,
    mode, i.e. the one thing the panel exists to show was invisible. The state
    colours (amber/green/red) still win — they carry meaning. */
 .pomodoro-time { color: var(--text); }
+
+/* The note editor (@uiw/react-md-editor) brings a GitHub palette through
+   its own colour variables. Map them onto the Chart tokens so the editor
+   follows the theme like everything else: the source pane is --bg, text
+   and rules are the app's own, links are --link. Doubled attribute so it
+   outranks the library's [data-color-mode*=…] .wmde-markdown-var rule,
+   whose stylesheet is injected after ours. */
+html[data-color-mode][data-color-mode] .wmde-markdown-var,
+html[data-color-mode][data-color-mode] .wmde-markdown,
+html[data-color-mode][data-color-mode] .w-md-editor {
+  --color-canvas-default: var(--bg);
+  --color-canvas-subtle: var(--bg-secondary);
+  --color-fg-default: var(--text);
+  --color-fg-muted: var(--text-secondary);
+  --color-fg-subtle: var(--text-tertiary);
+  --color-border-default: var(--border-strong);
+  --color-border-muted: var(--border);
+  --color-neutral-muted: color-mix(in srgb, var(--text-tertiary) 20%, transparent);
+  --color-accent-fg: var(--link);
+  --color-accent-emphasis: var(--accent);
+  --color-danger-fg: var(--red-text);
+  --color-attention-subtle: var(--amber-bg);
+  --md-editor-background-color: var(--bg);
+  --md-editor-box-shadow-color: var(--border-strong);
+}
+
+/* Preview headings at the app's density: 24px and 18px, not the library's
+   32px and 24px (guide, Notes). The scratchpad keeps its own smaller
+   sizes, set above. */
+.note-editor-box .wmde-markdown h1 { font-size: 24px; }
+.note-editor-box .wmde-markdown h2 { font-size: 18px; }

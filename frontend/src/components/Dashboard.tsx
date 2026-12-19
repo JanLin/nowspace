@@ -14,12 +14,12 @@ export default function Dashboard() {
   }, []);
 
   if (loading) {
-    return <div className="py-12 text-center text-gray-400">Loading...</div>;
+    return <div className="py-12 text-center text-theme-tertiary">Loading...</div>;
   }
 
   if (!memory) {
     return (
-      <div className="py-12 text-center text-gray-400">
+      <div className="py-12 text-center text-theme-tertiary">
         Could not load memory data.
       </div>
     );
@@ -29,7 +29,7 @@ export default function Dashboard() {
 
   return (
     <div className="space-y-6">
-      <h2 className="text-lg font-semibold text-gray-900">
+      <h2 className="text-lg font-semibold text-theme">
         Pillar Balance
       </h2>
 
@@ -38,22 +38,22 @@ export default function Dashboard() {
         {memory.pillar_balance.map((pillar) => (
           <div key={pillar.name}>
             <div className="flex justify-between text-sm mb-1">
-              <span className="text-gray-700">{pillar.name}</span>
-              <span className="text-gray-500 font-mono">
+              <span className="text-theme">{pillar.name}</span>
+              <span className="text-theme-secondary num">
                 {pillar.score}/{maxScore}
               </span>
             </div>
-            <div className="h-3 bg-gray-100 rounded-full overflow-hidden">
+            <div className="h-3 bg-theme-tertiary rounded-full overflow-hidden">
               <div
                 className="h-full rounded-full transition-all duration-500"
                 style={{
                   width: `${(pillar.score / maxScore) * 100}%`,
                   backgroundColor:
                     pillar.score <= 2
-                      ? "#ef4444"
+                      ? "var(--red-text)"
                       : pillar.score <= 3
-                        ? "#f59e0b"
-                        : "#22c55e",
+                        ? "var(--amber-text)"
+                        : "var(--accent)",
                 }}
               />
             </div>
@@ -63,13 +63,13 @@ export default function Dashboard() {
 
       {/* Patterns */}
       <div>
-        <h3 className="text-sm font-semibold text-gray-700 mb-2">
+        <h3 className="text-sm font-semibold text-theme mb-2">
           Patterns & Traps
         </h3>
         <ul className="space-y-1">
           {memory.patterns.map((p, i) => (
-            <li key={i} className="text-sm text-gray-600 flex items-start gap-2">
-              <span className="text-amber-500 mt-0.5">!</span>
+            <li key={i} className="text-sm text-theme-secondary flex items-start gap-2">
+              <span className="text-[var(--amber-text)] mt-0.5">!</span>
               {p}
             </li>
           ))}
@@ -78,13 +78,13 @@ export default function Dashboard() {
 
       {/* Goals */}
       <div>
-        <h3 className="text-sm font-semibold text-gray-700 mb-2">
+        <h3 className="text-sm font-semibold text-theme mb-2">
           Long Term Goals
         </h3>
         <ul className="space-y-1">
           {memory.goals.map((g, i) => (
-            <li key={i} className="text-sm text-gray-600 flex items-start gap-2">
-              <span className="text-blue-500 mt-0.5">*</span>
+            <li key={i} className="text-sm text-theme-secondary flex items-start gap-2">
+              <span className="text-theme-active mt-0.5">*</span>
               {g}
             </li>
           ))}

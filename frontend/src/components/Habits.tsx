@@ -3,6 +3,7 @@ import { api } from "../api";
 import type { Habit, HabitPause } from "../api";
 import { HabitNoteLink, habitDomainStyle } from "./HabitStrip";
 import NoteFilePicker from "./NoteFilePicker";
+import { Icon } from "./Icon";
 
 /* The registration of habits you've built — a calm, read-mostly view.
    Logging happens via the habit strip in the week view; this tab shows
@@ -125,7 +126,7 @@ function HabitGraph({ h, color }: { h: Habit; color: string }) {
         const barTop = y(w.count);
         return (
           <rect key={i} x={x} y={barTop} width={BAR} height={H - barTop} rx={1}
-            fill={color} fillOpacity={w.met ? (w.current ? 0.7 : 1) : 0.3}
+            fill={w.met ? color : "var(--border-strong)"} fillOpacity={w.met && w.current ? 0.7 : 1}
             stroke={w.current ? color : undefined} strokeWidth={w.current ? 0.75 : undefined}
             style={{ cursor: "pointer" }}
             onClick={(e) => { e.stopPropagation(); setOpenWeek(openWeek === i ? null : i); }}>
@@ -235,7 +236,6 @@ export default function Habits({ onOpenNote }: { onOpenNote?: (path: string, nam
   if (!found) {
     return (
       <div className="max-w-lg mx-auto text-center space-y-4 py-10">
-        <div className="text-4xl">🌱</div>
         <h2 className="text-lg font-semibold" style={{ color: "var(--text)" }}>Habits</h2>
         <p className="text-sm" style={{ color: "var(--text-secondary)" }}>
           Gentle weekly practices for body, mind, soul and sleep. Habits appear as
@@ -245,15 +245,15 @@ export default function Habits({ onOpenNote }: { onOpenNote?: (path: string, nam
         <button
           onClick={createStarter}
           disabled={creating}
-          className="px-4 py-2 rounded-lg text-sm font-medium text-white disabled:opacity-50"
+          className="px-4 py-2 rounded-lg text-sm font-medium text-on-accent disabled:opacity-50"
           style={{ backgroundColor: "var(--accent)" }}
         >
           {creating ? "Creating…" : "Create my starter set"}
         </button>
         <p className="text-xs" style={{ color: "var(--text-tertiary)" }}>
-          Creates <span className="font-mono">Plan Week Habits.md</span> in your vault — edit it here or in Obsidian.
+          Creates <span className="num">Plan Week Habits.md</span> in your vault — edit it here or in Obsidian.
         </p>
-        {error && <p className="text-xs text-red-500">{error}</p>}
+        {error && <p className="text-xs text-[var(--red-text)]">{error}</p>}
       </div>
     );
   }
@@ -270,7 +270,7 @@ export default function Habits({ onOpenNote }: { onOpenNote?: (path: string, nam
       <div className="space-y-5 pb-12">
         <div className="flex items-center justify-between">
           <p className="text-xs" style={{ color: "var(--text-secondary)" }}>
-            Editing <span className="font-mono">Plan Week Habits.md</span> — targets are weekly and flexible; any variant counts.
+            Editing <span className="num">Plan Week Habits.md</span> — targets are weekly and flexible; any variant counts.
           </p>
           <div className="flex gap-2">
             <button onClick={() => setEditing(false)} className="text-xs px-3 py-1.5 rounded-lg"
@@ -278,13 +278,13 @@ export default function Habits({ onOpenNote }: { onOpenNote?: (path: string, nam
               Cancel
             </button>
             <button onClick={saveRows} disabled={savingRows}
-              className="text-xs px-3 py-1.5 rounded-lg font-medium text-white disabled:opacity-50"
+              className="text-xs px-3 py-1.5 rounded-lg font-medium text-on-accent disabled:opacity-50"
               style={{ backgroundColor: "var(--accent)" }}>
               {savingRows ? "Saving…" : "Save habits"}
             </button>
           </div>
         </div>
-        {error && <p className="text-xs text-red-500">{error}</p>}
+        {error && <p className="text-xs text-[var(--red-text)]">{error}</p>}
 
         {editDomains.map((d) => {
           const { icon } = habitDomainStyle(d);
@@ -292,7 +292,7 @@ export default function Habits({ onOpenNote }: { onOpenNote?: (path: string, nam
           return (
             <section key={d} className="space-y-1.5">
               <h2 className="text-sm font-semibold flex items-center gap-1.5" style={{ color: "var(--text)" }}>
-                <span>{icon}</span> {DOMAIN_TITLES[d] || d.charAt(0).toUpperCase() + d.slice(1)}
+                <Icon name={icon} size={16} /> {DOMAIN_TITLES[d] || d.charAt(0).toUpperCase() + d.slice(1)}
               </h2>
               {domainRows.map(({ r, i }) => {
                 const update = (patch: Partial<HabitRow>) =>
@@ -322,7 +322,7 @@ export default function Habits({ onOpenNote }: { onOpenNote?: (path: string, nam
                       <span className="flex gap-0.5" title="Times per week">
                         {[1, 2, 3, 4, 5, 6, 7].map((n) => (
                           <button key={n} type="button" onClick={() => update({ target: n })}
-                            className={`w-6 py-1 rounded text-xs font-medium transition-colors ${r.target === n ? "bg-blue-600 text-white" : ""}`}
+                            className={`w-6 py-1 rounded text-xs font-medium transition-colors ${r.target === n ? "bg-[var(--accent)] text-on-accent" : ""}`}
                             style={r.target === n ? undefined : { background: "var(--bg-tertiary)", color: "var(--text-secondary)" }}
                             title={`${n}× a week`}>
                             {n}
@@ -361,7 +361,7 @@ export default function Habits({ onOpenNote }: { onOpenNote?: (path: string, nam
                         title="Minutes per occurrence — leave it empty for untimed" />
                       min
                     </label>
-                    <button
+                    <button aria-label={r.note ? `Linked: ${r.note} — click to change or remove (in the panel)` : "Link the vault note that explains how — reference only, never a task"}
                       onClick={(e) => {
                         const rect = (e.currentTarget as HTMLElement).getBoundingClientRect();
                         setNotePicker({ idx: i, pos: { top: rect.bottom + 4, left: Math.max(8, rect.right - 300) } });
@@ -369,11 +369,11 @@ export default function Habits({ onOpenNote }: { onOpenNote?: (path: string, nam
                       className="flex items-center gap-1 px-1.5 py-1 rounded text-[10px]"
                       style={{ backgroundColor: "var(--bg)", color: r.note ? "var(--text)" : "var(--text-tertiary)", border: "1px solid var(--border)" }}
                       title={r.note ? `Linked: ${r.note} — click to change or remove (in the panel)` : "Link the vault note that explains how — reference only, never a task"}>
-                      📄 {r.note || "how-to note"}
+                      <Icon name="notes" size={12} /> {r.note || "how-to note"}
                     </button>
                     <button onClick={() => setRows((prev) => prev.filter((_, j) => j !== i))}
-                      className="text-xs px-1" style={{ color: "var(--text-tertiary)" }} title="Remove habit">
-                      ✕
+                      className="inline-flex px-1 hover:text-[var(--red-text)]" style={{ color: "var(--text-tertiary)" }} title="Remove habit" aria-label="Remove habit">
+                      <Icon name="delete" size={14} />
                     </button>
                   </div>
                 );
@@ -412,10 +412,19 @@ export default function Habits({ onOpenNote }: { onOpenNote?: (path: string, nam
     ...[...byDomain.keys()].filter((d) => !DOMAIN_ORDER.includes(d)).sort(),
   ];
 
+  /** This week as dots: done in the accent, the rest grey (guide, Habits). */
   const weekDots = (h: Habit) => {
     const total = h.period === "day" ? 7 : h.target;
     const done = h.period === "day" ? h.days_done : h.week_count;
-    return "●".repeat(done) + "○".repeat(Math.max(0, total - done));
+    const n = Math.max(total, done);
+    return (
+      <span className="inline-flex items-center gap-[3px] align-middle" aria-hidden>
+        {Array.from({ length: n }, (_, i) => (
+          <span key={i} className="w-1.5 h-1.5 rounded-full"
+            style={{ backgroundColor: i < done ? "var(--accent)" : "var(--border-strong)" }} />
+        ))}
+      </span>
+    );
   };
 
   return (
@@ -435,26 +444,26 @@ export default function Habits({ onOpenNote }: { onOpenNote?: (path: string, nam
           </button>
         </div>
       </div>
-      {error && <p className="text-xs text-red-500">{error}</p>}
+      {error && <p className="text-xs text-[var(--red-text)]">{error}</p>}
 
       {domains.map((d) => {
-        const { icon, color } = habitDomainStyle(d);
+        const { icon } = habitDomainStyle(d);
         return (
           <section key={d} className="space-y-2">
             <h2 className="text-sm font-semibold flex items-center gap-1.5" style={{ color: "var(--text)" }}>
-              <span>{icon}</span> {DOMAIN_TITLES[d] || d.charAt(0).toUpperCase() + d.slice(1)}
+              <Icon name={icon} size={16} /> {DOMAIN_TITLES[d] || d.charAt(0).toUpperCase() + d.slice(1)}
             </h2>
             <div className="space-y-1.5">
               {(byDomain.get(d) || []).map((h) => (
-                <div key={h.name} className={`flex flex-wrap items-center gap-x-3 gap-y-1.5 px-3 py-2.5 rounded-lg ${h.paused ? "opacity-60" : ""}`}
-                  style={{ backgroundColor: "var(--bg-secondary)", border: "1px solid var(--border)", boxShadow: `inset 2px 0 0 ${h.paused ? "var(--border)" : color}` }}>
+                <div key={h.name} className="flex flex-wrap items-center gap-x-3 gap-y-1.5 px-3 py-2.5 rounded-lg"
+                  style={{ backgroundColor: "var(--bg-secondary)", border: "1px solid var(--border)" }}>
                   {/* min width: on a phone the progress column wraps below
                       rather than squeezing the name to a word per line */}
                   <div className="flex-1 min-w-[8rem]">
                     <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                      <span className="text-sm font-medium" style={{ color: "var(--text)" }}>{h.name}</span>
+                      <span className="text-sm font-medium" style={{ color: h.paused ? "var(--text-secondary)" : "var(--text)" }}>{h.name}</span>
                       {h.established && (
-                        <span className="text-[9px] px-1.5 py-0.5 rounded-full bg-green-100 text-green-700 font-medium">
+                        <span className="text-[9px] px-1.5 py-0.5 rounded-full bg-theme-active text-theme-active font-medium">
                           established ✓
                         </span>
                       )}
@@ -480,7 +489,7 @@ export default function Habits({ onOpenNote }: { onOpenNote?: (path: string, nam
                   <div className="flex items-center gap-3 ml-auto shrink-0">
                     <div className="text-right">
                       {!h.paused && (
-                        <div className="text-xs font-mono tracking-wider" style={{ color }}>
+                        <div className="num text-xs" aria-label={h.period === "day" ? `${h.days_done} of 7 days` : `${h.week_count} of ${h.target} this week`}>
                           {weekDots(h)}
                           <span className="ml-1.5 text-[10px]" style={{ color: "var(--text-secondary)" }}>
                             {h.period === "day" ? `${h.days_done}/7 days` : `${h.week_count}/${h.target} this week`}
@@ -493,9 +502,9 @@ export default function Habits({ onOpenNote }: { onOpenNote?: (path: string, nam
                         const active = h.history.filter((_, i) => !pausedWk(i)).length;
                         const paused = h.history.length - active;
                         return (
-                          <div className="flex items-center justify-end gap-1.5 text-[10px] font-mono mt-0.5"
+                          <div className="num flex items-center justify-end gap-1.5 text-[10px] mt-0.5"
                             style={{ color: "var(--text-tertiary)" }}>
-                            <HabitGraph h={h} color={color} />
+                            <HabitGraph h={h} color="var(--accent)" />
                             <span title={`${met} of the ${active} weeks you were doing it${paused ? ` · ${paused} paused` : ""}`}>
                               {met} of {active} wks{paused ? `, ${paused} paused` : ""}
                             </span>
@@ -504,10 +513,10 @@ export default function Habits({ onOpenNote }: { onOpenNote?: (path: string, nam
                       })()}
                     </div>
                     <button onClick={() => togglePause(h)} disabled={pausing === h.name}
-                      className="shrink-0 text-[10px] px-2 py-1 rounded disabled:opacity-50"
+                      className="shrink-0 inline-flex items-center gap-1 text-[10px] px-2 py-1 rounded disabled:opacity-50"
                       style={{ backgroundColor: "var(--bg-tertiary)", color: "var(--text-secondary)" }}
                       title={h.paused ? "Back on the Plan tab and into the week's count" : "Take it off the Plan tab for now — history is kept"}>
-                      {h.paused ? "▶ resume" : "⏸ pause"}
+                      {h.paused ? <><Icon name="timer-start" size={12} />Resume</> : <><Icon name="pause" size={12} />Pause</>}
                     </button>
                   </div>
                 </div>

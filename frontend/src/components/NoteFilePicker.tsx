@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from "react";
 import { api, type TaskLink } from "../api";
 import { loadRecents, addToRecents } from "../vaultRecents";
+import { Icon } from "./Icon";
 
 // Unmapped groups default to the inbox — new notes get captured there and
 // sorted later, instead of polluting 1-Projects (PARA capture convention).
@@ -252,7 +253,7 @@ export default function NoteFilePicker({
 
   return (
     <div ref={popupRef} style={style}
-      className={`bg-white rounded-lg shadow-xl border border-gray-200 p-3 ${
+      className={`bg-card rounded-lg shadow-xl border border-theme-strong p-3 ${
         narrow ? "rounded-xl" : "min-w-[260px] max-w-[340px]"
       }`}>
       {/* Header */}
@@ -261,43 +262,43 @@ export default function NoteFilePicker({
           {/* Up goes all the way to the vault root — the whole vault is
               browsable, wherever the picker happened to open */}
           {folderPath && (
-            <button
+            <button aria-label="Go up"
               onClick={() => {
                 setLoading(true);
                 loadFolder(folderPath.split("/").slice(0, -1).join("/"));
               }}
-              className="text-[10px] text-blue-500 hover:text-blue-700 shrink-0"
+              className="text-[10px] text-theme-active hover:text-theme-active shrink-0"
               title="Go up"
             >
-              ‹
+              <Icon name="back" size={14} />
             </button>
           )}
-          <span className="text-xs font-semibold text-gray-700 truncate">
+          <span className="text-xs font-semibold text-theme truncate">
             {group && folderPath && folderPath !== DEFAULT_FOLDER ? `Notes — ${group}` : folderPath ? folderPath.split("/").pop() : "Vault"}
           </span>
         </div>
-        <button onClick={onClose} className="text-gray-400 hover:text-gray-600 text-xs shrink-0">&times;</button>
+        <button onClick={onClose} aria-label="Close" title="Close" className="inline-flex text-theme-tertiary hover:text-theme-secondary shrink-0"><Icon name="close" size={14} /></button>
       </div>
 
       {/* Existing wiki links on this task */}
       {existingLinks && existingLinks.length > 0 && (
-        <div className="mb-2 pb-2 border-b border-gray-100">
-          <div className="text-[10px] text-gray-400 uppercase tracking-wide mb-1">Linked</div>
+        <div className="mb-2 pb-2 border-b border-theme">
+          <div className="text-[10px] text-theme-tertiary uppercase tracking-wide mb-1">Linked</div>
           {existingLinks.map((link, i) => (
             <div key={i} className={`flex items-center gap-1 px-2 py-1 text-xs rounded group/link ${
-              replacing === link.name ? "bg-amber-50" : "hover:bg-blue-50"
+              replacing === link.name ? "bg-[var(--amber-bg)]" : "hover:bg-theme-active"
             }`}>
               <button
                 onClick={() => openLink(link)}
                 disabled={notFound.has(link.name)}
-                className="flex items-center gap-1.5 text-left flex-1 min-w-0 text-gray-700 hover:text-blue-700 disabled:text-gray-400"
+                className="flex items-center gap-1.5 text-left flex-1 min-w-0 text-theme hover:text-theme-active disabled:text-theme-tertiary"
               >
-                <span className="text-[10px] shrink-0">{notFound.has(link.name) ? "❓" : "📄"}</span>
+                <span className="inline-flex shrink-0" title={notFound.has(link.name) ? "Not found in the vault" : undefined}><Icon name="notes" size={12} /></span>
                 <span className="truncate flex-1">{link.display_text || link.name}</span>
                 {notFound.has(link.name) ? (
-                  <span className="text-[10px] text-amber-600 shrink-0" title="No note by this name in the vault">not found</span>
+                  <span className="text-[10px] text-[var(--amber-text)] shrink-0" title="No note by this name in the vault">not found</span>
                 ) : (
-                  <span className="text-[10px] text-blue-500 shrink-0">Open</span>
+                  <span className="text-[10px] text-theme-active shrink-0">Open</span>
                 )}
               </button>
               {onReplaceLink && (
@@ -309,7 +310,7 @@ export default function NoteFilePicker({
                     setTimeout(() => searchRef.current?.focus(), 0);
                   }}
                   className={`text-[10px] shrink-0 whitespace-nowrap ${
-                    replacing === link.name ? "text-amber-600 font-medium" : "text-gray-400 hover:text-gray-600"
+                    replacing === link.name ? "text-[var(--amber-text)] font-medium" : "text-theme-tertiary hover:text-theme-secondary"
                   }`}
                   title="Point this link at another note"
                 >
@@ -317,12 +318,12 @@ export default function NoteFilePicker({
                 </button>
               )}
               {onRemoveLink && (
-                <button
+                <button aria-label="Remove link"
                   onClick={(e) => { e.stopPropagation(); onRemoveLink(link.name); }}
-                  className="text-[10px] text-red-300 hover:text-red-500 shrink-0"
+                  className="text-[10px] text-[var(--red-text)] hover:text-[var(--red-text)] shrink-0"
                   title="Remove link"
                 >
-                  ×
+                  <Icon name="close" size={12} />
                 </button>
               )}
             </div>
@@ -334,7 +335,7 @@ export default function NoteFilePicker({
       {!showBrowse && (
         <button
           onClick={() => setShowBrowse(true)}
-          className="text-[10px] text-blue-500 hover:text-blue-700 mb-1"
+          className="text-[10px] text-theme-active hover:text-theme-active mb-1"
         >
           Browse more...
         </button>
@@ -345,7 +346,7 @@ export default function NoteFilePicker({
           {/* Say what the next pick will do, so "Change…" can't be mistaken
               for "add another" once the list is scrolled */}
           {replacing && (
-            <div className="mb-2 px-2 py-1 rounded text-[10px] bg-amber-50 text-amber-700 flex items-center gap-1">
+            <div className="mb-2 px-2 py-1 rounded text-[10px] bg-[var(--amber-bg)] text-[var(--amber-text)] flex items-center gap-1">
               <span className="truncate flex-1">Pick a note to replace <strong>{replacing}</strong></span>
               <button onClick={() => setReplacing(null)} className="shrink-0 underline">Cancel</button>
             </div>
@@ -354,7 +355,7 @@ export default function NoteFilePicker({
               to "where the Rotary notes live" is one tap here too */}
           {Object.keys(referenceLinks).length > 0 && (
             <div className="mb-2">
-              <div className="text-[10px] text-gray-400 uppercase tracking-wide mb-1">★ Reference</div>
+              <div className="text-[10px] text-theme-tertiary uppercase tracking-wide mb-1">Reference</div>
               <div className="flex flex-wrap gap-1">
                 {Object.entries(referenceLinks).map(([name, path]) => (
                   <button
@@ -362,7 +363,7 @@ export default function NoteFilePicker({
                     onClick={() => { setSearchQuery(""); setSearchResults([]); setLoading(true); loadFolder(path); }}
                     title={path}
                     className={`px-1.5 py-0.5 rounded text-[10px] font-medium ${
-                      folderPath === path ? "bg-blue-100 text-blue-700" : "bg-gray-100 text-gray-600 hover:bg-gray-200"
+                      folderPath === path ? "bg-theme-active text-theme-active" : "bg-theme-tertiary text-theme-secondary hover:bg-[var(--border-strong)]"
                     }`}
                   >
                     {name}
@@ -376,25 +377,25 @@ export default function NoteFilePicker({
               there is to hand when you come to link it to a task */}
           {recents.length > 0 && searchQuery.length < 2 && (
             <div className="mb-2">
-              <div className="text-[10px] text-gray-400 uppercase tracking-wide mb-1">Recent</div>
+              <div className="text-[10px] text-theme-tertiary uppercase tracking-wide mb-1">Recent</div>
               {recents.slice(0, 5).map((r) => (
                 <div key={r.path} className="flex items-center gap-1 group/recent">
                   <button
                     onClick={() => { addToRecents(r.path, r.name); if (!attachOrReplace(r.name, r.path)) onSelect(r.path, r.name); }}
-                    className={`flex-1 min-w-0 text-left text-xs px-2 rounded hover:bg-blue-50 text-gray-700 hover:text-blue-700 truncate ${
+                    className={`flex-1 min-w-0 text-left text-xs px-2 rounded hover:bg-theme-active text-theme hover:text-theme-active truncate ${
                       narrow ? "py-2.5" : "py-1"
                     }`}
                     title={r.path}
                   >
-                    <span className="text-[10px] mr-1">🕘</span>{r.name}
+                    {r.name}
                   </button>
                   {onAddLink && (
-                    <button
+                    <button aria-label={`Link ${r.name} to this task`}
                       onClick={() => { addToRecents(r.path, r.name); onAddLink(r.name, r.path); }}
-                      className="text-[11px] leading-none px-1 rounded font-bold text-gray-400 hover:text-blue-600 hover:bg-blue-50 shrink-0"
+                      className="text-[11px] leading-none px-1 rounded font-bold text-theme-tertiary hover:text-theme-active hover:bg-theme-active shrink-0"
                       title={`Link ${r.name} to this task`}
                     >
-                      +
+                      <Icon name="add" size={12} />
                     </button>
                   )}
                 </div>
@@ -409,7 +410,7 @@ export default function NoteFilePicker({
             value={searchQuery}
             onChange={(e) => doSearch(e.target.value)}
             placeholder="Search vault..."
-            className="w-full text-xs px-2 py-1.5 border border-gray-200 rounded bg-white outline-none focus:ring-1 focus:ring-blue-400 mb-2"
+            className="w-full text-xs px-2 py-1.5 border border-theme-strong rounded bg-card outline-none focus:ring-1 focus:ring-[var(--accent)] mb-2"
           />
 
           {/* Create new note — before the list: a folder can hold many
@@ -417,13 +418,13 @@ export default function NoteFilePicker({
           {!showCreate ? (
             <button
               onClick={() => { setShowCreate(true); setTimeout(() => searchRef.current?.blur(), 0); }}
-              className="mb-1.5 text-[10px] text-blue-500 hover:text-blue-700"
+              className="mb-1.5 text-[10px] text-theme-active hover:text-theme-active"
             >
               + New note{group ? ` in ${group}` : ""}...
             </button>
           ) : (
-            <div className="mb-2 border-b border-gray-100 pb-2">
-              <div className="text-[10px] text-gray-400 mb-1">
+            <div className="mb-2 border-b border-theme pb-2">
+              <div className="text-[10px] text-theme-tertiary mb-1">
                 Create in: {folderPath || DEFAULT_FOLDER}
               </div>
               <div className="flex gap-1">
@@ -434,12 +435,12 @@ export default function NoteFilePicker({
                   onKeyDown={(e) => { if (e.key === "Enter") handleCreate(); if (e.key === "Escape") setShowCreate(false); }}
                   placeholder="Note name..."
                   autoFocus
-                  className="flex-1 text-xs px-2 py-1 border border-gray-200 rounded outline-none focus:ring-1 focus:ring-blue-400"
+                  className="flex-1 text-xs px-2 py-1 border border-theme-strong rounded outline-none focus:ring-1 focus:ring-[var(--accent)]"
                 />
                 <button
                   onClick={handleCreate}
                   disabled={!newName.trim() || creating}
-                  className="px-2 py-1 text-xs bg-blue-500 text-white rounded hover:bg-blue-600 disabled:opacity-50"
+                  className="px-2 py-1 text-xs bg-[var(--accent)] text-on-accent rounded hover:opacity-90 disabled:opacity-50"
                 >
                   {creating ? "..." : "Create"}
                 </button>
@@ -450,11 +451,11 @@ export default function NoteFilePicker({
           {/* File list. On a phone the sheet itself scrolls, so a second
               192px scroller inside it would just be a letterbox. */}
           <div className={narrow ? "" : "max-h-48 overflow-y-auto"}>
-            {loading && <div className="text-[10px] text-gray-400 text-center py-2">Loading...</div>}
-            {searching && <div className="text-[10px] text-gray-400 text-center py-1">Searching...</div>}
+            {loading && <div className="text-[10px] text-theme-tertiary text-center py-2">Loading...</div>}
+            {searching && <div className="text-[10px] text-theme-tertiary text-center py-1">Searching...</div>}
 
             {!loading && displayFiles.length === 0 && searchQuery.length < 2 && (
-              <div className="text-[10px] text-gray-400 text-center py-2">
+              <div className="text-[10px] text-theme-tertiary text-center py-2">
                 {group ? "No notes found for this group" : "No notes found"}
               </div>
             )}
@@ -462,15 +463,15 @@ export default function NoteFilePicker({
             {displayFiles.map((file, i) => (
               <button key={`${file.path}-${i}`}
                 onClick={() => handleFileClick(file)}
-                className={`w-full text-left flex items-center gap-1.5 px-2 text-xs rounded hover:bg-blue-50 hover:text-blue-700 text-gray-700 truncate ${
+                className={`w-full text-left flex items-center gap-1.5 px-2 text-xs rounded hover:bg-theme-active hover:text-theme-active text-theme truncate ${
                   narrow ? "py-2.5" : "py-1"
                 }`}
               >
-                <span className="text-[10px] shrink-0">
-                  {file.type === "call_log" ? "📞" : file.type === "subfolder" ? "📂" : "📄"}
+                <span className="inline-flex shrink-0 text-theme-tertiary">
+                  <Icon name={file.type === "subfolder" ? "vault" : "notes"} size={12} />
                 </span>
                 <span className="truncate flex-1">{file.name}</span>
-                <span className="text-[10px] text-gray-400 shrink-0 truncate max-w-[80px]">
+                <span className="text-[10px] text-theme-tertiary shrink-0 truncate max-w-[80px]">
                   {file.path.split("/").slice(0, -1).join("/")}
                 </span>
               </button>

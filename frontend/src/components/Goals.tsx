@@ -26,22 +26,22 @@ export default function Goals() {
   return (
     <div className="space-y-3">
       <div className="flex items-center justify-between">
-        <h2 className="text-lg font-semibold text-gray-900">Weekly Goals</h2>
+        <h2 className="text-lg font-semibold text-theme">Weekly Goals</h2>
         <button
           onClick={fetchGoals}
           disabled={loading}
-          className="px-3 py-1.5 text-sm text-gray-600 border border-gray-300 rounded-lg hover:bg-gray-50 disabled:opacity-50 transition-colors"
+          className="px-3 py-1.5 text-sm text-theme-secondary border border-theme-strong rounded-lg hover:bg-theme-secondary disabled:opacity-50 transition-colors"
         >
           {loading ? "Loading..." : "Refresh"}
         </button>
       </div>
 
-      <p className="text-xs text-gray-400">
+      <p className="text-xs text-theme-tertiary">
         Work goals that guide weekday prioritisation
       </p>
 
       {error && (
-        <div className="p-3 bg-red-50 text-red-700 rounded-lg text-sm">
+        <div className="p-3 bg-[var(--red-bg)] text-[var(--red-text)] rounded-lg text-sm">
           {error}
         </div>
       )}
@@ -51,16 +51,16 @@ export default function Goals() {
           {goals.map((goal, i) => (
             <div
               key={i}
-              className="flex items-start gap-2 py-1.5 px-2 rounded hover:bg-gray-50 text-sm"
+              className="flex items-start gap-2 py-1.5 px-2 rounded hover:bg-theme-secondary text-sm"
             >
-              <span className="text-blue-500 mt-0.5 shrink-0">&#9679;</span>
-              <span className="text-gray-900">{goal}</span>
+              <span className="text-theme-active mt-0.5 shrink-0">&#9679;</span>
+              <span className="text-theme">{goal}</span>
             </div>
           ))}
         </div>
       ) : (
         !loading && (
-          <div className="py-8 text-center text-gray-400 text-sm">
+          <div className="py-8 text-center text-theme-tertiary text-sm">
             No goals set for this week
           </div>
         )

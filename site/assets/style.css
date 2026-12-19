@@ -1,17 +1,79 @@
-/* Nowspace.org — calm & minimal */
+/* nowspace.org — the Chart palette from the Nowspace visual guidelines.
+   The site uses the app's own tokens; it has no palette of its own. It
+   follows the visitor's device theme, and the switch in the header sets
+   html[data-theme]. The old variable names are kept and mapped:
+   --bg-soft and --bg-card are bg-secondary, --line is border-strong,
+   --text-soft and --text-faint are text-secondary and text-tertiary,
+   --accent-soft is link, --north is text. */
+
+@font-face {
+  font-family: "Fraunces";
+  src: url("fonts/Fraunces-Variable.woff2") format("woff2");
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+
 :root {
-  --bg: #0f172a;
-  --bg-soft: #131c33;
-  --bg-card: #1a2540;
-  --line: #253352;
-  --text: #e2e8f0;
-  --text-soft: #94a3b8;
-  --text-faint: #64748b;
-  --accent: #3b82f6;
-  --accent-soft: #93c5fd;
-  --north: #f1f5f9;
-  --radius: 14px;
-  --maxw: 1060px;
+  color-scheme: light;
+  --bg: #faf8f3;
+  --bg-soft: #f0ece3;
+  --bg-card: #f0ece3;
+  --line: #d5cfc2;
+  --text: #1e1c19;
+  --text-soft: #59544b;
+  --text-faint: #6e685d;
+  --accent: #0f6f63;
+  --on-accent: #ffffff;
+  --accent-soft: #0f6f63;
+  --north: #1e1c19;
+  /* The compass, as the light-ground mark draws it */
+  --mark-ring: #a39c8e;
+  --mark-north: #1e1c19;
+  --mark-point: #6e685d;
+  --mark-dot: #0f6f63;
+
+  --font-display: "Fraunces", Georgia, serif;
+  --radius: 8px;
+  --maxw: 1080px;
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #171614;
+  --bg-soft: #211f1c;
+  --bg-card: #211f1c;
+  --line: #3d3934;
+  --text: #efece6;
+  --text-soft: #b5aea3;
+  --text-faint: #928b7f;
+  --accent: #3fb5a3;
+  --on-accent: #06201c;
+  --accent-soft: #6fcfbf;
+  --north: #efece6;
+  --mark-ring: #6b655b;
+  --mark-north: #efece6;
+  --mark-point: #b5aea3;
+  --mark-dot: #3fb5a3;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --bg: #171614;
+    --bg-soft: #211f1c;
+    --bg-card: #211f1c;
+    --line: #3d3934;
+    --text: #efece6;
+    --text-soft: #b5aea3;
+    --text-faint: #928b7f;
+    --accent: #3fb5a3;
+    --on-accent: #06201c;
+    --accent-soft: #6fcfbf;
+    --north: #efece6;
+    --mark-ring: #6b655b;
+    --mark-north: #efece6;
+    --mark-point: #b5aea3;
+    --mark-dot: #3fb5a3;
+  }
 }
 
 * { margin: 0; padding: 0; box-sizing: border-box; }
@@ -23,7 +85,7 @@ body {
   color: var(--text);
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   font-size: 17px;
-  line-height: 1.7;
+  line-height: 28px;
   -webkit-font-smoothing: antialiased;
 }
 
@@ -35,7 +97,7 @@ a:hover { text-decoration: underline; }
 /* ---------- Header ---------- */
 header {
   position: sticky; top: 0; z-index: 50;
-  background: rgba(15, 23, 42, 0.85);
+  background: color-mix(in srgb, var(--bg) 88%, transparent);
   backdrop-filter: blur(12px);
   border-bottom: 1px solid var(--line);
 }
@@ -45,8 +107,8 @@ header {
 }
 .brand {
   display: flex; align-items: center; gap: 11px;
-  font-weight: 650; font-size: 1.15rem; color: var(--north);
-  letter-spacing: 0.01em;
+  font-family: var(--font-display); font-weight: 600; font-size: 1.3rem;
+  color: var(--north);
 }
 .brand:hover { text-decoration: none; }
 .brand svg { display: block; }
@@ -57,10 +119,26 @@ header {
 .nav-links a:hover { color: var(--north); text-decoration: none; }
 .nav-links a.active { color: var(--north); }
 .nav-links a.btn-nav {
-  color: #fff; background: var(--accent);
-  padding: 7px 16px; border-radius: 9px; font-weight: 600;
+  color: var(--on-accent); background: var(--accent);
+  padding: 7px 16px; border-radius: var(--radius); font-weight: 600;
 }
-.nav-links a.btn-nav:hover { background: #2f6fe0; }
+.nav-links a.btn-nav:hover { opacity: 0.9; }
+/* The theme switch: last in the header, as in the app. */
+.theme-switch {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 36px; height: 36px; border-radius: var(--radius);
+  background: none; border: none; cursor: pointer; color: var(--text-soft);
+}
+.theme-switch:hover { color: var(--north); background: var(--bg-soft); }
+.theme-switch svg { width: 18px; height: 18px; }
+.theme-switch .moon { display: none; }
+:root[data-theme="dark"] .theme-switch .moon { display: block; }
+:root[data-theme="dark"] .theme-switch .sun { display: none; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .theme-switch .moon { display: block; }
+  :root:not([data-theme="light"]) .theme-switch .sun { display: none; }
+}
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
 /* Mobile nav */
 .nav-toggle { display: none; background: none; border: none; color: var(--text); font-size: 1.6rem; cursor: pointer; }
@@ -86,8 +164,9 @@ header {
 }
 .hero .compass { margin: 0 auto 36px; width: 150px; height: 150px; }
 .hero h1 {
-  font-size: clamp(2.1rem, 5vw, 3.2rem);
-  font-weight: 700; letter-spacing: -0.02em; color: var(--north);
+  font-family: var(--font-display);
+  font-size: clamp(2.1rem, 5vw, 3rem);
+  font-weight: 600; color: var(--north);
   max-width: 720px; margin: 0 auto;
   line-height: 1.2;
 }
@@ -100,28 +179,31 @@ header {
   margin-top: 40px; display: flex; gap: 14px; justify-content: center; flex-wrap: wrap;
 }
 .btn {
-  display: inline-block; padding: 13px 28px; border-radius: 11px;
+  display: inline-block; padding: 13px 28px; border-radius: var(--radius);
   font-weight: 600; font-size: 1rem;
 }
 .btn:hover { text-decoration: none; }
-.btn-primary { background: var(--accent); color: #fff; }
-.btn-primary:hover { background: #2f6fe0; }
+.btn-primary { background: var(--accent); color: var(--on-accent); }
+.btn-primary:hover { opacity: 0.9; }
 .btn-ghost { border: 1px solid var(--line); color: var(--text); background: transparent; }
 .btn-ghost:hover { border-color: var(--text-faint); }
 .hero .fine { margin-top: 18px; color: var(--text-faint); font-size: 0.9rem; }
 
 /* ---------- Sections ---------- */
-section { padding: 70px 0; }
+/* Rhythm: 96px between sections on desktop, 64px on a phone. */
+section { padding: 48px 0; }
+@media (max-width: 820px) { section { padding: 32px 0; } }
 section.alt { background: var(--bg-soft); border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
 .kicker {
   color: var(--accent-soft); font-size: 0.85rem; font-weight: 650;
   text-transform: uppercase; letter-spacing: 0.12em; margin-bottom: 10px;
 }
-h2 { font-size: 1.8rem; font-weight: 700; color: var(--north); letter-spacing: -0.01em; margin-bottom: 16px; }
-h3 { font-size: 1.15rem; font-weight: 650; color: var(--north); margin-bottom: 8px; }
-.lede { color: var(--text-soft); max-width: 700px; font-size: 1.08rem; }
+/* Headings are Fraunces 600: web-display 48, web-h2 32, web-h3 22. */
+h2 { font-family: var(--font-display); font-size: 2rem; line-height: 1.25; font-weight: 600; color: var(--north); margin-bottom: 16px; }
+h3 { font-family: var(--font-display); font-size: 1.375rem; line-height: 1.3; font-weight: 600; color: var(--north); margin-bottom: 8px; }
+.lede { color: var(--text-soft); max-width: 640px; font-size: 1.08rem; }
 /* body copy following a lede needs its own air — nothing else sets p margins */
-.lede + p, .lede + p + p { color: var(--text-soft); max-width: 700px; margin-top: 18px; }
+.lede + p, .lede + p + p { color: var(--text-soft); max-width: 640px; margin-top: 18px; }
 
 .grid {
   display: grid; gap: 22px; margin-top: 40px;
@@ -131,14 +213,15 @@ h3 { font-size: 1.15rem; font-weight: 650; color: var(--north); margin-bottom: 8
   background: var(--bg-card); border: 1px solid var(--line);
   border-radius: var(--radius); padding: 26px;
 }
-.card .icon { font-size: 1.5rem; margin-bottom: 12px; display: block; }
+/* Card icons are the app's own line icons, in the text colour. */
+.card .icon { display: block; margin-bottom: 12px; color: var(--text-soft); }
+.card .icon svg { display: block; width: 24px; height: 24px; }
 .card p { color: var(--text-soft); font-size: 0.97rem; }
 
 /* Screenshots */
 .shot {
   margin-top: 44px; border-radius: var(--radius); overflow: hidden;
   border: 1px solid var(--line);
-  box-shadow: 0 24px 60px -20px rgba(0,0,0,0.55);
 }
 .shot img { display: block; width: 100%; height: auto; }
 .caption {
@@ -170,7 +253,7 @@ h3 { font-size: 1.15rem; font-weight: 650; color: var(--north); margin-bottom: 8
 .checklist li strong { color: var(--text); }
 
 /* Prose (philosophy) */
-.prose { max-width: 720px; margin: 0 auto; }
+.prose { max-width: 640px; margin: 0 auto; }
 .prose h2 { margin-top: 56px; font-size: 1.5rem; }
 .prose h2:first-of-type { margin-top: 40px; }
 .prose p { margin: 18px 0; color: var(--text-soft); }
@@ -180,7 +263,7 @@ h3 { font-size: 1.15rem; font-weight: 650; color: var(--north); margin-bottom: 8
 .prose em { color: var(--accent-soft); }
 .page-head { text-align: center; padding: 70px 24px 10px; }
 .page-head .compass { width: 84px; height: 84px; margin: 0 auto 24px; }
-.page-head h1 { font-size: clamp(1.9rem, 4vw, 2.6rem); color: var(--north); letter-spacing: -0.02em; }
+.page-head h1 { font-family: var(--font-display); font-weight: 600; font-size: clamp(2rem, 4vw, 3rem); line-height: 1.2; color: var(--north); }
 .page-head .sub { color: var(--text-soft); margin-top: 14px; max-width: 620px; margin-left: auto; margin-right: auto; }
 
 /* Download table */

@@ -80,7 +80,7 @@ export default function DiaryPanel({ date, folder }: { date: string; folder: str
   return (
     <div className="rounded-lg p-3 space-y-2 max-md:h-full max-md:flex max-md:flex-col max-md:min-h-0" style={{ backgroundColor: "var(--bg-secondary)", border: "1px solid var(--border)" }}>
       <div className="flex items-center justify-between">
-        <h3 className="text-sm font-semibold" style={{ color: "var(--text)" }}>📔 Diary — {date}</h3>
+        <h3 className="text-sm font-semibold" style={{ color: "var(--text)" }}>Diary — {date}</h3>
         <span className="text-[10px]" style={{ color: "var(--text-tertiary)" }}>
           {status === "saving" ? "Saving…" : status === "saved" ? "Saved ✓" : ""}
         </span>
@@ -101,11 +101,11 @@ export default function DiaryPanel({ date, folder }: { date: string; folder: str
           onBlur={save}
           placeholder="Write today's diary…"
           autoFocus
-          className="w-full md:min-h-[50vh] max-md:flex-1 max-md:min-h-0 text-sm p-2.5 rounded resize-y outline-none focus:ring-1 focus:ring-purple-400 leading-relaxed"
+          className="w-full md:min-h-[50vh] max-md:flex-1 max-md:min-h-0 text-sm p-2.5 rounded resize-y outline-none focus:ring-1 focus:ring-[var(--accent)] leading-relaxed"
           style={{ backgroundColor: "var(--bg)", color: "var(--text)", border: "1px solid var(--border)" }}
         />
       )}
-      <p className="text-[10px] font-mono truncate" style={{ color: "var(--text-tertiary)" }} title={path}>{path}</p>
+      <p className="text-[10px] num truncate" style={{ color: "var(--text-tertiary)" }} title={path}>{path}</p>
     </div>
   );
 }

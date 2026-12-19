@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import type { CSSProperties } from "react";
 import type React from "react";
 import { api } from "../api";
 import type { TimeEntry } from "../api";
@@ -7,8 +8,9 @@ import {
   ctxChipClass, ctxEdgeColor, allContextNames, resolveContext, ctxFeatureEnabled,
   taskVisibleInCtxSelection, loadCtxSelection, saveCtxSelection, parseSub,
 } from "../contexts";
-import { normTime } from "../timefmt";
-import { Cluster, CLUSTER_LABEL, useFoldedClusters, useOneRowClusters } from "../clusters";
+import { normTime, fmtDayHeading, fmtShortDate, fmtMonthLabel } from "../timefmt";
+import { Cluster, CLUSTER_LABEL, useFoldedClusters, useOneRowClusters, useWide } from "../clusters";
+import { Icon, Disclosure } from "./Icon";
 
 /* Where the time goes: month log, per-area/company/sub-project sums, and a
    per-day invoice summary per company. Filtering mirrors the Plan tab
@@ -138,7 +140,7 @@ function InlineEdit({ value, display, title, className, inputClassName, style, o
         if (ev.key === "Escape") { committed.current = true; setEditing(false); }
       }}
       onBlur={commit}
-      className={inputClassName || "w-16 px-1 py-0.5 rounded font-mono text-xs"}
+      className={inputClassName || "w-16 px-1 py-0.5 rounded num text-xs"}
       style={{ backgroundColor: "var(--bg)", color: "var(--text)", border: "1px solid var(--border)" }} />
   );
 }
@@ -263,6 +265,25 @@ export default function TimeTab({ active = true }: { active?: boolean }) {
 
   // The single entry row: idle = start/log form; running = live editor
   const entryDate = useRef<HTMLInputElement>(null);
+  const wide = useWide();
+  /** The entry's date, shown as a chip ("Today", "Fri 18 Dec") over the
+   *  native date picker, which a press on the chip opens. */
+  const [entryDateVal, setEntryDateVal] = useState(() => toISODate(new Date()));
+  const [dateMenuOpen, setDateMenuOpen] = useState(false);
+  /** The entry row's fields: on their own ground when idle; while a timer
+   *  runs, clear on the row's accent tint with a faint accent edge. */
+  const fieldStyle: CSSProperties = running
+    ? { backgroundColor: "transparent", color: "var(--text)", border: "1px solid color-mix(in srgb, var(--accent) 30%, transparent)" }
+    : { backgroundColor: "var(--bg)", color: "var(--text)", border: "1px solid var(--border)" };
+  const dateMenuRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!dateMenuOpen) return;
+    const outside = (e: PointerEvent) => { if (!dateMenuRef.current?.contains(e.target as Node)) setDateMenuOpen(false); };
+    const esc = (e: KeyboardEvent) => { if (e.key === "Escape") setDateMenuOpen(false); };
+    document.addEventListener("pointerdown", outside);
+    document.addEventListener("keydown", esc);
+    return () => { document.removeEventListener("pointerdown", outside); document.removeEventListener("keydown", esc); };
+  }, [dateMenuOpen]);
   const entryStart = useRef<HTMLInputElement>(null);
   const entryEnd = useRef<HTMLInputElement>(null);
   const entryDur = useRef<HTMLInputElement>(null);
@@ -285,9 +306,14 @@ export default function TimeTab({ active = true }: { active?: boolean }) {
   }, [mode, month, weekAnchor, customFrom, customTo]);
   const rangeRef = useRef(range);
   rangeRef.current = range;
-  const periodLabel = mode === "month" ? month
+  /** The period as the copied invoice summary has always written it. */
+  const periodRaw = mode === "month" ? month
     : mode === "week" ? `Week ${isoWeekNum(range.from)} · ${range.from} → ${range.to}`
     : `${range.from} → ${range.to}`;
+  /** The period as the screen shows it: "December 2026", "14 Dec – 20 Dec". */
+  const periodLabel = mode === "month" ? fmtMonthLabel(month)
+    : mode === "week" ? `Week ${isoWeekNum(range.from)} · ${fmtShortDate(range.from)} – ${fmtShortDate(range.to)}`
+    : `${fmtShortDate(range.from)} – ${fmtShortDate(range.to)}`;
 
   const load = () => {
     const { from, to } = rangeRef.current;
@@ -326,7 +352,7 @@ export default function TimeTab({ active = true }: { active?: boolean }) {
   useEffect(() => {
     if (!active || runningRef.current) return;
     const today = toISODate(new Date());
-    if (entryDate.current) entryDate.current.value = today;
+    setEntryDateVal(today);
     setMonth(nowMonth());
     setWeekAnchor(today);
   }, [active]);
@@ -447,7 +473,7 @@ export default function TimeTab({ active = true }: { active?: boolean }) {
   const invoice = useMemo(() => invoiceFor(invoiceCompany), [entries, invoiceCompany]);
 
   const invoiceMarkdown = (forCompany: string, inv: Invoice) => [
-    `# ${forCompany} — ${periodLabel}`,
+    `# ${forCompany} — ${periodRaw}`,
     "",
     ...inv.rows.map((r) => `- ${r.date} — ${fmtH(r.minutes, quarterRound)}h: ${r.labels.join("; ")}`),
     "",
@@ -711,7 +737,7 @@ export default function TimeTab({ active = true }: { active?: boolean }) {
 
   return (
     <div className="space-y-4 pb-12">
-      {error && <div className="p-2 bg-red-50 text-red-700 rounded text-xs">{error}</div>}
+      {error && <div className="p-2 bg-[var(--red-bg)] text-[var(--red-text)] rounded text-xs">{error}</div>}
 
       <div ref={headRef} className="sticky -top-2 sm:-top-4 z-30 space-y-2 pb-2 -mx-2 px-2 sm:-mx-4 sm:px-4 border-b"
         style={{ backgroundColor: "var(--bg)", borderColor: "var(--border)" }}>
@@ -725,7 +751,7 @@ export default function TimeTab({ active = true }: { active?: boolean }) {
           <div className="flex items-center gap-0.5 rounded-md p-0.5" style={{ backgroundColor: "var(--bg-tertiary)" }}>
             {(["week", "month", "custom"] as const).map((m) => (
               <button key={m} onClick={() => setMode(m)}
-                className={`px-2 py-0.5 rounded text-xs font-medium capitalize ${mode === m ? "text-white" : ""}`}
+                className={`px-2 py-0.5 rounded text-xs font-medium capitalize ${mode === m ? "text-on-accent" : ""}`}
                 style={mode === m ? { backgroundColor: "var(--accent)" } : { color: "var(--text-secondary)" }}>
                 {m}
               </button>
@@ -733,9 +759,9 @@ export default function TimeTab({ active = true }: { active?: boolean }) {
           </div>
           {mode !== "custom" ? (
             <>
-              <button onClick={() => periodNav(-1)} className="px-1.5 rounded hover:bg-gray-100 text-gray-500">«</button>
+              <button onClick={() => periodNav(-1)} className="px-1.5 rounded hover:bg-theme-tertiary text-theme-secondary"><Icon name="week-previous" size={16} /></button>
               <span className="text-sm font-semibold" style={{ color: "var(--text)" }}>{periodLabel}</span>
-              <button onClick={() => periodNav(1)} className="px-1.5 rounded hover:bg-gray-100 text-gray-500">»</button>
+              <button onClick={() => periodNav(1)} className="px-1.5 rounded hover:bg-theme-tertiary text-theme-secondary"><Icon name="week-next" size={16} /></button>
             </>
           ) : (
             <>
@@ -765,7 +791,7 @@ export default function TimeTab({ active = true }: { active?: boolean }) {
             );
           })}
             <button onClick={() => { setCtxSelState([]); saveCtxSelection([]); }}
-              className={`px-2 py-0.5 rounded text-xs font-medium ${ctxSel.length === 0 ? "bg-gray-200 text-gray-700" : ""}`}
+              className={`px-2 py-0.5 rounded text-xs font-medium ${ctxSel.length === 0 ? "bg-[var(--border-strong)] text-theme" : ""}`}
               style={ctxSel.length !== 0 ? { backgroundColor: "var(--bg-tertiary)", color: "var(--text-secondary)" } : undefined}>
               All
             </button>
@@ -790,57 +816,116 @@ export default function TimeTab({ active = true }: { active?: boolean }) {
             aria-pressed={showChart}
             className="ml-auto shrink-0 inline-flex items-center gap-1 rounded-lg px-1.5 py-1 transition-colors"
             style={showChart
-              ? { border: "1px solid hsl(160 45% 45% / 0.45)", backgroundColor: "hsl(160 55% 45% / 0.10)" }
+              ? { border: "1px solid var(--accent)", backgroundColor: "var(--bg-active)", color: "var(--text-active)" }
               : { border: "1px solid var(--border)" }}
             title={showChart ? "Hide the distribution — give the log the whole width" : "Show the distribution beside the log"}>
-            <span aria-hidden className="text-[11px] leading-none"
-              style={{ color: showChart ? "var(--accent)" : "var(--text-tertiary)" }}>
-              {showChart ? "◕" : "○"}
+            <span aria-hidden className="inline-flex leading-none"
+              style={{ color: showChart ? "var(--text-active)" : "var(--text-tertiary)" }}>
+              <Icon name="chart" size={14} />
             </span>
             <span className={CLUSTER_LABEL} style={{ color: "var(--text-tertiary)" }}>Chart</span>
           </button>
         </div>
-        {/* One entry row — idle: start or log; running: live editor */}
+        {/* One entry row, on one line from 640px up — idle: start or log;
+            running: live editor. The hint that used to sit under it lives
+            in the fields' tooltips now. */}
         <div key={running ? `run-${running.start}|${running.text}` : "idle"}
-          className="rounded-lg p-3" style={{ backgroundColor: "var(--bg-secondary)", border: "1px solid var(--border)" }}>
-          <div className="flex items-center gap-1.5 flex-wrap">
-            {running && <span className="w-2 h-2 rounded-full bg-green-500 animate-pulse shrink-0" />}
-            <input ref={entryDate} type="date" defaultValue={running ? running.date : toISODate(new Date())} disabled={!!running}
-              className="px-1.5 py-1 rounded text-xs disabled:opacity-40"
-              style={{ backgroundColor: "var(--bg)", color: "var(--text)", border: "1px solid var(--border)" }} />
-            <input ref={entryStart} placeholder="start (= now)" autoComplete="off" defaultValue={running ? running.start : ""}
+          className="rounded-lg px-2 py-2 transition-colors"
+          /* Running, the row takes the Plan footer's timer colours
+             (bg-active, text-active), so the two read as the same timer. */
+          style={running
+            ? { backgroundColor: "var(--bg-active)", border: "1px solid color-mix(in srgb, var(--accent) 40%, transparent)" }
+            : { backgroundColor: "var(--bg-secondary)", border: "1px solid var(--border)" }}>
+          <div className={`flex items-center flex-nowrap ${wide ? "gap-1.5" : "gap-1"}`}>
+            {running && <span className="w-2 h-2 rounded-full bg-[var(--accent)] animate-pulse shrink-0" />}
+            {/* The entry's day: a chip that opens a short menu — today,
+                yesterday, the five days before, or any date. A menu of its
+                own rather than the browser's picker, which does not open
+                the same way in every browser or in the desktop app. While a
+                timer runs, the day is the running entry's own. */}
+            {(() => {
+              const today = toISODate(new Date());
+              const d = running ? running.date : entryDateVal;
+              const full = d === today ? "Today" : fmtDayHeading(d);
+              // A phone has room for the day of the month, not the name.
+              const label = wide ? full : String(Number(d.slice(8)));
+              const daysBack = (n: number) => { const x = new Date(); x.setDate(x.getDate() - n); return toISODate(x); };
+              const pick = (iso: string) => { setEntryDateVal(iso); setDateMenuOpen(false); };
+              return (
+                <div ref={dateMenuRef} className="relative shrink-0">
+                  <button type="button" disabled={!!running}
+                    onClick={() => setDateMenuOpen((o) => !o)}
+                    aria-haspopup="menu" aria-expanded={dateMenuOpen}
+                    aria-label={`Entry date: ${full}${running ? "" : " — change"}`}
+                    title={running ? `The running entry's day: ${full}` : `${full} — pick the day this entry is for`}
+                    className="inline-flex items-center gap-1 px-1.5 py-1 rounded text-xs font-medium num whitespace-nowrap hover:text-[var(--text)] disabled:cursor-default"
+                    style={{ ...fieldStyle, color: running ? "var(--text-active)" : "var(--text-secondary)" }}>
+                    <Icon name="date" size={12} />
+                    {label}
+                  </button>
+                  {/* The value submitEntry reads. */}
+                  <input ref={entryDate} type="hidden" value={d} readOnly />
+                  {dateMenuOpen && !running && (
+                    <div role="menu" className="absolute left-0 top-full mt-1 z-40 w-44 py-1 rounded-lg shadow-lg"
+                      style={{ backgroundColor: "var(--bg-secondary)", border: "1px solid var(--border-strong)" }}>
+                      {[0, 1, 2, 3, 4, 5, 6].map((n) => {
+                        const iso = daysBack(n);
+                        const on = iso === d;
+                        return (
+                          <button key={iso} type="button" role="menuitemradio" aria-checked={on} onClick={() => pick(iso)}
+                            className={`w-full flex items-center gap-2 px-3 text-left text-xs num transition-colors hover:bg-theme-tertiary ${wide ? "py-1.5" : "min-h-[44px]"} ${
+                              on ? "text-theme-active font-semibold" : "text-theme"}`}>
+                            <span className="w-3 inline-flex">{on && <Icon name="saved" size={12} />}</span>
+                            {n === 0 ? "Today" : n === 1 ? `Yesterday · ${fmtDayHeading(iso)}` : fmtDayHeading(iso)}
+                          </button>
+                        );
+                      })}
+                      <div className="px-3 pt-1.5 pb-1 mt-1 border-t" style={{ borderColor: "var(--border)" }}>
+                        <label className="block text-[10px] mb-1" style={{ color: "var(--text-tertiary)" }}>Another day</label>
+                        <input type="date" max={today} value={d}
+                          onChange={(e) => { if (e.target.value) pick(e.target.value); }}
+                          className="w-full px-1.5 py-1 rounded text-xs num"
+                          style={fieldStyle} />
+                      </div>
+                    </div>
+                  )}
+                </div>
+              );
+            })()}
+            <input ref={entryStart} placeholder="start" autoComplete="off" defaultValue={running ? running.start : ""}
               onKeyDown={running ? (ev) => { if (ev.key === "Enter") adjustRunningStart(); } : undefined}
               onBlur={running ? adjustRunningStart : undefined}
-              title={running ? "Started earlier? Type the real start time and press Enter" : "Leave empty to start now"}
-              className="w-24 px-1.5 py-1 rounded text-xs font-mono"
-              style={{ backgroundColor: "var(--bg)", color: "var(--text)", border: "1px solid var(--border)" }} />
+              title={running ? "Started earlier? Type the real start time and press Enter" : "Start time — leave empty to start now"}
+              className={`${wide ? "w-14" : "w-11"} shrink-0 px-1.5 py-1 rounded text-xs num`}
+              style={fieldStyle} />
             <input ref={entryEnd} placeholder="end" autoComplete="off" disabled={!!running}
-              className="w-16 px-1.5 py-1 rounded text-xs font-mono disabled:opacity-40"
-              style={{ backgroundColor: "var(--bg)", color: "var(--text)", border: "1px solid var(--border)" }} />
+              title="End time — fill it, or a duration, to log a finished activity"
+              className={`${wide ? "w-14" : "w-11"} shrink-0 px-1.5 py-1 rounded text-xs num disabled:opacity-40`}
+              style={fieldStyle} />
             {running ? (
-              <span className="w-16 text-center text-xs font-mono py-1" style={{ color: "var(--text-secondary)" }}>{fmtH(running.minutes, false)}h</span>
+              <span className={`${wide ? "w-14" : "w-11"} shrink-0 text-center text-xs font-medium num py-1`} style={{ color: "var(--text-active)" }}>{fmtH(running.minutes, false)}h</span>
             ) : (
-              <input ref={entryDur} placeholder="dur 1:30" autoComplete="off"
-                className="w-16 px-1.5 py-1 rounded text-xs font-mono"
-                style={{ backgroundColor: "var(--bg)", color: "var(--text)", border: "1px solid var(--border)" }} />
+              <input ref={entryDur} placeholder="dur" autoComplete="off"
+                title="Duration, e.g. 1:30 — fill it, or an end time, to log a finished activity"
+                className={`${wide ? "w-14" : "w-11"} shrink-0 px-1.5 py-1 rounded text-xs num`}
+                style={fieldStyle} />
             )}
-            <input ref={entryText} placeholder="what are you doing… (Company/Sub: works inline)" defaultValue={running ? running.text : ""}
+            <input ref={entryText} placeholder={wide ? "what are you doing… (Company/Sub: works inline)" : "activity…"}
+              title="What you are doing — Company/Sub: at the start files it" defaultValue={running ? running.text : ""}
               autoComplete="off" autoCorrect="off" spellCheck={false}
               onKeyDown={(ev) => { if (ev.key === "Enter") { if (running) adjustRunningText(); else submitEntry(); } }}
               onBlur={running ? adjustRunningText : undefined}
-              className="flex-1 min-w-[10rem] px-2 py-1 rounded text-xs font-medium"
-              style={{ backgroundColor: "var(--bg)", color: "var(--text)", border: "1px solid var(--border)" }} />
+              className="flex-1 min-w-0 px-2 py-1 rounded text-xs font-medium"
+              style={fieldStyle} />
             {running ? (
-              <button onClick={stopEntry} className="px-2.5 py-1 rounded bg-red-100 text-red-700 text-xs font-medium hover:bg-red-200 shrink-0">■ Stop</button>
+              <button onClick={stopEntry} aria-label="Stop" title="Stop the timer"
+                className="inline-flex items-center justify-center w-7 h-7 rounded bg-theme-tertiary text-theme-secondary hover:text-theme shrink-0"><Icon name="timer-stop" size={14} /></button>
             ) : (
-              <button onClick={submitEntry} className="px-2.5 py-1 rounded bg-green-600 text-white text-xs font-medium hover:bg-green-700 shrink-0">▶ Start</button>
+              <button onClick={submitEntry} title="Start now — or, with an end time or duration filled, log it as done"
+                aria-label="Start"
+                className="inline-flex items-center justify-center w-7 h-7 rounded bg-[var(--accent)] text-on-accent hover:opacity-90 shrink-0"><Icon name="timer-start" size={14} /></button>
             )}
           </div>
-          {!running && (
-            <p className="text-[10px] mt-1" style={{ color: "var(--text-tertiary)" }}>
-              Empty start = now. Fill an end time or duration to log a finished activity instead — Start becomes a plain add.
-            </p>
-          )}
         </div>
 
       </div>
@@ -855,8 +940,8 @@ export default function TimeTab({ active = true }: { active?: boolean }) {
             {byDay.map(([d, es]) => (
               <div key={d}>
                 <div className="flex items-center gap-2 text-xs font-semibold mb-1" style={{ color: "var(--text-secondary)" }}>
-                  {d}
-                  <span className="font-mono font-normal">{fmtH(es.reduce((n, e) => n + e.minutes, 0), false)}h</span>
+                  {fmtDayHeading(d)}
+                  <span className="num font-normal">{fmtH(es.reduce((n, e) => n + e.minutes, 0), false)}h</span>
                 </div>
                 <div className="space-y-0.5">
                   {es.map((e) => {
@@ -869,9 +954,9 @@ export default function TimeTab({ active = true }: { active?: boolean }) {
                     // it, where the picker is how you take it off again.
                     const subs = [...(subsByCompany.get(company.toLowerCase()) || [])].sort();
                     return (
-                      <div key={key} className="group flex items-center gap-2 px-2 py-1 rounded text-xs hover:bg-gray-50"
+                      <div key={key} className="group flex items-center gap-2 px-2 py-1 rounded text-xs hover:bg-theme-secondary"
                         style={{ boxShadow: `inset 2px 0 0 ${ctxEdgeColor(area)}` }}>
-                        <span className="font-mono shrink-0 flex items-center gap-0.5" style={{ color: "var(--text-secondary)" }}>
+                        <span className="num shrink-0 flex items-center gap-0.5" style={{ color: "var(--text-secondary)" }}>
                           <InlineEdit value={e.start} display={e.start} title="Click to edit start time"
                             onSave={(v) => saveStart(e, v)} />
                           –
@@ -880,8 +965,8 @@ export default function TimeTab({ active = true }: { active?: boolean }) {
                         </span>
                         <InlineEdit value={fmtH(e.minutes, false)} display={fmtH(e.minutes, false)}
                           title="Click to set duration (90, 1:30 or 1h30) — adjusts the end time"
-                          className="font-mono shrink-0" style={{ color: "var(--text-tertiary)" }}
-                          inputClassName="w-12 px-1 py-0.5 rounded font-mono text-xs"
+                          className="num shrink-0" style={{ color: "var(--text-tertiary)" }}
+                          inputClassName="w-12 px-1 py-0.5 rounded num text-xs"
                           onSave={(v) => saveDuration(e, v)} />
                         <InlineEdit value={e.text} display={e.text} title="Click to edit description"
                           className="flex-1 truncate" style={{ color: "var(--text)" }}
@@ -907,9 +992,9 @@ export default function TimeTab({ active = true }: { active?: boolean }) {
                             className="w-36 px-1 py-0.5 rounded text-xs shrink-0"
                             style={{ backgroundColor: "var(--bg)", color: "var(--text)", border: "1px solid var(--border)" }} />
                         ) : (
-                          <span className="relative w-4 h-4 shrink-0 opacity-0 group-hover:opacity-60 hover:!opacity-100"
+                          <span className="relative inline-flex w-4 h-4 shrink-0 opacity-0 group-hover:opacity-100 text-theme-tertiary hover:text-theme"
                             title={sub ? `${company}/${sub} — file under another sub-project, make a new one, or none` : `File under one of ${company}'s sub-projects, or make the first`}>
-                            <span style={{ color: "var(--text-secondary)" }}>🏷</span>
+                            <Icon name="tag" size={16} />
                             <select value={sub}
                               onChange={(ev) => {
                                 if (ev.target.value === NEW_SUB) { setNamingSubFor(key); return; }
@@ -922,16 +1007,18 @@ export default function TimeTab({ active = true }: { active?: boolean }) {
                             </select>
                           </span>
                         ))}
-                        <span className="relative w-4 h-4 shrink-0 opacity-0 group-hover:opacity-60 hover:!opacity-100" title="Move to another date">
-                          <span style={{ color: "var(--text-secondary)" }}>📅</span>
+                        <span className="relative inline-flex w-4 h-4 shrink-0 opacity-0 group-hover:opacity-100 text-theme-tertiary hover:text-theme" title="Move to another date">
+                          <Icon name="date" size={16} />
                           <input type="date" defaultValue={e.date}
                             onChange={(ev) => moveEntryDate(e, ev.target.value)}
                             className="absolute inset-0 w-4 h-4 opacity-0 cursor-pointer" />
                         </span>
                         <button onClick={() => startEntry(e.text)} title="Continue this activity now"
-                          className="opacity-0 group-hover:opacity-60 hover:!opacity-100 text-green-600">▶</button>
+                          aria-label="Continue this activity now"
+                          className="inline-flex opacity-0 group-hover:opacity-100 text-theme-tertiary hover:text-theme"><Icon name="timer-start" size={16} /></button>
                         <button onClick={() => deleteEntry(e)} title="Delete entry"
-                          className="opacity-0 group-hover:opacity-60 hover:!opacity-100 text-red-400">✕</button>
+                          aria-label="Delete entry"
+                          className="inline-flex opacity-0 group-hover:opacity-100 text-theme-tertiary hover:text-[var(--red-text)]"><Icon name="delete" size={16} /></button>
                       </div>
                     );
                   })}
@@ -958,15 +1045,15 @@ export default function TimeTab({ active = true }: { active?: boolean }) {
                 round to 15 min
               </label>
               {invoice && invoice.rows.length > 0 && (
-                <button onClick={copyInvoice} className="px-2 py-0.5 rounded bg-blue-600 text-white text-[10px] font-medium hover:bg-blue-700">
+                <button onClick={copyInvoice} className="px-2 py-0.5 rounded bg-[var(--accent)] text-on-accent text-[10px] font-medium hover:opacity-90">
                   {copied ? "Copied ✓" : "Copy as markdown"}
                 </button>
               )}
             </div>
             {invoice && invoice.rows.map((r) => (
               <div key={r.date} className="flex items-start gap-2 text-xs">
-                <span className="font-mono shrink-0" style={{ color: "var(--text-secondary)" }}>{r.date}</span>
-                <span className="font-mono shrink-0" style={{ color: "var(--text)" }}>{fmtH(r.minutes, quarterRound)}h</span>
+                <span className="num shrink-0" style={{ color: "var(--text-secondary)" }}>{r.date}</span>
+                <span className="num shrink-0" style={{ color: "var(--text)" }}>{fmtH(r.minutes, quarterRound)}h</span>
                 <span className="flex-1" style={{ color: "var(--text-secondary)" }}>{r.labels.join("; ")}</span>
               </div>
             ))}
@@ -1015,12 +1102,13 @@ export default function TimeTab({ active = true }: { active?: boolean }) {
                     are already looking at the company, instead of at the
                     bottom of the log. The one below stays as it was. */}
                 <button type="button" onClick={exportInvoice} disabled={!chartCompany}
-                  className="px-1.5 py-0.5 rounded text-[10px] font-medium disabled:opacity-40 disabled:cursor-default"
-                  style={{ backgroundColor: "var(--bg-tertiary)", color: "var(--text-secondary)" }}
+                  aria-label={exported ? "Copied" : "Export the invoice summary"}
+                  className="inline-flex items-center px-1.5 py-0.5 rounded disabled:opacity-40 disabled:cursor-default hover:text-[var(--text)]"
+                  style={{ backgroundColor: "var(--bg-tertiary)", color: exported ? "var(--accent)" : "var(--text-secondary)" }}
                   title={chartCompany
                     ? `Copy ${chartCompany}'s invoice summary as markdown, and set the summary below to it`
                     : "Tap a company — Export copies that company's invoice summary"}>
-                  {exported ? "Copied ✓" : "Export"}
+                  <Icon name={exported ? "saved" : "export"} size={14} />
                 </button>
               </div>
             </div>
@@ -1030,7 +1118,7 @@ export default function TimeTab({ active = true }: { active?: boolean }) {
                 {(companyFilter || ctxSel.length > 0) && (
                   <button
                     onClick={() => { setCompanyFilter(""); setCtxSelState([]); saveCtxSelection([]); setExpandedSlice(null); }}
-                    className="px-2 py-1 rounded text-[10px] font-medium text-white"
+                    className="px-2 py-1 rounded text-[10px] font-medium text-on-accent"
                     style={{ backgroundColor: "var(--accent)" }}
                   >
                     Clear filters
@@ -1050,11 +1138,11 @@ export default function TimeTab({ active = true }: { active?: boolean }) {
                         title={s.label === "Other" ? undefined : "Tap to filter the entries and show the breakdown"}>
                         <span className="w-2 h-2 rounded-[2px] shrink-0" style={{ backgroundColor: s.color }} />
                         <span className="flex-1 truncate capitalize" style={{ color: "var(--text)" }}>
-                          {s.label !== "Other" && <span className="mr-0.5" style={{ color: "var(--text-tertiary)" }}>{expandedSlice === s.label ? "▾" : "▸"}</span>}
+                          {s.label !== "Other" && <span className="mr-0.5 inline-flex align-middle" style={{ color: "var(--text-tertiary)" }}><Disclosure open={expandedSlice === s.label} size={10} /></span>}
                           {s.label}
                         </span>
-                        <span className="font-mono" style={{ color: "var(--text-secondary)" }}>{fmtH(s.minutes, false)}</span>
-                        <span className="font-mono w-7 text-right" style={{ color: "var(--text-tertiary)" }}>
+                        <span className="num" style={{ color: "var(--text-secondary)" }}>{fmtH(s.minutes, false)}</span>
+                        <span className="num w-7 text-right" style={{ color: "var(--text-tertiary)" }}>
                           {Math.round((s.minutes / (pieTotal || 1)) * 100)}%
                         </span>
                       </div>
@@ -1063,7 +1151,7 @@ export default function TimeTab({ active = true }: { active?: boolean }) {
                           {breakdown.map(([name, mins]) => (
                             <div key={name} className="flex items-center gap-1.5 text-[10px]">
                               <span className="flex-1 truncate" style={{ color: "var(--text-secondary)" }}>{name}</span>
-                              <span className="font-mono" style={{ color: "var(--text-tertiary)" }}>{fmtH(mins, false)}</span>
+                              <span className="num" style={{ color: "var(--text-tertiary)" }}>{fmtH(mins, false)}</span>
                             </div>
                           ))}
                         </div>

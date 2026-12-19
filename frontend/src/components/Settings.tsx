@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback, useRef } from "react";
 import { api } from "../api";
 import type { VaultStatus } from "../api";
 import { useUiScale, isDesktopApp } from "../uiScale";
+import { Icon } from "./Icon";
 
 interface FolderEntry {
   name: string;
@@ -361,9 +362,9 @@ export default function Settings({
         <div
           className="px-4 py-3 rounded-lg text-sm font-medium flex items-center gap-2"
           style={{
-            backgroundColor: message.type === "ok" ? "var(--accent-bg)" : "#fef2f2",
-            color: message.type === "ok" ? "var(--accent)" : "#dc2626",
-            border: `1px solid ${message.type === "ok" ? "var(--accent)" : "#fca5a5"}`,
+            backgroundColor: message.type === "ok" ? "var(--accent-bg)" : "var(--red-bg)",
+            color: message.type === "ok" ? "var(--accent)" : "var(--red-text)",
+            border: `1px solid ${message.type === "ok" ? "var(--accent)" : "var(--red-text)"}`,
           }}
         >
           <span>{message.type === "ok" ? "✓" : "✗"}</span>
@@ -400,7 +401,7 @@ export default function Settings({
               }}
               title={hint}
               className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors ${
-                appMode === id ? "bg-blue-100 text-blue-700" : ""
+                appMode === id ? "bg-theme-active text-theme-active" : ""
               }`}
               style={appMode !== id ? { background: "var(--bg-tertiary)", color: "var(--text-secondary)" } : undefined}
             >
@@ -487,16 +488,16 @@ export default function Settings({
           {onThemeChange && (
             <div className="flex items-center gap-2 flex-wrap mb-4">
               <span className="text-xs" style={{ color: "var(--text-secondary)" }}>Theme</span>
-              {([["light", "☀️ Light"], ["dark", "🌙 Dark"], ["system", "💻 System"]] as const).map(([id, label]) => (
+              {([["light", "Light", "theme-light"], ["dark", "Dark", "theme-dark"], ["system", "System", null]] as const).map(([id, label, icon]) => (
                 <button
                   key={id}
                   onClick={() => onThemeChange(id)}
-                  className={`px-2.5 py-1.5 rounded-lg text-xs font-medium transition-colors ${
-                    theme === id ? "bg-blue-100 text-blue-700" : ""
+                  className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-medium transition-colors ${
+                    theme === id ? "bg-theme-active text-theme-active" : ""
                   }`}
                   style={theme !== id ? { background: "var(--bg-tertiary)", color: "var(--text-secondary)" } : undefined}
                 >
-                  {label}
+                  {icon && <Icon name={icon} size={14} />}{label}
                 </button>
               ))}
             </div>
@@ -510,7 +511,7 @@ export default function Settings({
                 className="w-7 h-7 rounded-lg text-sm font-medium disabled:opacity-40"
                 style={{ background: "var(--bg-tertiary)", color: "var(--text-secondary)" }}
                 title="Smaller" aria-label="Smaller text">−</button>
-              <span className="text-xs font-mono w-12 text-center" style={{ color: "var(--text)" }}>{uiScale}%</span>
+              <span className="text-xs num w-12 text-center" style={{ color: "var(--text)" }}>{uiScale}%</span>
               <button onClick={() => setUiScale(uiScale + scaleStep)} disabled={uiScale >= scaleMax}
                 className="w-7 h-7 rounded-lg text-sm font-medium disabled:opacity-40"
                 style={{ background: "var(--bg-tertiary)", color: "var(--text-secondary)" }}
@@ -536,21 +537,21 @@ export default function Settings({
               <button onClick={() => onOpenGuide()}
                 className="px-2.5 py-1.5 rounded-lg text-xs font-medium transition-colors"
                 style={{ background: "var(--bg-tertiary)", color: "var(--text-secondary)" }}>
-                📖 The guide
+                The guide
               </button>
             )}
             {onOpenTour && (
               <button onClick={onOpenTour}
                 className="px-2.5 py-1.5 rounded-lg text-xs font-medium transition-colors"
                 style={{ background: "var(--bg-tertiary)", color: "var(--text-secondary)" }}>
-                🧭 Take the tour
+                Take the tour
               </button>
             )}
             {onOpenPhilosophy && (
               <button onClick={onOpenPhilosophy}
                 className="px-2.5 py-1.5 rounded-lg text-xs font-medium transition-colors"
                 style={{ background: "var(--bg-tertiary)", color: "var(--text-secondary)" }}>
-                🧘 The philosophy
+                The philosophy
               </button>
             )}
           </div>
@@ -578,15 +579,15 @@ export default function Settings({
             type="text"
             value={vaultPath}
             onChange={(e) => handleVaultPathChange(e.target.value)}
-            className="flex-1 min-w-0 px-3 py-2.5 rounded-lg text-sm font-mono"
+            className="flex-1 min-w-0 px-3 py-2.5 rounded-lg text-sm num"
             style={{
               backgroundColor: "var(--bg)",
               color: "var(--text)",
               border: `2px solid ${
                 displayStatus
                   ? displayStatus.exists
-                    ? displayStatus.has_para ? "var(--accent)" : "#f59e0b"
-                    : "#ef4444"
+                    ? displayStatus.has_para ? "var(--accent)" : "var(--amber-text)"
+                    : "var(--red-text)"
                   : "var(--border)"
               }`,
               outline: "none",
@@ -605,14 +606,14 @@ export default function Settings({
             style={{ backgroundColor: "var(--bg-tertiary)", color: "var(--text-secondary)", border: "1px solid var(--border)" }}
             title="Browse folders"
           >
-            📁 Browse
+            <Icon name="vault" size={14} /> Browse
           </button>
           {displayStatus?.exists ? (
             <button
               onClick={() => saveVaultPath(false)}
               disabled={saving}
               className="px-5 py-2.5 rounded-lg text-sm font-medium shrink-0 transition-colors"
-              style={{ backgroundColor: "var(--accent)", color: "white", opacity: saving ? 0.6 : 1 }}
+              style={{ backgroundColor: "var(--accent)", color: "var(--on-accent)", opacity: saving ? 0.6 : 1 }}
             >
               {saving ? "Saving..." : "Save"}
             </button>
@@ -621,7 +622,7 @@ export default function Settings({
               onClick={() => saveVaultPath(true)}
               disabled={saving}
               className="px-4 py-2.5 rounded-lg text-sm font-medium shrink-0 transition-colors"
-              style={{ backgroundColor: "var(--accent)", color: "white", opacity: saving ? 0.6 : 1 }}
+              style={{ backgroundColor: "var(--accent)", color: "var(--on-accent)", opacity: saving ? 0.6 : 1 }}
             >
               {saving ? "Creating..." : "Create & Save"}
             </button>
@@ -638,19 +639,19 @@ export default function Settings({
             className="rounded-lg p-3 mb-3 text-sm"
             style={{
               backgroundColor: displayStatus.exists
-                ? displayStatus.has_para ? "var(--accent-bg)" : "#fffbeb"
-                : "#fef2f2",
+                ? displayStatus.has_para ? "var(--accent-bg)" : "var(--amber-bg)"
+                : "var(--red-bg)",
               border: `1px solid ${
                 displayStatus.exists
-                  ? displayStatus.has_para ? "var(--accent)" : "#f59e0b"
-                  : "#fca5a5"
+                  ? displayStatus.has_para ? "var(--accent)" : "var(--amber-text)"
+                  : "var(--red-text)"
               }`,
             }}
           >
             {displayStatus.exists ? (
               <>
                 <div className="flex items-center gap-2 font-medium" style={{
-                  color: displayStatus.has_para ? "var(--accent)" : "#b45309"
+                  color: displayStatus.has_para ? "var(--accent)" : "var(--amber-text)"
                 }}>
                   <span>{displayStatus.has_para ? "✓" : "⚠"}</span>
                   <span>
@@ -663,7 +664,7 @@ export default function Settings({
                   {["0-Inbox", "1-Projects", "2-Areas", "3-Resources", "4-Archive"].map((f) => (
                     <span
                       key={f}
-                      className="px-2 py-0.5 rounded text-xs font-mono"
+                      className="px-2 py-0.5 rounded text-xs num"
                       style={{
                         backgroundColor: displayStatus.para_folders.includes(f)
                           ? "var(--accent-bg)" : "var(--bg-tertiary)",
@@ -689,11 +690,11 @@ export default function Settings({
               </>
             ) : (
               <div>
-                <div className="flex items-center gap-2 font-medium" style={{ color: "#dc2626" }}>
+                <div className="flex items-center gap-2 font-medium" style={{ color: "var(--red-text)" }}>
                   <span>✗</span>
                   <span>Directory not found</span>
                 </div>
-                <p className="mt-1 text-xs" style={{ color: "#9a3412" }}>
+                <p className="mt-1 text-xs" style={{ color: "var(--red-text)" }}>
                   Click "Create & Save" to create the vault with PARA folder structure (0-Inbox, 1-Projects, 2-Areas, 3-Resources, 4-Archive).
                 </p>
               </div>
@@ -705,7 +706,7 @@ export default function Settings({
         <div className="pt-2" style={{ borderTop: "1px solid var(--border)" }}>
           <div className="flex items-center gap-2 text-xs" style={{ color: "var(--text-tertiary)" }}>
             <span className="font-medium">Vault root:</span>
-            <span className="font-mono">{hasUnsavedChanges ? validationResult?.vault_root : vaultRoot}</span>
+            <span className="num">{hasUnsavedChanges ? validationResult?.vault_root : vaultRoot}</span>
           </div>
         </div>
       </section>
@@ -728,11 +729,11 @@ export default function Settings({
 
         <div className="flex items-center gap-2 text-xs mb-1" style={{ color: "var(--text-tertiary)" }}>
           <span className="font-medium">Folder:</span>
-          <span className="font-mono">{planFolder || "0-Inbox"}/</span>
+          <span className="num">{planFolder || "0-Inbox"}/</span>
         </div>
         <div className="flex items-center gap-2 text-xs mb-4" style={{ color: "var(--text-tertiary)" }}>
           <span className="font-medium">Finished weeks:</span>
-          <span className="font-mono">{archiveFolder || "4-Archive/a0-Inbox"}/</span>
+          <span className="num">{archiveFolder || "4-Archive/a0-Inbox"}/</span>
         </div>
 
         {planFolderTarget && (
@@ -741,8 +742,8 @@ export default function Settings({
               Move them anywhere in the vault — the settings file stays with the
               tools and records where they went, which is what lets the rest go
               wherever you like. Finished weeks come too: the archive is named
-              after the folder it archives, so <span className="font-mono">0-Plan</span>{" "}
-              archives to <span className="font-mono">4-Archive/a0-Plan</span>.
+              after the folder it archives, so <span className="num">0-Plan</span>{" "}
+              archives to <span className="num">4-Archive/a0-Plan</span>.
               Nowspace moves its own files only — anything else in the folder stays.
             </p>
             <div className="flex items-center gap-2 mb-2">
@@ -752,7 +753,7 @@ export default function Settings({
                 onChange={(e) => setMoveTarget(e.target.value)}
                 placeholder={planFolderTarget}
                 spellCheck={false}
-                className="flex-1 px-3 py-1.5 rounded-lg text-xs font-mono outline-none"
+                className="flex-1 px-3 py-1.5 rounded-lg text-xs num outline-none"
                 style={{ backgroundColor: "var(--bg)", border: "1px solid var(--border-strong)", color: "var(--text)" }}
               />
             </div>
@@ -810,7 +811,7 @@ export default function Settings({
           Diary
         </h2>
         <p className="text-xs mb-3" style={{ color: "var(--text-secondary)" }}>
-          Vault folder for daily diary files (<span className="font-mono">&lt;date&gt; diary.md</span>).
+          Vault folder for daily diary files (<span className="num">&lt;date&gt; diary.md</span>).
           Shown as a Diary button in day view; leave empty to hide the feature.
           Stored in the Nowspace configuration file, shared by every installation.
         </p>
@@ -821,12 +822,12 @@ export default function Settings({
             onChange={(e) => { setDiaryFolder(e.target.value); setDiaryFolderSaved(false); }}
             onKeyDown={(e) => { if (e.key === "Enter") { api.saveDiaryFolder(diaryFolder.trim()).then(() => setDiaryFolderSaved(true)).catch(() => flash("err", "Failed to save diary folder")); } }}
             placeholder="2-Areas/Personal/Diary"
-            className="flex-1 min-w-0 text-sm px-3 py-2 rounded-lg font-mono outline-none focus:ring-1 focus:ring-blue-400"
+            className="flex-1 min-w-0 text-sm px-3 py-2 rounded-lg num outline-none focus:ring-1 focus:ring-[var(--accent)]"
             style={{ backgroundColor: "var(--bg)", color: "var(--text)", border: "1px solid var(--border)" }}
           />
           <button
             onClick={() => api.saveDiaryFolder(diaryFolder.trim()).then(() => setDiaryFolderSaved(true)).catch(() => flash("err", "Failed to save diary folder"))}
-            className="px-3 py-2 rounded-lg text-sm font-medium text-white shrink-0"
+            className="px-3 py-2 rounded-lg text-sm font-medium text-on-accent shrink-0"
             style={{ backgroundColor: "var(--accent)" }}
           >
             {diaryFolderSaved ? "Saved ✓" : "Save"}
@@ -857,7 +858,7 @@ export default function Settings({
                 className="px-2 py-1 rounded-lg text-sm" style={{ background: "var(--bg-tertiary)", color: "var(--text-secondary)" }}>−</button>
               <span className="w-8 text-center text-sm" style={{ color: "var(--text)" }}>{funnelLimit}</span>
               <button type="button" onClick={() => { const v = Math.min(10, funnelLimit + 1); setFunnelLimit(v); setFunnelSaved(false); }}
-                className="px-2 py-1 rounded-lg text-sm" style={{ background: "var(--bg-tertiary)", color: "var(--text-secondary)" }}>＋</button>
+                className="px-2 py-1 rounded-lg text-sm" style={{ background: "var(--bg-tertiary)", color: "var(--text-secondary)" }}><Icon name="add" size={14} /></button>
             </span>
           </label>
           <label className="flex items-center gap-1.5 text-xs" style={{ color: "var(--text-secondary)" }}>
@@ -865,14 +866,14 @@ export default function Settings({
             <input
               type="time" value={funnelCutoff}
               onChange={(e) => { setFunnelCutoff(e.target.value); setFunnelSaved(false); }}
-              className="text-sm px-2 py-1.5 rounded-lg outline-none focus:ring-1 focus:ring-blue-400"
+              className="text-sm px-2 py-1.5 rounded-lg outline-none focus:ring-1 focus:ring-[var(--accent)]"
               style={{ backgroundColor: "var(--bg)", color: "var(--text)", border: "1px solid var(--border)" }}
             />
           </label>
           <button
             onClick={() => api.saveFunnelSettings({ binding_limit: funnelLimit, evening_cutoff: funnelCutoff })
               .then(() => setFunnelSaved(true)).catch(() => flash("err", "Failed to save funnel settings"))}
-            className="px-3 py-2 rounded-lg text-sm font-medium text-white shrink-0"
+            className="px-3 py-2 rounded-lg text-sm font-medium text-on-accent shrink-0"
             style={{ backgroundColor: "var(--accent)" }}
           >
             {funnelSaved ? "Saved ✓" : "Save"}
@@ -904,13 +905,13 @@ export default function Settings({
                 className="px-2 py-1 rounded-lg text-sm" style={{ background: "var(--bg-tertiary)", color: "var(--text-secondary)" }}>−</button>
               <span className="w-8 text-center text-sm" style={{ color: "var(--text)" }}>{notesMaxOpen}</span>
               <button type="button" onClick={() => { const v = Math.min(20, notesMaxOpen + 1); setNotesMaxOpen(v); setNotesSaved(false); }}
-                className="px-2 py-1 rounded-lg text-sm" style={{ background: "var(--bg-tertiary)", color: "var(--text-secondary)" }}>＋</button>
+                className="px-2 py-1 rounded-lg text-sm" style={{ background: "var(--bg-tertiary)", color: "var(--text-secondary)" }}><Icon name="add" size={14} /></button>
             </span>
           </label>
           <button
             onClick={() => api.saveNotesSettings({ max_open: notesMaxOpen })
               .then(() => setNotesSaved(true)).catch(() => flash("err", "Failed to save notes settings"))}
-            className="px-3 py-2 rounded-lg text-sm font-medium text-white shrink-0"
+            className="px-3 py-2 rounded-lg text-sm font-medium text-on-accent shrink-0"
             style={{ backgroundColor: "var(--accent)" }}
           >
             {notesSaved ? "Saved ✓" : "Save"}
@@ -944,12 +945,12 @@ export default function Settings({
                     setAreasSaved(false);
                     setAgentAreas((prev) => prev.map((x, j) => (j === i ? { ...x, [field]: e.target.value } : x)));
                   }}
-                  className="text-xs px-2 py-1.5 rounded-lg font-mono outline-none focus:ring-1 focus:ring-blue-400"
-                  style={{ backgroundColor: "var(--bg)", color: "var(--text)", border: a.valid === false ? "1px solid #ef4444" : "1px solid var(--border)" }}
+                  className="text-xs px-2 py-1.5 rounded-lg num outline-none focus:ring-1 focus:ring-[var(--accent)]"
+                  style={{ backgroundColor: "var(--bg)", color: "var(--text)", border: a.valid === false ? "1px solid var(--red-text)" : "1px solid var(--border)" }}
                 />
               ))}
               <button onClick={() => { setAgentAreas((prev) => prev.filter((_, j) => j !== i)); setAreasSaved(false); }}
-                className="text-xs text-red-400 hover:text-red-600 justify-self-start">remove</button>
+                className="text-xs text-[var(--red-text)] hover:text-[var(--red-text)] justify-self-start">remove</button>
             </div>
           ))}
           <div className="flex items-center gap-2">
@@ -964,7 +965,7 @@ export default function Settings({
               onClick={() => api.saveHandoffAreas(agentAreas)
                 .then((r) => { setAgentAreas(r.areas); setAreasSaved(true); })
                 .catch(() => flash("err", "Failed to save areas"))}
-              className="px-3 py-1.5 rounded-lg text-xs font-medium text-white"
+              className="px-3 py-1.5 rounded-lg text-xs font-medium text-on-accent"
               style={{ backgroundColor: "var(--accent)" }}
             >
               {areasSaved ? "Saved ✓" : "Save areas"}
@@ -972,8 +973,8 @@ export default function Settings({
           </div>
           <p className="text-[10px]" style={{ color: "var(--text-tertiary)" }}>
             Proposals and transcripts folders must sit under the area root (they inherit its
-            boundary). Leave them empty for the <span className="font-mono">_agent/proposals</span> and{" "}
-            <span className="font-mono">_agent/transcripts</span> defaults.
+            boundary). Leave them empty for the <span className="num">_agent/proposals</span> and{" "}
+            <span className="num">_agent/transcripts</span> defaults.
           </p>
         </div>
       </section>
@@ -1018,7 +1019,7 @@ export default function Settings({
                     type="text"
                     value={editPath}
                     onChange={(e) => setEditPath(e.target.value)}
-                    className="flex-1 min-w-0 px-2 py-1 rounded text-xs font-mono"
+                    className="flex-1 min-w-0 px-2 py-1 rounded text-xs num"
                     style={{
                       backgroundColor: "var(--bg-secondary)",
                       color: "var(--text)",
@@ -1032,13 +1033,14 @@ export default function Settings({
                     className="px-2 py-1 rounded text-xs"
                     style={{ backgroundColor: "var(--bg-tertiary)", color: "var(--text-secondary)" }}
                     title="Browse vault folders"
+                    aria-label="Browse vault folders"
                   >
-                    📁
+                    <Icon name="vault" size={14} />
                   </button>
                   <button
                     onClick={() => saveEditLink(key)}
                     className="px-2.5 py-1 rounded text-xs font-medium"
-                    style={{ backgroundColor: "var(--accent)", color: "white" }}
+                    style={{ backgroundColor: "var(--accent)", color: "var(--on-accent)" }}
                   >
                     Save
                   </button>
@@ -1052,7 +1054,7 @@ export default function Settings({
                 </>
               ) : (
                 <>
-                  <span className="flex-1 text-xs font-mono truncate" style={{ color: "var(--text-secondary)" }}>
+                  <span className="flex-1 text-xs num truncate" style={{ color: "var(--text-secondary)" }}>
                     {path}
                   </span>
                   <button
@@ -1060,16 +1062,18 @@ export default function Settings({
                     className="px-2 py-1 rounded text-xs transition-colors"
                     style={{ color: "var(--text-tertiary)" }}
                     title="Edit path"
+                    aria-label="Edit path"
                   >
-                    ✏️
+                    <Icon name="edit" size={14} />
                   </button>
                   <button
                     onClick={() => deleteLink(key)}
                     className="px-2 py-1 rounded text-xs transition-colors"
-                    style={{ color: "#ef4444" }}
+                    style={{ color: "var(--text-tertiary)" }}
                     title="Remove"
+                    aria-label="Remove"
                   >
-                    ✕
+                    <Icon name="delete" size={14} />
                   </button>
                 </>
               )}
@@ -1112,7 +1116,7 @@ export default function Settings({
             value={newPath}
             onChange={(e) => setNewPath(e.target.value)}
             placeholder="Vault folder path (e.g. 2-Areas/Project)"
-            className="flex-1 min-w-0 px-2 py-1.5 rounded text-xs font-mono"
+            className="flex-1 min-w-0 px-2 py-1.5 rounded text-xs num"
             style={{
               backgroundColor: "var(--bg-secondary)",
               color: "var(--text)",
@@ -1125,8 +1129,9 @@ export default function Settings({
             className="px-2 py-1 rounded text-xs"
             style={{ backgroundColor: "var(--bg-tertiary)", color: "var(--text-secondary)" }}
             title="Browse vault folders"
+            aria-label="Browse vault folders"
           >
-            📁
+            <Icon name="vault" size={14} />
           </button>
           <button
             onClick={addLink}
@@ -1134,7 +1139,7 @@ export default function Settings({
             className="px-3 py-1.5 rounded text-sm font-medium transition-colors"
             style={{
               backgroundColor: newName.trim() && newPath.trim() ? "var(--accent)" : "var(--bg-tertiary)",
-              color: newName.trim() && newPath.trim() ? "white" : "var(--text-tertiary)",
+              color: newName.trim() && newPath.trim() ? "var(--on-accent)" : "var(--text-tertiary)",
             }}
           >
             + Add
@@ -1159,7 +1164,7 @@ export default function Settings({
             disabled={ctxSaving || !ctxDirty}
             className="px-3 py-1 rounded-lg text-xs font-medium"
             style={ctxDirty
-              ? { backgroundColor: "var(--accent)", color: "white" }
+              ? { backgroundColor: "var(--accent)", color: "var(--on-accent)" }
               : { backgroundColor: "var(--bg-tertiary)", color: "var(--text-secondary)", border: "1px solid var(--border)" }}
             title={ctxDirty ? "Save changes (Enter in a field also saves)" : "All changes saved"}
           >
@@ -1168,8 +1173,8 @@ export default function Settings({
         </div>
         <p className="text-xs mb-4" style={{ color: "var(--text-secondary)" }}>
           Stored in the Nowspace configuration file in the vault, shared by every installation. Each context has a single-letter tag
-          (used as <span className="font-mono">@w</span> in task text) and a list of task group prefixes.
-          Unknown tags typed in tasks (e.g. <span className="font-mono">@f</span>) are created automatically —
+          (used as <span className="num">@w</span> in task text) and a list of task group prefixes.
+          Unknown tags typed in tasks (e.g. <span className="num">@f</span>) are created automatically —
           rename them here. Work, volunteer and personal are built in; ungrouped tasks are personal.
         </p>
 
@@ -1199,7 +1204,7 @@ export default function Settings({
                     maxLength={1}
                     onKeyDown={(e) => { if (e.key === "Enter") saveContexts(ctxRows); }}
                     onChange={(e) => update({ abbrev: e.target.value.toLowerCase() })}
-                    className="w-6 px-1 py-1 rounded text-xs font-mono text-center"
+                    className="w-6 px-1 py-1 rounded text-xs num text-center"
                     style={{ backgroundColor: "var(--bg-secondary)", color: "var(--text)", border: "1px solid var(--border)" }}
                   />
                 </div>
@@ -1218,7 +1223,7 @@ export default function Settings({
                   placeholder={row.name === "personal" ? "everything unmapped is personal" : "e.g. arratech, wallet"}
                   onKeyDown={(e) => { if (e.key === "Enter") saveContexts(ctxRows); }}
                   onChange={(e) => update({ groups: e.target.value })}
-                  className="flex-1 min-w-0 px-2 py-1 rounded text-xs font-mono"
+                  className="flex-1 min-w-0 px-2 py-1 rounded text-xs num"
                   style={{ backgroundColor: "var(--bg-secondary)", color: "var(--text)", border: "1px solid var(--border)" }}
                 />
                 {!isCore && (
@@ -1227,8 +1232,9 @@ export default function Settings({
                     className="text-xs px-1"
                     style={{ color: "var(--text-tertiary)" }}
                     title="Remove context"
+                    aria-label="Remove context"
                   >
-                    ✕
+                    <Icon name="delete" size={14} />
                   </button>
                 )}
               </div>
@@ -1264,10 +1270,12 @@ export default function Settings({
               </h3>
               <button
                 onClick={closeBrowser}
-                className="text-sm px-2 py-1 rounded"
+                className="inline-flex px-2 py-1 rounded"
                 style={{ color: "var(--text-secondary)" }}
+                aria-label="Close"
+                title="Close"
               >
-                ✕
+                <Icon name="close" size={16} />
               </button>
             </div>
 
@@ -1279,10 +1287,10 @@ export default function Settings({
                   className="px-2 py-1 rounded text-xs font-medium shrink-0"
                   style={{ backgroundColor: "var(--bg-tertiary)", color: "var(--text-secondary)" }}
                 >
-                  ⬆ Up
+                  <Icon name="back" size={12} style={{ transform: "rotate(90deg)" }} /> Up
                 </button>
               )}
-              <span className="text-xs font-mono truncate" style={{ color: "var(--text-secondary)" }}>
+              <span className="text-xs num truncate" style={{ color: "var(--text-secondary)" }}>
                 {browseMode === "system" ? browsePath : (browsePath || "/ (vault root)")}
               </span>
             </div>
@@ -1291,7 +1299,7 @@ export default function Settings({
             <button
               onClick={() => selectBrowserFolder(browsePath)}
               className="mb-2 px-3 py-2 rounded-lg text-xs font-medium text-left"
-              style={{ backgroundColor: "var(--accent)", color: "white" }}
+              style={{ backgroundColor: "var(--accent)", color: "var(--on-accent)" }}
             >
               ✓ Select this folder{browsePath ? `: ${browseMode === "system" ? browsePath.split("/").pop() : browsePath.split("/").pop() || "vault root"}` : ""}
             </button>
@@ -1313,7 +1321,7 @@ export default function Settings({
                     onClick={() => navigateBrowser(f.path)}
                   >
                     <span className="flex-1 text-sm" style={{ color: "var(--text)" }}>
-                      📁 {f.name}
+                      <Icon name="vault" size={14} className="mr-1 -mt-px" />{f.name}
                     </span>
                     <button
                       onClick={(e) => { e.stopPropagation(); selectBrowserFolder(f.path); }}
@@ -1354,7 +1362,7 @@ export default function Settings({
                 hour: "2-digit", minute: "2-digit",
               });
             })()}
-            {__BUILD_COMMIT__ && <> · <span className="font-mono">{__BUILD_COMMIT__}</span></>}
+            {__BUILD_COMMIT__ && <> · <span className="num">{__BUILD_COMMIT__}</span></>}
           </p>
           <p>
             Calm personal planning on top of your Obsidian vault — week plan,

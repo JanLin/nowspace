@@ -7,6 +7,7 @@
 <meta name="description" content="Nowspace is a free, open day and week planner that runs on plain markdown in your own Obsidian vault. No accounts, no cloud, no lock-in.">
 <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
 <link rel="stylesheet" href="assets/style.css">
+<script>try{var t=localStorage.getItem("nowspace-site-theme");if(t)document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
 <script data-goatcounter="https://nowspace.goatcounter.com/count"
         async src="https://gc.zgo.at/count.js"></script>
 </head>
@@ -16,13 +17,13 @@
   <div class="wrap nav">
     <a class="brand" href="index.html">
       <svg viewBox="0 0 512 512" width="30" height="30" aria-hidden="true">
-        <circle cx="256" cy="256" r="195" stroke="#475569" stroke-width="14" fill="none"/>
-        <polygon points="256,61 228,228 284,228" fill="#f1f5f9"/>
-        <polygon points="256,451 228,284 284,284" fill="#94a3b8"/>
-        <polygon points="451,256 284,228 284,284" fill="#94a3b8"/>
-        <polygon points="61,256 228,228 228,284" fill="#94a3b8"/>
-        <circle cx="256" cy="256" r="32" fill="#3b82f6"/>
-        <circle cx="256" cy="256" r="15" fill="#0f172a"/>
+        <circle cx="256" cy="256" r="195" style="stroke:var(--mark-ring)" stroke-width="14" fill="none"/>
+        <polygon points="256,61 228,228 284,228" style="fill:var(--mark-north)"/>
+        <polygon points="256,451 228,284 284,284" style="fill:var(--mark-point)"/>
+        <polygon points="451,256 284,228 284,284" style="fill:var(--mark-point)"/>
+        <polygon points="61,256 228,228 228,284" style="fill:var(--mark-point)"/>
+        <circle cx="256" cy="256" r="32" style="fill:var(--mark-dot)"/>
+        <circle cx="256" cy="256" r="15" style="fill:var(--bg)"/>
       </svg>
       Nowspace
     </a>
@@ -33,6 +34,10 @@
       <a href="developers.html">For AI developers</a>
       <a href="https://github.com/JanLin/nowspace" rel="noopener" data-goatcounter-click="gh-nav">GitHub</a>
       <a class="btn-nav" href="download.html">Download</a>
+      <button class="theme-switch" type="button" aria-label="Switch theme" title="Switch between light and dark"
+        onclick="(function(){var r=document.documentElement,d=r.getAttribute('data-theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'),n=d==='dark'?'light':'dark';r.setAttribute('data-theme',n);try{localStorage.setItem('nowspace-site-theme',n)}catch(e){}})()">
+        <span class="sun"><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4" />  <path d="M12 2v2" />  <path d="M12 20v2" />  <path d="m4.93 4.93 1.41 1.41" />  <path d="m17.66 17.66 1.41 1.41" />  <path d="M2 12h2" />  <path d="M20 12h2" />  <path d="m6.34 17.66-1.41 1.41" />  <path d="m19.07 4.93-1.41 1.41" /></svg></span><span class="moon"><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401" /></svg></span>
+      </button>
     </nav>
   </div>
 </header>
@@ -42,14 +47,14 @@
   <!-- Hero -->
   <div class="hero">
     <svg class="compass" viewBox="0 0 512 512" aria-label="Nowspace compass">
-      <circle cx="256" cy="256" r="195" stroke="#475569" stroke-width="8" fill="none"/>
-      <circle cx="256" cy="256" r="230" stroke="#253352" stroke-width="1.5" fill="none"/>
-      <polygon points="256,61 228,228 284,228" fill="#f1f5f9"/>
-      <polygon points="256,451 228,284 284,284" fill="#94a3b8"/>
-      <polygon points="451,256 284,228 284,284" fill="#94a3b8"/>
-      <polygon points="61,256 228,228 228,284" fill="#94a3b8"/>
-      <circle cx="256" cy="256" r="32" fill="#3b82f6"/>
-      <circle cx="256" cy="256" r="15" fill="#0f172a"/>
+      <circle cx="256" cy="256" r="195" style="stroke:var(--mark-ring)" stroke-width="8" fill="none"/>
+      <circle cx="256" cy="256" r="230" style="stroke:var(--line)" stroke-width="1.5" fill="none"/>
+      <polygon points="256,61 228,228 284,228" style="fill:var(--mark-north)"/>
+      <polygon points="256,451 228,284 284,284" style="fill:var(--mark-point)"/>
+      <polygon points="451,256 284,228 284,284" style="fill:var(--mark-point)"/>
+      <polygon points="61,256 228,228 228,284" style="fill:var(--mark-point)"/>
+      <circle cx="256" cy="256" r="32" style="fill:var(--mark-dot)"/>
+      <circle cx="256" cy="256" r="15" style="fill:var(--bg)"/>
     </svg>
     <h1>A calm, sovereign space for <em>now</em></h1>
     <p class="sub">Nowspace plans your day and week directly in plain markdown — the same <a href="https://obsidian.md" rel="noopener">Obsidian</a> vault you already keep, on a disk you control. Write it down, let go, and get back to your life; the system will still know everything when you return.</p>
@@ -79,32 +84,32 @@
       <p class="lede">Nowspace is deliberately small — enough to run a day and a week properly, and nothing that needs managing on top. Every tab is a view onto markdown you already own.</p>
       <div class="grid">
         <div class="card">
-          <span class="icon">📋</span>
+          <span class="icon"><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2v3" />  <path d="M16 2v3" />  <rect x="3" y="3" width="18" height="18" rx="2" />  <path d="M3 9h18" />  <path d="M8 13h.01" />  <path d="M12 13h.01" />  <path d="M16 13h.01" />  <path d="M8 17h.01" />  <path d="M12 17h.01" />  <path d="M16 17h.01" /></svg></span>
           <h3>Plan</h3>
           <p>Day, Mon–Fri, full week and weekend views with drag-and-drop reordering. Gentle A/B/C/D priorities instead of dates. Tasks group by project or client, and unfinished work carries forward without ceremony.</p>
         </div>
         <div class="card">
-          <span class="icon">🪣</span>
+          <span class="icon"><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 16 12 14 15 10 15 8 12 2 12" />  <path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11" /></svg></span>
           <h3>Bucket</h3>
           <p>Everything you're not doing this week, parked quietly. Pull items into a day when you want them. Nothing in the bucket nags, expires, or turns red.</p>
         </div>
         <div class="card">
-          <span class="icon">📓</span>
+          <span class="icon"><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z" />  <path d="M14 2v5a1 1 0 0 0 1 1h5" />  <path d="M10 9H8" />  <path d="M16 13H8" />  <path d="M16 17H8" /></svg></span>
           <h3>Notes</h3>
           <p>A scratchpad with wiki-links sitting beside the plan, plus a reference browser onto vault folders you nominate. The day's thinking lives next to the day's tasks.</p>
         </div>
         <div class="card">
-          <span class="icon">🌱</span>
+          <span class="icon"><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 9.536V7a4 4 0 0 1 4-4h1.5a.5.5 0 0 1 .5.5V5a4 4 0 0 1-4 4 4 4 0 0 0-4 4c0 2 1 3 1 5a5 5 0 0 1-1 3" />  <path d="M4 9a5 5 0 0 1 8 4 5 5 0 0 1-8-4" />  <path d="M5 21h14" /></svg></span>
           <h3>Habits</h3>
           <p>A quiet strip for body, mind, soul and sleep. Reminders rather than chores — a nudge to give good habits a chance, with no streak to break and no guilt when you miss one.</p>
         </div>
         <div class="card">
-          <span class="icon">⏱️</span>
+          <span class="icon"><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="10" x2="14" y1="2" y2="2" />  <line x1="12" x2="15" y1="14" y2="11" />  <circle cx="12" cy="14" r="8" /></svg></span>
           <h3>Time</h3>
           <p>One timer, no more. Track what you actually spent on a client or project, logged to monthly markdown files you can read, correct and invoice from yourself.</p>
         </div>
         <div class="card">
-          <span class="icon">🗂️</span>
+          <span class="icon"><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z" /></svg></span>
           <h3>Your Obsidian vault</h3>
           <p>Not a tab — the floor everything stands on. Nowspace reads and writes ordinary markdown in your <a href="https://obsidian.md" rel="noopener">Obsidian</a> vault: a task is a <code>- [ ]</code> line, a plan is a file. Edit it in Obsidian, in vim, on your phone; Nowspace picks the change up either way.</p>
         </div>
@@ -122,8 +127,8 @@
         <div>
           <ul class="checklist">
             <li><strong>Something occurs to you.</strong> Type it and move on — no fields, no category, no questions. Capture is never gated, because the moment it is, your mind stops handing things over.</li>
-            <li><strong>You pick the one thing.</strong> The trumpet marks your focus and offers a 15 or 30 minute pomodoro. Ultra-focus draws the curtains on everything else.</li>
-            <li><strong>Something looks too big.</strong> The elephant breaks it into baby steps. The first step is usually laughably small — that's the point.</li>
+            <li><strong>You pick the one thing.</strong> The compass needle marks your focus and offers a 15 or 30 minute pomodoro. Ultra-focus draws the curtains on everything else.</li>
+            <li><strong>Something looks too big.</strong> The white elephant, the steps icon, breaks it into baby steps. The first step is usually laughably small — that's the point.</li>
             <li><strong>Something is blocked.</strong> The hourglass says you're waiting on someone else, so it stops reading as your failure to act.</li>
             <li><strong>The day ends.</strong> Nothing chases you. Unfinished work waits for the weekly review, where you have context and can actually decide.</li>
           </ul>
@@ -177,22 +182,22 @@
       <p class="lede">Nowspace exists so whatever is on your mind has a place to live that isn't your head. Capture a thought in seconds, trust that it's recorded, and return to your life. Once your mind believes the system, it stops rehearsing the list at night.</p>
       <div class="grid">
         <div class="card">
-          <span class="icon">🎺</span>
+          <span class="icon"><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 5.5l2.5 6.5h-5z" fill="currentColor"/><path d="M9.5 12l2.5 6.5 2.5-6.5"/></svg></span>
           <h3>Focus, one thing at a time</h3>
-          <p>The focus horn and pomodoro timer pick the one thing. Ultra-focus draws the curtains on everything else — what you can't see can't tempt you.</p>
+          <p>Focus and the pomodoro timer pick the one thing. Ultra-focus draws the curtains on everything else — what you can't see can't tempt you.</p>
         </div>
         <div class="card">
-          <span class="icon">🐘</span>
+          <span class="icon"><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 5h13" />  <path d="M13 12h8" />  <path d="M13 19h8" />  <path d="M3 10a2 2 0 0 0 2 2h3" />  <path d="M3 5v12a2 2 0 0 0 2 2h3" /></svg></span>
           <h3>Big things shrink when split</h3>
           <p>The white elephant breaks a task that feels too tough into baby steps. The first step is usually laughably small. That's the point.</p>
         </div>
         <div class="card">
-          <span class="icon">🧭</span>
+          <span class="icon"><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 2v3" />  <path d="m18 21 3-3h-6" />  <path d="M21 12.34V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h7.35" />  <path d="m21 18-3-3" />  <path d="M3 9h18" />  <path d="M8 2v3" /></svg></span>
           <h3>Horizons, not deadlines</h3>
           <p>No dates on tasks. Dates manufacture stress and expire into guilt. Tasks live on gentle horizons — this week, next week, someday — with simple A/B/C priorities.</p>
         </div>
         <div class="card">
-          <span class="icon">📌</span>
+          <span class="icon"><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.426 2.426 0 0 0 3.42 0l6.58-6.58a2.426 2.426 0 0 0 0-3.42z" />  <circle cx="7.5" cy="7.5" r=".5" fill="currentColor" /></svg></span>
           <h3>Contexts and fences</h3>
           <p>Separate work, volunteer and private life. During work hours, show only work — and pin the rare private thing that genuinely must happen, as a deliberate exception.</p>
         </div>
@@ -223,17 +228,17 @@
       <p class="lede">Nowspace is developed in the open on GitHub. The tool is free to use — this is a .org, not a storefront. Found a bug, have an idea, or want to improve it? The repository is where it all happens.</p>
       <div class="grid">
         <div class="card">
-          <span class="icon">⬇️</span>
+          <span class="icon"><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3" />  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />  <path d="m7 10 5 5 5-5" /></svg></span>
           <h3>Get the latest release</h3>
           <p>Desktop apps for macOS, Windows and Linux, or run it with Docker. <a href="download.html">Download page →</a></p>
         </div>
         <div class="card">
-          <span class="icon">🔧</span>
+          <span class="icon"><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z" />  <path d="m15 5 4 4" /></svg></span>
           <h3>Improve it</h3>
           <p>Issues, suggestions and pull requests are welcome at <a href="https://github.com/JanLin/nowspace" rel="noopener" data-goatcounter-click="gh-index-improve">github.com/JanLin/nowspace</a> — read when time allows, with no promise to respond or merge.</p>
         </div>
         <div class="card">
-          <span class="icon">📖</span>
+          <span class="icon"><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21 21-4.34-4.34" />  <circle cx="11" cy="11" r="8" /></svg></span>
           <h3>Verify it</h3>
           <p>Sovereignty you can audit: read the source, build from source, and confirm for yourself there are no hidden hooks.</p>
         </div>
@@ -264,13 +269,13 @@
   <!-- CTA band -->
   <div class="band">
     <svg class="compass" viewBox="0 0 512 512" aria-hidden="true">
-      <circle cx="256" cy="256" r="195" stroke="#475569" stroke-width="8" fill="none"/>
-      <polygon points="256,61 228,228 284,228" fill="#f1f5f9"/>
-      <polygon points="256,451 228,284 284,284" fill="#94a3b8"/>
-      <polygon points="451,256 284,228 284,284" fill="#94a3b8"/>
-      <polygon points="61,256 228,228 228,284" fill="#94a3b8"/>
-      <circle cx="256" cy="256" r="32" fill="#3b82f6"/>
-      <circle cx="256" cy="256" r="15" fill="#0f172a"/>
+      <circle cx="256" cy="256" r="195" style="stroke:var(--mark-ring)" stroke-width="8" fill="none"/>
+      <polygon points="256,61 228,228 284,228" style="fill:var(--mark-north)"/>
+      <polygon points="256,451 228,284 284,284" style="fill:var(--mark-point)"/>
+      <polygon points="451,256 284,228 284,284" style="fill:var(--mark-point)"/>
+      <polygon points="61,256 228,228 228,284" style="fill:var(--mark-point)"/>
+      <circle cx="256" cy="256" r="32" style="fill:var(--mark-dot)"/>
+      <circle cx="256" cy="256" r="15" style="fill:var(--bg)"/>
     </svg>
     <h2>Give your mind somewhere to put things down</h2>
     <p>Free, open, and yours. Install it in minutes and point it at your vault.</p>
@@ -285,13 +290,13 @@
       <div class="col">
         <a class="brand" href="index.html">
           <svg viewBox="0 0 512 512" width="26" height="26" aria-hidden="true">
-            <circle cx="256" cy="256" r="195" stroke="#475569" stroke-width="14" fill="none"/>
-            <polygon points="256,61 228,228 284,228" fill="#f1f5f9"/>
-            <polygon points="256,451 228,284 284,284" fill="#94a3b8"/>
-            <polygon points="451,256 284,228 284,284" fill="#94a3b8"/>
-            <polygon points="61,256 228,228 228,284" fill="#94a3b8"/>
-            <circle cx="256" cy="256" r="32" fill="#3b82f6"/>
-            <circle cx="256" cy="256" r="15" fill="#0f172a"/>
+            <circle cx="256" cy="256" r="195" style="stroke:var(--mark-ring)" stroke-width="14" fill="none"/>
+            <polygon points="256,61 228,228 284,228" style="fill:var(--mark-north)"/>
+            <polygon points="256,451 228,284 284,284" style="fill:var(--mark-point)"/>
+            <polygon points="451,256 284,228 284,284" style="fill:var(--mark-point)"/>
+            <polygon points="61,256 228,228 228,284" style="fill:var(--mark-point)"/>
+            <circle cx="256" cy="256" r="32" style="fill:var(--mark-dot)"/>
+            <circle cx="256" cy="256" r="15" style="fill:var(--bg)"/>
           </svg>
           Nowspace
         </a>

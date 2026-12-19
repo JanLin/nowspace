@@ -1,22 +1,23 @@
 /* ── Task search ────────────────────────────────────────────────
    Find a task across the current Plan week and the Bucket (or Bucket
-   only). Results are badged with their source — 📅 day or 🪣 stage —
+   only). Results are badged with their source — Plan day or Bucket stage —
    and group; picking one jumps to the owning tab, reveals the task
    and flashes it (via the "nowspace-reveal" event the views listen
-   for). Opens from the 🔍 in the header or ⌘K / Ctrl-K. */
+   for). Opens from Search in the header or ⌘K / Ctrl-K. */
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { api } from "../api";
 import type { BucketTask, DayTasks } from "../api";
 import { bucketAnchorKey, stripBucketMeta, stripCtxTokens } from "../contexts";
+import { Icon } from "./Icon";
 
 const DAY_SHORT = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 const STAGE_CHIP: Record<string, string> = {
-  captured: "bg-gray-100 text-gray-500",
-  binding: "bg-purple-100 text-purple-700",
-  ready: "bg-emerald-100 text-emerald-700",
-  dormant: "bg-sky-100 text-sky-700",
-  discarded: "bg-gray-100 text-gray-400",
+  captured: "bg-theme-tertiary text-theme-secondary",
+  binding: "bg-[var(--amber-bg)] text-[var(--amber-text)]",
+  ready: "bg-theme-active text-theme-active",
+  dormant: "bg-theme-secondary text-theme-tertiary border border-theme-strong",
+  discarded: "bg-theme-tertiary text-theme-disabled",
 };
 
 type Scope = "all" | "week" | "bucket";
@@ -111,11 +112,11 @@ export default function TaskSearch({ onPick, onClose }: {
               if (e.key === "Enter" && hits.length > 0) onPick(hits[0]);
             }}
             placeholder="Search tasks…  (Enter opens the first hit)"
-            className="flex-1 text-sm px-2.5 py-1.5 rounded-lg outline-none focus:ring-1 focus:ring-blue-400"
+            className="flex-1 text-sm px-2.5 py-1.5 rounded-lg outline-none focus:ring-1 focus:ring-[var(--accent)]"
             style={{ background: "var(--bg)", border: "1px solid var(--border)", color: "var(--text)" }} />
           {([["all", "All"], ["week", "Planning"], ["bucket", "Bucket"]] as [Scope, string][]).map(([s, name]) => (
             <button key={s} onClick={() => setScope(s)}
-              className={`px-1.5 py-1 rounded text-[10px] font-medium shrink-0 ${scope === s ? "bg-blue-100 text-blue-700" : ""}`}
+              className={`px-1.5 py-1 rounded text-[10px] font-medium shrink-0 ${scope === s ? "bg-theme-active text-theme-active" : ""}`}
               style={scope !== s ? { background: "var(--bg-tertiary)", color: "var(--text-secondary)" } : undefined}>
               {name}
             </button>
@@ -140,11 +141,11 @@ export default function TaskSearch({ onPick, onClose }: {
               className="w-full text-left px-2 py-1.5 rounded-lg text-xs flex items-center gap-1.5 hover:opacity-80"
               style={{ background: "var(--bg-secondary)", border: "1px solid var(--border)" }}>
               {h.source === "week" ? (
-                <span className="shrink-0 text-[10px] font-mono px-1 rounded bg-blue-100 text-blue-700"
-                  title="In this week's plan">📅 {DAY_SHORT[h.dayIdx ?? 0]}</span>
+                <span className="shrink-0 text-[10px] num px-1 rounded bg-theme-active text-theme-active"
+                  title="In this week's plan"><Icon name="plan" size={10} className="mr-0.5 -mt-px" />{DAY_SHORT[h.dayIdx ?? 0]}</span>
               ) : (
                 <span className={`shrink-0 text-[10px] px-1 rounded font-medium ${STAGE_CHIP[h.stage || "captured"]}`}
-                  title={`In the bucket — ${h.stage}`}>🪣 {h.stage === "binding" ? "shaping" : h.stage}</span>
+                  title={`In the bucket — ${h.stage}`}><Icon name="bucket" size={10} className="mr-0.5 -mt-px" />{h.stage === "binding" ? "shaping" : h.stage}</span>
               )}
               {h.group && (
                 <span className="shrink-0 text-[10px] px-1 rounded"
