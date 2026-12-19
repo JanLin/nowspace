@@ -176,7 +176,9 @@ export function useOneRowClusters(
       const tallest = Math.max(...kids.map((el) => el.offsetHeight));
       const width = row.clientWidth;
 
-      if (row.clientHeight > tallest + 2) {
+      // Out of room: wrapped onto a second line, or (in a row that does not
+      // wrap, like the Plan's) running past its right edge.
+      if (row.clientHeight > tallest + 2 || row.scrollWidth > row.clientWidth + 1) {
         // A wrap right after an unfold is the row answering it: that
         // cluster does not fit at this width, so stop offering it one.
         if (trying.current) {

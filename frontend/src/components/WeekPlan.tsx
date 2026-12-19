@@ -111,6 +111,12 @@ const VIEW_LABELS: Record<ViewMode, string> = {
  *  that can't show a task's text isn't showing the day. */
 const MIN_COLUMN_PX = 120;
 
+/** The Plan toolbar's parts, and the order they move into the More menu
+ *  when the row is out of room: the pin first, View last. */
+type ToolbarId = "goals" | "tag" | "filter" | "view" | "pin";
+const TOOLBAR_OVERFLOW_ORDER: ToolbarId[] = ["pin", "filter", "tag", "goals", "view"];
+const TOOLBAR_LABEL: Record<ToolbarId, string> = { goals: "Goals", tag: "Tag", filter: "Filter", view: "View", pin: "Pin" };
+
 /** Below this a multi-day column clamps task text to two lines. */
 const CLAMP_BELOW_PX = 240;
 
@@ -472,10 +478,14 @@ export default function WeekPlan({ onOpenNote }: { onOpenNote: (path: string, na
   const [availableWeeks, setAvailableWeeks] = useState<Set<string> | null>(null);
   /** The View chip's menu (Plan top row). */
   const [viewMenuOpen, setViewMenuOpen] = useState(false);
+  /** Toolbar items that did not fit on the row, and the More menu that
+   *  holds them (Plan top row: one line at every width). */
+  const [toolbarMoved, setToolbarMoved] = useState<ToolbarId[]>([]);
+  const [toolbarMoreOpen, setToolbarMoreOpen] = useState(false);
   // Any click outside the badge/menu dismisses the pickers (same pattern as
   // the Bucket tab) — wrappers carry .plan-pop so in-menu clicks survive
   useEffect(() => {
-    if (!priorityMenu && panelPrioMenu === null && carryPrioMenu === null && !groupDayMenu && !actionMenu && !groupPicker && !weekPickerOpen && !viewMenuOpen) return;
+    if (!priorityMenu && panelPrioMenu === null && carryPrioMenu === null && !groupDayMenu && !actionMenu && !groupPicker && !weekPickerOpen && !viewMenuOpen && !toolbarMoreOpen) return;
     const closeAll = () => {
       setPriorityMenu(null);
       setPanelPrioMenu(null);
@@ -485,6 +495,7 @@ export default function WeekPlan({ onOpenNote }: { onOpenNote: (path: string, na
       setGroupPicker(null);
       setWeekPickerOpen(false);
       setViewMenuOpen(false);
+      setToolbarMoreOpen(false);
     };
     const close = (e: MouseEvent) => {
       if (!(e.target as Element | null)?.closest?.(".plan-pop")) closeAll();
@@ -498,7 +509,7 @@ export default function WeekPlan({ onOpenNote }: { onOpenNote: (path: string, na
       document.removeEventListener("mousedown", close);
       document.removeEventListener("keydown", onKey);
     };
-  }, [priorityMenu, panelPrioMenu, carryPrioMenu, groupDayMenu, actionMenu, groupPicker, weekPickerOpen, viewMenuOpen]);
+  }, [priorityMenu, panelPrioMenu, carryPrioMenu, groupDayMenu, actionMenu, groupPicker, weekPickerOpen, viewMenuOpen, toolbarMoreOpen]);
   const [groupView, setGroupView] = useState(true);
   const [filterGroup, setFilterGroup] = useState<string | null>(null);
   const [showCompleted, setShowCompleted] = useState(false);
@@ -1138,6 +1149,7 @@ export default function WeekPlan({ onOpenNote }: { onOpenNote: (path: string, na
    *  The same question the toolbar clusters ask. */
   const wide = useWide();
   const clusterRow = useRef<HTMLDivElement | null>(null);
+  const [topRowEl, setTopRowEl] = useState<HTMLDivElement | null>(null);
   /** The day's info bar gives up "on track" first, then the weekday
    *  badge — the date beside it already says both — rather than drop
    *  Notes and Diary onto a second line. */
@@ -5002,6 +5014,34 @@ export default function WeekPlan({ onOpenNote }: { onOpenNote: (path: string, na
     );
   };
 
+  // The top row keeps to one line (Plan top row). After every render: if
+  // the toolbar overflows, and on a wide screen Tag and Filter are already
+  // folded to chips, the next part in TOOLBAR_OVERFLOW_ORDER moves into the
+  // More menu. Each move re-renders and measures again, before paint.
+  useLayoutEffect(() => {
+    const row = clusterRow.current;
+    if (!row || row.scrollWidth <= row.clientWidth + 1) return;
+    const foldsLeft = wide && ((ctxEnabled && !isFolded("Tag")) || !isFolded("Filter"));
+    if (foldsLeft) return;
+    const present = (id: ToolbarId) => (id === "goals" ? !readOnly : id === "tag" ? ctxEnabled : true);
+    const next = TOOLBAR_OVERFLOW_ORDER.find((id) => present(id) && !toolbarMoved.includes(id));
+    if (next) setToolbarMoved((m) => (m.includes(next) ? m : [...m, next]));
+  });
+  // Room may have come back: a wider row, or an open cluster closed. Start
+  // from everything on the row and let the measuring above move parts again.
+  useLayoutEffect(() => { setToolbarMoved([]); }, [openCluster, readOnly, ctxEnabled]);
+  useEffect(() => {
+    if (!topRowEl) return;
+    let last = topRowEl.clientWidth;
+    const ro = new ResizeObserver(() => {
+      const w = topRowEl.clientWidth;
+      if (Math.abs(w - last) > 1) { setToolbarMoved([]); setToolbarMoreOpen(false); }
+      last = w;
+    });
+    ro.observe(topRowEl);
+    return () => ro.disconnect();
+  }, [topRowEl]);
+
   return (
     <div>
 
@@ -5050,17 +5090,18 @@ export default function WeekPlan({ onOpenNote }: { onOpenNote: (path: string, na
               )}
             </div>
           )}
-          {/* One row: the week on the left, what is shown on the right
-              (Nowspace visual guidelines, Plan top row). The week bar keeps
-              its own line on a phone, and the toolbar row below it takes
-              whatever width is left and folds clusters to stay on one line. */}
-          <div className={`flex items-center ${wide ? "flex-nowrap gap-3" : "flex-wrap gap-y-1"}`}>
-          <div className={`flex items-center text-sm shrink-0 ${wide ? "gap-2.5" : "gap-1.5 w-full justify-between"}`}>
-            <div className="flex items-center gap-2">
+          {/* One row at every width: the week on the left, what is shown on
+              the right (Nowspace visual guidelines, Plan top row). The row
+              never wraps. Out of room, Tag and Filter fold to chips first,
+              and then whatever still does not fit moves into a More menu at
+              the end of the row. */}
+          <div ref={setTopRowEl} className={`flex items-center flex-nowrap ${wide ? "gap-3" : "gap-1.5"}`}>
+          <div className={`flex items-center text-sm shrink-0 ${wide ? "gap-2.5" : "gap-1"}`}>
+            <div className={`flex items-center ${wide ? "gap-2" : "gap-0.5"}`}>
               <button aria-label="Previous week"
                 onClick={() => navigateWeek(-1)}
                 disabled={loading}
-                className="p-1 rounded hover:bg-theme-tertiary text-theme-tertiary hover:text-theme disabled:opacity-30 transition-colors"
+                className={`${wide ? "p-1" : "p-0.5"} rounded hover:bg-theme-tertiary text-theme-tertiary hover:text-theme disabled:opacity-30 transition-colors`}
                 title="Previous week"
               >
                 <Icon name="week-previous" size={16} />
@@ -5126,7 +5167,7 @@ export default function WeekPlan({ onOpenNote }: { onOpenNote: (path: string, na
               <button aria-label="Next week"
                 onClick={() => navigateWeek(1)}
                 disabled={loading || weekOffset >= 1}
-                className="p-1 rounded hover:bg-theme-tertiary text-theme-tertiary hover:text-theme disabled:opacity-30 transition-colors"
+                className={`${wide ? "p-1" : "p-0.5"} rounded hover:bg-theme-tertiary text-theme-tertiary hover:text-theme disabled:opacity-30 transition-colors`}
                 title="Next week"
               >
                 <Icon name="week-next" size={16} />
@@ -5197,7 +5238,7 @@ export default function WeekPlan({ onOpenNote }: { onOpenNote: (path: string, na
                             try { const { dayIdx: fromDay } = JSON.parse(e.dataTransfer.getData("daily-carry-day")); moveOpenTasksToDay(fromDay, i); return; } catch { /* ignore */ }
                           }
                         }}
-                      className={`group/day relative flex items-center justify-center shrink-0 ${wide ? "w-7 h-7" : "w-[34px] h-11"} ${
+                      className={`group/day relative flex items-center justify-center shrink-0 ${wide ? "w-7 h-7" : "w-[26px] h-11"} ${
                         band ? "bg-theme-active" : ""
                       } ${band && !visibleDays.includes(i - 1) ? "rounded-l-full" : ""} ${band && !visibleDays.includes(i + 1) ? "rounded-r-full" : ""}`}
                     >
@@ -5225,7 +5266,9 @@ export default function WeekPlan({ onOpenNote }: { onOpenNote: (path: string, na
           {/* Then what is shown. One line, kept that way by giving up a
               cluster rather than a line — wrapping here moves everything
               under it on the very press you are making. */}
-          <div ref={clusterRow} className={`flex gap-1 items-center flex-wrap justify-end text-sm ${wide ? "flex-1 min-w-0" : "w-full"}`}>
+          {(() => {
+            const items: { id: ToolbarId; node: React.ReactNode }[] = [
+              { id: "goals", node: (<>
               {/* Goals. It used to be a full-width amber banner on a row of
                   its own, which is a lot of header for a line of text you
                   write on Monday and read on Friday. It is a chip on this
@@ -5236,7 +5279,7 @@ export default function WeekPlan({ onOpenNote }: { onOpenNote: (path: string, na
               {!readOnly && (
                 <button
                   onClick={() => setGoalsExpanded(!goalsExpanded)}
-                  className="mr-auto shrink-0 inline-flex items-center gap-1 rounded-lg px-1.5 py-1"
+                  className="shrink-0 inline-flex items-center gap-1 rounded-lg px-1.5 py-1"
                   style={{ border: "1px solid var(--amber-border)", backgroundColor: "var(--amber-bg)" }}
                   title={hasGoals
                     ? `${goalsAsList.length} goal${goalsAsList.length === 1 ? "" : "s"} this week — ${goalsAsList.join(" · ")}`
@@ -5251,6 +5294,8 @@ export default function WeekPlan({ onOpenNote }: { onOpenNote: (path: string, na
                   <span className="inline-flex opacity-60" style={{ color: "var(--amber-text)" }}><Disclosure open={goalsExpanded} size={10} /></span>
                 </button>
               )}
+              </>) },
+              { id: "tag", node: (<>
               {/* Context filter — toggleable chips, combine freely; only when contexts are configured.
                   Core three always show; custom contexts only when present in this week or selected. */}
               {ctxEnabled && (
@@ -5285,6 +5330,8 @@ export default function WeekPlan({ onOpenNote }: { onOpenNote: (path: string, na
                   </button>
                 </Cluster>
               )}
+              </>) },
+              { id: "filter", node: (<>
               {/* Filter cluster: grouping, group dropdown, done visibility */}
               <Cluster kind="filter" label="Filter" open={openCluster === "filter"} onToggle={() => toggleCluster("filter")}
                   folded={isFolded("Filter")} onFold={(f) => setFolded("Filter", f)}
@@ -5329,6 +5376,8 @@ export default function WeekPlan({ onOpenNote }: { onOpenNote: (path: string, na
 
               </Cluster>
 
+              </>) },
+              { id: "view", node: (<>
               {/* View: one chip showing the current view, which opens a short
                   menu (Nowspace visual guidelines: "View folds to one chip").
                   A menu rather than an inline cluster, so choosing a view
@@ -5376,6 +5425,8 @@ export default function WeekPlan({ onOpenNote }: { onOpenNote: (path: string, na
                   </div>
                 )}
               </div>
+              </>) },
+              { id: "pin", node: (<>
               {/* Pin/unpin toggle */}
               <button
                 onClick={() => setPinFilters(!pinFilters)}
@@ -5388,7 +5439,49 @@ export default function WeekPlan({ onOpenNote }: { onOpenNote: (path: string, na
               >
                 <Icon name="pin" size={14} />
               </button>
-            </div>
+              </>) },
+            ];
+            const shown = items.filter((it) => !toolbarMoved.includes(it.id));
+            const moved = items.filter((it) => toolbarMoved.includes(it.id));
+            return (
+          <div ref={clusterRow} className="flex gap-1 items-center flex-nowrap text-sm flex-1 min-w-0">
+            {shown.map((it) => (
+              <React.Fragment key={it.id}>
+                {/* Each part keeps its natural width, so a part that does
+                    not fit shows as overflow rather than wrapping inside. */}
+                <div className="flex items-center gap-1 shrink-0">{it.node}</div>
+                {/* Goals sits by the week; everything after it to the right. */}
+                {it.id === "goals" && <span aria-hidden className="flex-1 min-w-0" />}
+              </React.Fragment>
+            ))}
+            {!shown.some((it) => it.id === "goals") && <span aria-hidden className="flex-1 min-w-0" />}
+            {moved.length > 0 && (
+              <div className="relative plan-pop shrink-0">
+                <button
+                  type="button"
+                  onClick={(e) => { e.stopPropagation(); setToolbarMoreOpen((o) => !o); }}
+                  aria-haspopup="true"
+                  aria-expanded={toolbarMoreOpen}
+                  aria-label={`More: ${moved.map((it) => TOOLBAR_LABEL[it.id]).join(", ")}`}
+                  title={`More: ${moved.map((it) => TOOLBAR_LABEL[it.id]).join(", ")}`}
+                  className="inline-flex items-center justify-center rounded-lg px-1.5 py-1 text-theme-secondary hover:text-theme transition-colors"
+                  style={{ border: "1px solid var(--border-strong)" }}
+                >
+                  <Icon name="more" size={16} />
+                </button>
+                {toolbarMoreOpen && (
+                  <div className="absolute right-0 top-full mt-1 z-40 w-max max-w-[calc(100vw-1rem)] p-2 rounded-lg shadow-lg flex flex-col items-end gap-2"
+                    style={{ backgroundColor: "var(--bg-secondary)", border: "1px solid var(--border-strong)" }}>
+                    {moved.map((it) => (
+                      <div key={it.id} className="flex flex-wrap items-center justify-end gap-1">{it.node}</div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+            );
+          })()}
           </div>
           </div>
       )}
