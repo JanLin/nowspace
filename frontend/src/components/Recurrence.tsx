@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { type RecurrenceTemplate } from "../api";
+import { Icon } from "./Icon";
 
 /* Recurring schedules — set and edited on the task itself via the ↻
    popover; there is no separate management layout. Tone rules, from the
@@ -268,7 +269,7 @@ export function RepeatPopover({ template, onSave, onPause, onStop, onClose, alig
               className="w-8 px-0.5 py-0.5 rounded text-center"
               style={{ background: "var(--bg)", color: "var(--text)", border: "1px solid var(--border)" }} />
             <button onClick={() => setEvery(Math.min(everyMax, clampedEvery + 1))}
-              className="px-1.5 rounded" style={{ background: "var(--bg-tertiary)", color: "var(--text-secondary)" }}>＋</button>
+              className="px-1.5 rounded" style={{ background: "var(--bg-tertiary)", color: "var(--text-secondary)" }}><Icon name="add" size={14} /></button>
             {kind === "interval" && <span>{intUnit === "w" ? "wk" : "d"}</span>}
           </div>
           {kind === "weekly" && (

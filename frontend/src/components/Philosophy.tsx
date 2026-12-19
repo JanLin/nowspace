@@ -1,3 +1,4 @@
+import { Icon } from "./Icon";
 // The Nowspace philosophy — why the app is shaped the way it is. Mirrors
 // docs/philosophy.md (the source for the future website); keep the two in
 // step when editing. Opened from the ? help menu.
@@ -20,11 +21,11 @@ const SECTIONS: { title: string; body: string[] }[] = [
     title: "When you're stuck, lean on the tools",
     body: [
       "Getting started, staying focused, and ignoring the rest are skills — and Nowspace carries small tools for each.",
-      "🎺 The focus horn and the pomodoro tomato: pick the one thing, bold it, start the timer. One task, one stretch of time.",
-      "🕶 Ultra-focus: everything except the task at hand disappears behind curtains until you're done. What you can't see can't tempt you.",
-      "🏷 Contexts: separate work, volunteer and private life — and during work hours, show only work. If you work from home, this is the fence that keeps private things from creeping into the workday.",
-      "📌 The pin: some private things genuinely must happen during work hours. Pin them — deliberate exceptions instead of an open gate.",
-      "🐘 The white elephant: when something feels too tough to start, break it into baby steps. The first step is usually laughably small. That's the point.",
+      "Focus (the compass needle) and the pomodoro timer: pick the one thing, bold it, start the timer. One task, one stretch of time.",
+      "Ultra-focus: everything except the task at hand disappears behind curtains until you're done. What you can't see can't tempt you.",
+      "Contexts: separate work, volunteer and private life — and during work hours, show only work. If you work from home, this is the fence that keeps private things from creeping into the workday.",
+      "The pin: some private things genuinely must happen during work hours. Pin them — deliberate exceptions instead of an open gate.",
+      "The white elephant (the steps icon): when something feels too tough to start, break it into baby steps. The first step is usually laughably small. That's the point.",
     ],
   },
   {
@@ -161,7 +162,7 @@ export default function Philosophy({ onClose }: { onClose: () => void }) {
         onClick={(e) => e.stopPropagation()}>
         <div className="flex items-center justify-between mb-1">
           <h2 className="text-base font-semibold" style={{ color: "var(--text)" }}>The Nowspace philosophy</h2>
-          <button onClick={onClose} className="text-lg leading-none" style={{ color: "var(--text-tertiary)" }} aria-label="Close">✕</button>
+          <button onClick={onClose} className="text-lg leading-none" style={{ color: "var(--text-tertiary)" }} aria-label="Close" title="Close"><Icon name="close" size={18} /></button>
         </div>
         <p className="text-xs leading-relaxed mb-4" style={{ color: "var(--text-secondary)" }}>
           Nowspace exists so that <em>now</em> can be calm. Everything in it serves one

@@ -1,5 +1,6 @@
 import { useRef, useState } from "react";
 import type { NoteTab } from "../api";
+import { Icon } from "./Icon";
 
 /** The Notes tab strip: one sub-tab per open note.
  *
@@ -70,17 +71,18 @@ export default function NoteTabsStrip({
             <span className="max-w-[12rem] truncate">{tab.name}</span>
             <button
               onClick={(e) => { e.stopPropagation(); onTogglePin(tab.path); }}
-              className={`text-[10px] transition-opacity ${tab.pinned ? "opacity-100" : "opacity-0 group-hover/tab:opacity-50 hover:!opacity-100"}`}
+              className={`inline-flex transition-opacity ${tab.pinned ? "opacity-100 text-theme-active" : "opacity-0 group-hover/tab:opacity-100 text-theme-tertiary hover:text-theme"}`}
               title={tab.pinned ? "Unpin — may be closed to make room" : "Pin — keep this note open"}
+              aria-label={tab.pinned ? "Unpin note" : "Pin note"}
             >
-              📌
+              <Icon name="pin" size={12} />
             </button>
-            <button
+            <button aria-label="Close this note"
               onClick={(e) => { e.stopPropagation(); onClose(tab.path); }}
               className="text-[11px] leading-none px-0.5 opacity-0 group-hover/tab:opacity-60 hover:!opacity-100 transition-opacity"
               title="Close this note"
             >
-              ×
+              <Icon name="close" size={12} />
             </button>
           </div>
         );

@@ -80,7 +80,7 @@ export default function DiaryPanel({ date, folder }: { date: string; folder: str
   return (
     <div className="rounded-lg p-3 space-y-2 max-md:h-full max-md:flex max-md:flex-col max-md:min-h-0" style={{ backgroundColor: "var(--bg-secondary)", border: "1px solid var(--border)" }}>
       <div className="flex items-center justify-between">
-        <h3 className="text-sm font-semibold" style={{ color: "var(--text)" }}>📔 Diary — {date}</h3>
+        <h3 className="text-sm font-semibold" style={{ color: "var(--text)" }}>Diary — {date}</h3>
         <span className="text-[10px]" style={{ color: "var(--text-tertiary)" }}>
           {status === "saving" ? "Saving…" : status === "saved" ? "Saved ✓" : ""}
         </span>

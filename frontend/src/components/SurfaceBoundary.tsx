@@ -30,7 +30,6 @@ export default class SurfaceBoundary extends React.Component<
     if (!this.state.error) return this.props.children;
     return (
       <div className="max-w-lg mx-auto text-center py-16 px-4" style={{ color: "var(--text-secondary)" }}>
-        <div className="text-3xl mb-2">🧩</div>
         <p className="text-sm" style={{ color: "var(--text)" }}>{this.props.name} stopped working.</p>
         <p className="text-xs mt-1">
           The rest of Nowspace is unaffected. The error is in the console, from

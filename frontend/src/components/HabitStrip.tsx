@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { api, type Habit } from "../api";
 import { normTime, shiftTime, nowHHMM } from "../timefmt";
+import { Icon, type IconName } from "./Icon";
 
 export interface HabitTime { start: string; minutes: number }
 
@@ -19,15 +20,15 @@ const DAY_INITIALS = ["M", "T", "W", "T", "F", "S", "S"];
  *  colour, which is what tells one group of habits from another. */
 const MET_GREEN = "var(--accent)";
 
-export const HABIT_DOMAIN: Record<string, { icon: string; color: string }> = {
-  body: { icon: "💪", color: "var(--text-secondary)" },
-  mind: { icon: "🧠", color: "var(--text-secondary)" },
-  soul: { icon: "🌿", color: "var(--text-secondary)" },
-  sleep: { icon: "😴", color: "var(--text-secondary)" },
+export const HABIT_DOMAIN: Record<string, { icon: IconName; color: string }> = {
+  body: { icon: "body", color: "var(--text-secondary)" },
+  mind: { icon: "mind", color: "var(--text-secondary)" },
+  soul: { icon: "soul", color: "var(--text-secondary)" },
+  sleep: { icon: "theme-dark", color: "var(--text-secondary)" },
 };
 
 export function habitDomainStyle(domain: string) {
-  return HABIT_DOMAIN[domain] || { icon: "🌱", color: "var(--text-secondary)" };
+  return HABIT_DOMAIN[domain] || { icon: "habits" as IconName, color: "var(--text-secondary)" };
 }
 
 /** The note that explains how — reference material, nothing more. Shown
@@ -50,10 +51,11 @@ export function HabitNoteLink({ note, onOpenNote }: {
         }).catch(() => {});
       }}
       onKeyDown={(e) => { if (e.key === "Enter") (e.target as HTMLElement).click(); }}
-      className="px-0.5 text-[10px] opacity-60 hover:opacity-100 cursor-pointer"
+      className="inline-flex px-0.5 text-theme-tertiary hover:text-theme cursor-pointer"
       title={`Open ${name}`}
+      aria-label={`Open ${name}`}
     >
-      📄
+      <Icon name="notes" size={12} />
     </span>
   );
 }
@@ -163,7 +165,14 @@ export default function HabitStrip({
         const met = weekMet(h);
         return (
           <div key={h.name} className="relative flex items-center">
-            <button
+            <button aria-label={
+                (h.period === "day"
+                  ? `${h.name} — daily`
+                  : `${h.name} — ${h.week_count}/${h.target} this week${h.morning ? " · morning" : ""}`)
+                + (noDay ? " · open a day to tick it"
+                   : doneThisDay ? ` · done this day ✓${dayCount > 1 ? ` (${dayCount}×)` : ""}` : " · not done this day")
+                + (met ? " · week's target reached" : "")
+              }
               onClick={() => handleTap(h)}
               title={
                 (h.period === "day"
@@ -191,7 +200,7 @@ export default function HabitStrip({
                 backgroundColor: met ? `color-mix(in srgb, ${MET_GREEN} 20%, var(--bg))` : "var(--bg)",
               }}
             >
-              <span>{doneThisDay ? "✓" : icon}</span>
+              <Icon name={doneThisDay ? "saved" : icon} size={12} />
               <span className="font-medium">{h.name}</span>
               {h.period === "week" && (
                 <span className="opacity-70">{h.week_count}/{h.target}</span>
@@ -240,8 +249,9 @@ export default function HabitStrip({
                   className="ml-0.5 px-1 rounded text-[11px] font-bold cursor-pointer hover:opacity-80"
                   style={{ backgroundColor: "var(--bg-tertiary)", color: "var(--text-secondary)" }}
                   title={`Not actually done — take this day's ${h.name} back`}
+                  aria-label={`Take back ${h.name}`}
                 >
-                  ↩
+                  <Icon name="undo" size={12} />
                 </span>
               )}
             </button>

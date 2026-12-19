@@ -9,6 +9,7 @@ import {
 } from "../contexts";
 import { normTime } from "../timefmt";
 import { Cluster, CLUSTER_LABEL, useFoldedClusters, useOneRowClusters } from "../clusters";
+import { Icon, Disclosure } from "./Icon";
 
 /* Where the time goes: month log, per-area/company/sub-project sums, and a
    per-day invoice summary per company. Filtering mirrors the Plan tab
@@ -733,9 +734,9 @@ export default function TimeTab({ active = true }: { active?: boolean }) {
           </div>
           {mode !== "custom" ? (
             <>
-              <button onClick={() => periodNav(-1)} className="px-1.5 rounded hover:bg-theme-tertiary text-theme-secondary">«</button>
+              <button onClick={() => periodNav(-1)} className="px-1.5 rounded hover:bg-theme-tertiary text-theme-secondary"><Icon name="week-previous" size={16} /></button>
               <span className="text-sm font-semibold" style={{ color: "var(--text)" }}>{periodLabel}</span>
-              <button onClick={() => periodNav(1)} className="px-1.5 rounded hover:bg-theme-tertiary text-theme-secondary">»</button>
+              <button onClick={() => periodNav(1)} className="px-1.5 rounded hover:bg-theme-tertiary text-theme-secondary"><Icon name="week-next" size={16} /></button>
             </>
           ) : (
             <>
@@ -793,9 +794,9 @@ export default function TimeTab({ active = true }: { active?: boolean }) {
               ? { border: "1px solid var(--accent)", backgroundColor: "var(--bg-active)", color: "var(--text-active)" }
               : { border: "1px solid var(--border)" }}
             title={showChart ? "Hide the distribution — give the log the whole width" : "Show the distribution beside the log"}>
-            <span aria-hidden className="text-[11px] leading-none"
-              style={{ color: showChart ? "var(--accent)" : "var(--text-tertiary)" }}>
-              {showChart ? "◕" : "○"}
+            <span aria-hidden className="inline-flex leading-none"
+              style={{ color: showChart ? "var(--text-active)" : "var(--text-tertiary)" }}>
+              <Icon name="chart" size={14} />
             </span>
             <span className={CLUSTER_LABEL} style={{ color: "var(--text-tertiary)" }}>Chart</span>
           </button>
@@ -831,9 +832,9 @@ export default function TimeTab({ active = true }: { active?: boolean }) {
               className="flex-1 min-w-[10rem] px-2 py-1 rounded text-xs font-medium"
               style={{ backgroundColor: "var(--bg)", color: "var(--text)", border: "1px solid var(--border)" }} />
             {running ? (
-              <button onClick={stopEntry} className="px-2.5 py-1 rounded bg-[var(--red-bg)] text-[var(--red-text)] text-xs font-medium hover:bg-[var(--red-bg)] shrink-0">■ Stop</button>
+              <button onClick={stopEntry} className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-theme-tertiary text-theme text-xs font-medium hover:bg-[var(--border-strong)] shrink-0"><Icon name="timer-stop" size={14} /> Stop</button>
             ) : (
-              <button onClick={submitEntry} className="px-2.5 py-1 rounded bg-[var(--accent)] text-on-accent text-xs font-medium hover:opacity-90 shrink-0">▶ Start</button>
+              <button onClick={submitEntry} className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-[var(--accent)] text-on-accent text-xs font-medium hover:opacity-90 shrink-0"><Icon name="timer-start" size={14} /> Start</button>
             )}
           </div>
           {!running && (
@@ -907,9 +908,9 @@ export default function TimeTab({ active = true }: { active?: boolean }) {
                             className="w-36 px-1 py-0.5 rounded text-xs shrink-0"
                             style={{ backgroundColor: "var(--bg)", color: "var(--text)", border: "1px solid var(--border)" }} />
                         ) : (
-                          <span className="relative w-4 h-4 shrink-0 opacity-0 group-hover:opacity-60 hover:!opacity-100"
+                          <span className="relative inline-flex w-4 h-4 shrink-0 opacity-0 group-hover:opacity-100 text-theme-tertiary hover:text-theme"
                             title={sub ? `${company}/${sub} — file under another sub-project, make a new one, or none` : `File under one of ${company}'s sub-projects, or make the first`}>
-                            <span style={{ color: "var(--text-secondary)" }}>🏷</span>
+                            <Icon name="tag" size={16} />
                             <select value={sub}
                               onChange={(ev) => {
                                 if (ev.target.value === NEW_SUB) { setNamingSubFor(key); return; }
@@ -922,16 +923,18 @@ export default function TimeTab({ active = true }: { active?: boolean }) {
                             </select>
                           </span>
                         ))}
-                        <span className="relative w-4 h-4 shrink-0 opacity-0 group-hover:opacity-60 hover:!opacity-100" title="Move to another date">
-                          <span style={{ color: "var(--text-secondary)" }}>📅</span>
+                        <span className="relative inline-flex w-4 h-4 shrink-0 opacity-0 group-hover:opacity-100 text-theme-tertiary hover:text-theme" title="Move to another date">
+                          <Icon name="date" size={16} />
                           <input type="date" defaultValue={e.date}
                             onChange={(ev) => moveEntryDate(e, ev.target.value)}
                             className="absolute inset-0 w-4 h-4 opacity-0 cursor-pointer" />
                         </span>
                         <button onClick={() => startEntry(e.text)} title="Continue this activity now"
-                          className="opacity-0 group-hover:opacity-60 hover:!opacity-100 text-theme-active">▶</button>
+                          aria-label="Continue this activity now"
+                          className="inline-flex opacity-0 group-hover:opacity-100 text-theme-tertiary hover:text-theme"><Icon name="timer-start" size={16} /></button>
                         <button onClick={() => deleteEntry(e)} title="Delete entry"
-                          className="opacity-0 group-hover:opacity-60 hover:!opacity-100 text-[var(--red-text)]">✕</button>
+                          aria-label="Delete entry"
+                          className="inline-flex opacity-0 group-hover:opacity-100 text-theme-tertiary hover:text-[var(--red-text)]"><Icon name="delete" size={16} /></button>
                       </div>
                     );
                   })}
@@ -1050,7 +1053,7 @@ export default function TimeTab({ active = true }: { active?: boolean }) {
                         title={s.label === "Other" ? undefined : "Tap to filter the entries and show the breakdown"}>
                         <span className="w-2 h-2 rounded-[2px] shrink-0" style={{ backgroundColor: s.color }} />
                         <span className="flex-1 truncate capitalize" style={{ color: "var(--text)" }}>
-                          {s.label !== "Other" && <span className="mr-0.5" style={{ color: "var(--text-tertiary)" }}>{expandedSlice === s.label ? "▾" : "▸"}</span>}
+                          {s.label !== "Other" && <span className="mr-0.5 inline-flex align-middle" style={{ color: "var(--text-tertiary)" }}><Disclosure open={expandedSlice === s.label} size={10} /></span>}
                           {s.label}
                         </span>
                         <span className="font-mono" style={{ color: "var(--text-secondary)" }}>{fmtH(s.minutes, false)}</span>

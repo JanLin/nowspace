@@ -36,6 +36,7 @@ import {
   stripBucketMeta, bucketEnteredWeek, bucketAgeKey, isMonthHorizon, dueHorizon,
   BUCKET_META_RE, bucketAnchorKey,
 } from "../contexts";
+import { Icon, Disclosure } from "./Icon";
 
 const WIKI_LINK_RE = /\[\[([^\]|]+)(?:\|([^\]]+))?\]\]/g;
 
@@ -1098,11 +1099,11 @@ export default function Bucket({ onOpenNote }: { onOpenNote: (path: string, name
   const linkFactIcon = (idx: number, group: string, links: TaskLink[]) => (
     <button {...linkIconProps(idx, group, links)}
       style={{ touchAction: "manipulation" }}
-      className="text-xs ml-1 align-baseline opacity-80 hover:opacity-100 select-none"
+      className="ml-1 inline-flex align-middle text-theme-active hover:text-theme select-none"
       title={links.length === 1
         ? `Open ${links[0].display_text || links[0].name} — hold to change or remove`
         : `${links.length} linked notes — hold to manage`}>
-      🔗{links.length > 1 && <sup className="text-[8px] font-bold">{links.length}</sup>}
+      <Icon name="notes" size={14} />{links.length > 1 && <sup className="text-[8px] font-bold">{links.length}</sup>}
     </button>
   );
 
@@ -1548,7 +1549,7 @@ export default function Bucket({ onOpenNote }: { onOpenNote: (path: string, name
             ? { background: "var(--amber-bg)", color: "var(--amber-text)", border: "1px solid var(--amber-border)" }
             : { background: "var(--bg-tertiary)", color: "var(--text-secondary)" }}
           title="The weekly review: reconcile slips, check Shaping, refill slots, set the week's line. ~5 minutes.">
-          🧭 Review{reviewDue ? " · due" : ""}
+          Review{reviewDue ? " · due" : ""}
         </button>}
         {ctxEnabled && (
           <Cluster kind="tag" label="Tag" open={openCluster === "tag"} onToggle={() => toggleCluster("tag")}
@@ -1604,14 +1605,14 @@ export default function Bucket({ onOpenNote }: { onOpenNote: (path: string, name
             <button onClick={() => setStatsOpen(true)}
               className="text-[10px] px-1.5 py-0.5 rounded transition-colors" style={{ background: 'var(--bg-tertiary)', color: 'var(--text-secondary)' }}
               title="Funnel diagnostics — time in stage, Shaping exits, slip rate. System metrics only.">
-              📊 Stats
+              Stats
             </button>
           )}
           {handoffOn && (
             <button onClick={() => setHandoffOpen(true)}
               className="text-[10px] px-1.5 py-0.5 rounded transition-colors" style={{ background: 'var(--bg-tertiary)', color: 'var(--text-secondary)' }}
               title="Agent handoff — drafting / in flight / returned. Opens, empties, closes.">
-              🤝 Handoff
+              Handoff
             </button>
           )}
         </Cluster>
@@ -1636,8 +1637,9 @@ export default function Bucket({ onOpenNote }: { onOpenNote: (path: string, name
               {name} <span className="text-[10px] opacity-60">({count})</span>
             </button>
             <button onClick={() => togglePin(name)} title={data.pinned_groups.includes(name) ? "Unpin" : "Pin"}
-              className={`text-[10px] transition-opacity ${data.pinned_groups.includes(name) ? "text-[var(--amber-text)]" : "text-theme-disabled hover:text-[var(--amber-text)]"}`}>
-              ⭐
+              aria-label={data.pinned_groups.includes(name) ? "Unpin" : "Pin"}
+              className={`inline-flex transition-colors ${data.pinned_groups.includes(name) ? "text-theme-active" : "text-theme-disabled hover:text-theme-secondary"}`}>
+              <Icon name="pin" size={12} />
             </button>
           </div>
         ))}
@@ -1686,8 +1688,9 @@ export default function Bucket({ onOpenNote }: { onOpenNote: (path: string, name
           pinFilters ? "text-theme-disabled hover:text-theme-secondary" : "text-theme-active hover:text-theme-active"
         }`}
         title={pinFilters ? "Unpin toolbar" : "Pin toolbar"}
+        aria-label={pinFilters ? "Unpin toolbar" : "Pin toolbar"}
       >
-        📌
+        <Icon name="pin" size={14} />
       </button>
       </div>
 
@@ -1699,7 +1702,7 @@ export default function Bucket({ onOpenNote }: { onOpenNote: (path: string, name
               style={{ backgroundColor: "var(--bg-secondary)", border: "1px solid var(--border-strong)" }}>
               <div className="flex items-center gap-3">
                 <span style={{ color: "var(--text)" }}>
-                  🔁 {dupeGroups.length} duplicate {dupeGroups.length === 1 ? "set" : "sets"} found
+                  {dupeGroups.length} duplicate {dupeGroups.length === 1 ? "set" : "sets"} found
                   ({dupeGroups.reduce((n, g) => n + g.length - 1, 0)} redundant cop{dupeGroups.reduce((n, g) => n + g.length - 1, 0) === 1 ? "y" : "ies"})
                 </span>
                 <button onClick={mergeDupes}
@@ -1772,15 +1775,15 @@ export default function Bucket({ onOpenNote }: { onOpenNote: (path: string, name
                       {links.length > 0 && (
                         <button {...linkIconProps(i, parseGroup(t.text).group, links)}
                           style={{ touchAction: "manipulation" }}
-                          className="shrink-0 text-[10px] opacity-80 hover:opacity-100 select-none"
+                          className="shrink-0 inline-flex text-theme-active hover:text-theme select-none"
                           title={links.length === 1
                             ? `Open ${links[0].display_text || links[0].name} — hold to change or remove`
                             : `${links.length} linked notes — hold to manage`}>
-                          🔗{links.length > 1 && <sup className="text-[8px] font-bold">{links.length}</sup>}
+                          <Icon name="notes" size={14} />{links.length > 1 && <sup className="text-[8px] font-bold">{links.length}</sup>}
                         </button>
                       )}
                       <button onClick={() => deleteTask(i)} title="Drop — delete this task"
-                        className="shrink-0 glyph-action hover:text-[var(--red-text)]">✕</button>
+                        aria-label="Delete this task" className="shrink-0 inline-flex glyph-action hover:text-[var(--red-text)]"><Icon name="delete" size={14} /></button>
                     </div>
                     <div className="flex items-center gap-1 text-[9px]" style={{ color: "var(--text-tertiary)" }}>
                       {(() => {
@@ -1791,7 +1794,7 @@ export default function Bucket({ onOpenNote }: { onOpenNote: (path: string, name
                           </span>
                         );
                       })()}
-                      {t.waiting && <span>⏳</span>}
+                      {t.waiting && <span className="inline-flex text-theme-active" title="Waiting"><Icon name="waiting" size={12} /></span>}
                     </div>
                   </div>
                 );
@@ -1820,7 +1823,7 @@ export default function Bucket({ onOpenNote }: { onOpenNote: (path: string, name
                           style={{ color: "var(--text-secondary)" }}
                           title={isGroupCollapsed(g) ? "Expand group" : "Collapse group"}
                         >
-                          <span className="text-[9px]" style={{ color: "var(--text-tertiary)" }}>{isGroupCollapsed(g) ? "▸" : "▾"}</span>
+                          <span className="inline-flex" style={{ color: "var(--text-tertiary)" }}><Disclosure open={!isGroupCollapsed(g)} size={10} /></span>
                           {g || "Un-grouped"} <span className="font-normal" style={{ color: "var(--text-tertiary)" }}>({its.length})</span>
                         </button>
                         {!isGroupCollapsed(g) && its.map(card)}
@@ -1863,7 +1866,7 @@ export default function Bucket({ onOpenNote }: { onOpenNote: (path: string, name
           <div className="rounded-xl p-2.5 space-y-1.5"
             style={{ background: "var(--bg-secondary)", border: "1px solid var(--amber-border)" }}>
             <div className="flex items-center gap-1.5">
-              <span className="text-xs font-semibold" style={{ color: "var(--text)" }}>🧠 Shaping</span>
+              <span className="text-xs font-semibold" style={{ color: "var(--text)" }}>Shaping</span>
               <span className={`text-[10px] font-mono px-1 rounded ${bindingItems.length >= bindingLimit ? "bg-theme-active text-theme-active font-bold" : ""}`}
                 style={bindingItems.length < bindingLimit ? { color: "var(--text-tertiary)" } : undefined}>
                 {bindingItems.length}/{bindingLimit}
@@ -1898,7 +1901,7 @@ export default function Bucket({ onOpenNote }: { onOpenNote: (path: string, name
                       ? `Open ${stripLinks[0].display_text || stripLinks[0].name} — hold to change or remove`
                       : stripLinks.length ? `${stripLinks.length} linked notes — hold to manage`
                       : "Link a vault note to this question"}>
-                    🔗{stripLinks.length > 1 && <sup className="text-[8px] font-bold">{stripLinks.length}</sup>}
+                    <Icon name="notes" size={14} />{stripLinks.length > 1 && <sup className="text-[8px] font-bold">{stripLinks.length}</sup>}
                   </button>
                   <span className="flex gap-1 opacity-0 group-hover/bind:opacity-100 transition-opacity max-sm:opacity-60">
                   <button onClick={() => setStageDialog({ idx: originalIdx, kind: "ready" })}
@@ -1933,7 +1936,7 @@ export default function Bucket({ onOpenNote }: { onOpenNote: (path: string, name
             className="flex-1 min-w-0 text-sm px-2.5 py-1.5 rounded-lg outline-none focus:ring-1 focus:ring-[var(--accent)]"
             style={{ background: "var(--bg-secondary)", color: "var(--text)", border: "1px solid var(--border)" }}
           />
-          <button
+          <button aria-label="Add to bucket"
             onClick={() => {
               const v = (quickAddRef.current?.value || "").trim();
               if (v) { quickAdd(v); if (quickAddRef.current) quickAddRef.current.value = ""; }
@@ -1942,7 +1945,7 @@ export default function Bucket({ onOpenNote }: { onOpenNote: (path: string, name
             style={{ backgroundColor: "var(--accent)" }}
             title="Add to bucket"
           >
-            ＋
+            <Icon name="add" size={16} />
           </button>
         </div>
         {(laneGroups ?? [{ ctx: "" as CtxName, sections }]).map(({ ctx, sections: laneSections }) => {
@@ -1974,10 +1977,10 @@ export default function Bucket({ onOpenNote }: { onOpenNote: (path: string, name
                   groupDragRef.current = null;
                   if (moving) setGroupContext(moving, ctx);
                 }}
-                title={`${ctx} — click to fold this tag's groups${groupDragRef.current ? "" : "; drag a group's ≡ here to re-tag it"}`}
+                title={`${ctx} — click to fold this tag's groups${groupDragRef.current ? "" : "; drag a group's grip handle here to re-tag it"}`}
               >
                 <span className="text-[10px] uppercase tracking-wide shrink-0" style={{ color: "var(--text-tertiary)" }}>
-                  {anyExpanded ? "▾" : "▸"} {ctx}
+                  <Disclosure open={anyExpanded} size={10} /> {ctx}
                 </span>
                 <span className="text-[10px] shrink-0" style={{ color: "var(--text-tertiary)", opacity: 0.7 }}>
                   {laneSections.length} {laneSections.length === 1 ? "group" : "groups"} · {taskCount}
@@ -1988,7 +1991,7 @@ export default function Bucket({ onOpenNote }: { onOpenNote: (path: string, name
           })()}
           {laneGroups && laneSections.length === 0 && (
             <p className="text-[10px] px-1 pb-1" style={{ color: "var(--text-tertiary)" }}>
-              No groups under this tag — drag one here by its ≡
+              No groups under this tag — drag one here by its grip handle
             </p>
           )}
           {laneSections.map((section, si) => {
@@ -2024,12 +2027,12 @@ export default function Bucket({ onOpenNote }: { onOpenNote: (path: string, name
                     style={{ color: "var(--text-tertiary)" }}
                     title={`Drag ${displayName} — reorder, or drop on a tag to re-tag it`}
                   >
-                    ≡
+                    <Icon name="drag" size={14} />
                   </span>
                 )}
-                <span className="text-[10px]" style={{ color: 'var(--text-tertiary)' }}>{isGroupCollapsed(section.name) ? "▸" : "▾"}</span> {displayName}
+                <span className="inline-flex" style={{ color: 'var(--text-tertiary)' }}><Disclosure open={!isGroupCollapsed(section.name)} size={12} /></span> {displayName}
                 <span className="text-[10px]" style={{ color: 'var(--text-tertiary)' }}>({section.items.length})</span>
-                <button
+                <button aria-label={`Add task to ${displayName}`}
                   onClick={(e) => {
                     e.stopPropagation();
                     if (isGroupCollapsed(section.name)) expandGroup(section.name);
@@ -2040,7 +2043,7 @@ export default function Bucket({ onOpenNote }: { onOpenNote: (path: string, name
                   style={{ color: 'var(--text-secondary)' }}
                   title={`Add task to ${displayName}`}
                 >
-                  ＋
+                  <Icon name="add" size={14} />
                 </button>
               </div>
             )}
@@ -2069,8 +2072,8 @@ export default function Bucket({ onOpenNote }: { onOpenNote: (path: string, name
 
                       {/* Wait icon — left side when active */}
                       {task.waiting && (
-                        <span className="text-xs cursor-pointer" title="Remove wait"
-                          onClick={(e) => { e.stopPropagation(); toggleWaiting(originalIdx); }}>⏳</span>
+                        <span className="inline-flex cursor-pointer text-theme-active" title="Remove wait" aria-label="Remove wait" role="button"
+                          onClick={(e) => { e.stopPropagation(); toggleWaiting(originalIdx); }}><Icon name="waiting" size={14} /></span>
                       )}
 
                       {/* Priority badge — click to set (A/B/C/D, - clears) */}
@@ -2147,10 +2150,10 @@ export default function Bucket({ onOpenNote }: { onOpenNote: (path: string, name
                           style={{ color: 'var(--text)' }}>
                           {renderWikiText(displayLabel, onOpenNote)}
                           {hasSubtasks && (
-                            <button onClick={(e) => { e.stopPropagation(); toggleExpandSubtasks(originalIdx); }}
-                              className="text-xs ml-1 align-baseline opacity-60 hover:opacity-100"
+                            <button aria-label={`${task.subtasks.length} steps — click to expand`} onClick={(e) => { e.stopPropagation(); toggleExpandSubtasks(originalIdx); }}
+                              className="ml-1 inline-flex align-middle text-theme-active hover:text-theme"
                               title={`${task.subtasks.length} steps — click to expand`}>
-                              🐘<sup className="text-[8px] font-bold">{task.subtasks.length}</sup>
+                              <Icon name="steps" size={14} /><sup className="text-[8px] font-bold">{task.subtasks.length}</sup>
                             </button>
                           )}
                           {hasLinks && linkFactIcon(originalIdx, parseGroup(task.text).group, taskLinks)}
@@ -2164,17 +2167,17 @@ export default function Bucket({ onOpenNote }: { onOpenNote: (path: string, name
                         const actions = (<>
                       {!task.waiting && (
                         <button onClick={(e) => { e.stopPropagation(); toggleWaiting(originalIdx); }}
-                          className="text-xs opacity-0 group-hover:opacity-30 hover:!opacity-100 transition-opacity"
-                          title="Mark as waiting">⏳</button>
+                          className="inline-flex text-theme-tertiary hover:text-theme transition-opacity opacity-0 group-hover:opacity-100"
+                          title="Mark as waiting" aria-label="Mark as waiting"><Icon name="waiting" size={14} /></button>
                       )}
 
                       {/* 🐘 Breaking it down is the offer; steps it already
                           has are a fact and ride after the text. */}
                       {!hasSubtasks && (
                         <button onClick={(e) => { e.stopPropagation(); startBreakdown(originalIdx); }}
-                          className="text-xs transition-opacity opacity-0 group-hover:opacity-30 hover:!opacity-100"
-                          title="Break down task">
-                          🐘
+                          className="inline-flex text-theme-tertiary hover:text-theme transition-opacity opacity-0 group-hover:opacity-100"
+                          title="Break down into steps" aria-label="Break down into steps">
+                          <Icon name="steps" size={14} />
                         </button>
                       )}
 
@@ -2183,9 +2186,9 @@ export default function Bucket({ onOpenNote }: { onOpenNote: (path: string, name
                       {!hasLinks && (
                         <button {...linkIconProps(originalIdx, parseGroup(task.text).group, taskLinks)}
                           style={{ touchAction: "manipulation" }}
-                          className="text-xs transition-opacity select-none opacity-0 group-hover:opacity-30 hover:!opacity-100"
-                          title="Link vault note">
-                          🔗
+                          className="inline-flex select-none text-theme-tertiary hover:text-theme transition-opacity opacity-0 group-hover:opacity-100"
+                          title="Link vault note" aria-label="Link vault note">
+                          <Icon name="notes" size={14} />
                         </button>
                       )}
 
@@ -2195,7 +2198,8 @@ export default function Bucket({ onOpenNote }: { onOpenNote: (path: string, name
                       {funnelOn && !task.recurrence_id && stageOf(task) !== "discarded" && (
                         <span className="relative">
                           <button onClick={(e) => { e.stopPropagation(); setRepeatPopover(originalIdx); }}
-                            className="text-xs opacity-0 group-hover:opacity-30 hover:!opacity-100 transition-opacity"
+                            className="text-xs text-theme-tertiary hover:text-theme transition-opacity opacity-0 group-hover:opacity-100"
+                            aria-label="Repeat this task"
                             title="Repeat this task — weekly or monthly, one copy at a time">↻</button>
                           {repeatPopover === originalIdx && (
                             <RepeatPopover template={null}
@@ -2208,8 +2212,8 @@ export default function Bucket({ onOpenNote }: { onOpenNote: (path: string, name
                       {/* 🏷 Move to group */}
                       <div className="relative group-pop">
                         <button onClick={(e) => { e.stopPropagation(); setGroupPicker(groupPicker === originalIdx ? null : originalIdx); }}
-                          className="text-xs opacity-0 group-hover:opacity-30 hover:!opacity-100 transition-opacity"
-                          title="Move to group">🏷</button>
+                          className="inline-flex text-theme-tertiary hover:text-theme transition-opacity opacity-0 group-hover:opacity-100"
+                          title="Move to group" aria-label="Move to group"><Icon name="move-to-group" size={14} /></button>
                         {groupPicker === originalIdx && (
                           <div className="absolute top-6 right-0 z-30 rounded-lg shadow-xl border p-2 min-w-[140px] max-h-48 overflow-y-auto" style={{ background: 'var(--bg)', borderColor: 'var(--border)' }}>
                             <div className="text-[10px] font-medium mb-1 px-1" style={{ color: 'var(--text-tertiary)' }}>Move to:</div>
@@ -2231,7 +2235,7 @@ export default function Bucket({ onOpenNote }: { onOpenNote: (path: string, name
 
                       {/* Delete */}
                       <button onClick={(e) => { e.stopPropagation(); deleteTask(originalIdx); }}
-                        className="text-xs glyph-action hover:text-[var(--red-text)] opacity-0 group-hover:opacity-100 transition-opacity">&times;</button>
+                        className="text-xs glyph-action hover:text-[var(--red-text)] opacity-0 group-hover:opacity-100 transition-opacity"><Icon name="delete" size={14} /></button>
                         </>);
                         const menuOpen = actionMenu === originalIdx;
                         return (
@@ -2241,13 +2245,13 @@ export default function Bucket({ onOpenNote }: { onOpenNote: (path: string, name
                                 screen, so this is measured on the row. */}
                             <div className="hidden @[28rem]:flex pointer-coarse:!hidden items-center gap-1.5 shrink-0">{actions}</div>
                             <div className="@[28rem]:hidden pointer-coarse:!block relative plan-pop shrink-0">
-                              <button
+                              <button aria-label="What you can do with this task"
                                 onClick={(e) => { e.stopPropagation(); setActionMenu(menuOpen ? null : originalIdx); }}
                                 className="px-1 leading-none rounded"
                                 style={{ color: "var(--text-secondary)" }}
                                 title="What you can do with this task"
                               >
-                                ⋯
+                                <Icon name="more" size={16} />
                               </button>
                               {menuOpen && (
                                 <div className="row-actions-menu absolute right-0 top-full mt-1 z-30 flex items-center gap-3 px-2.5 py-1.5 rounded-lg shadow-xl"
@@ -2305,7 +2309,7 @@ export default function Bucket({ onOpenNote }: { onOpenNote: (path: string, name
                                   onDragEnd={() => setSubDropTarget(null)}
                                   className="shrink-0 text-[10px] text-theme-disabled cursor-grab active:cursor-grabbing hover:text-theme-secondary select-none leading-none"
                                   title="Drag to reorder"
-                                >≡</span>
+                                ><Icon name="drag" size={12} /></span>
                               )}
                               <button onClick={() => toggleSubtaskDone(originalIdx, si)}
                                 className={`shrink-0 inline-flex items-center justify-center hover:opacity-70 ${sub.done ? "text-theme-active" : "text-theme-tertiary hover:text-theme-active"}`}>
@@ -2330,7 +2334,7 @@ export default function Bucket({ onOpenNote }: { onOpenNote: (path: string, name
                                   title="Promote to standalone bucket task">↑</button>
                               )}
                               <button onClick={() => deleteSubtask(originalIdx, si)}
-                                className={`text-[10px] glyph-action hover:text-[var(--red-text)] ${sub.done ? "ml-auto" : ""}`}>×</button>
+                                className={`text-[10px] glyph-action hover:text-[var(--red-text)] ${sub.done ? "ml-auto" : ""}`}><Icon name="close" size={12} /></button>
                             </div>
                             {/* Insert-after input */}
                             {breakdownIdx === originalIdx && addSubAfter === si && (
@@ -2430,7 +2434,7 @@ export default function Bucket({ onOpenNote }: { onOpenNote: (path: string, name
                   </span>
                   <span className="flex-1 truncate">{t.group ? `${t.group}: ` : ""}{t.title}</span>
                   <span className="text-[9px] shrink-0" style={{ color: "var(--text-tertiary)" }}>
-                    {t.state === "paused" ? "paused ⏸"
+                    {t.state === "paused" ? "paused"
                       : days !== null ? (wakeISO ? `review ≈ ${fmtDue(wakeISO)}` : "wakes in the review")
                       : ""}
                   </span>
@@ -2546,17 +2550,17 @@ export default function Bucket({ onOpenNote }: { onOpenNote: (path: string, name
                 : dirty ? "bg-theme-active text-theme-active"
                 : ""
             }`} style={!saved && !dirty ? { background: 'var(--bg-secondary)', color: 'var(--text-tertiary)' } : undefined}>
-            {saved ? "✓ Saved" : saving ? "Saving…" : dirty ? "Saving…" : "Auto-save"}
+            {saved ? <span className="inline-flex items-center gap-1"><Icon name="saved" size={12} />Saved</span> : saving ? "Saving…" : dirty ? "Saving…" : "Auto-save"}
           </button>
           <div className="flex items-center gap-0.5">
             <button onClick={performUndo} disabled={undoStack.current.length === 0}
-              className="px-1 py-0.5 rounded text-xs disabled:opacity-20 transition-colors"
-              style={{ color: 'var(--text-tertiary)' }}
-              title={`Undo (${undoStack.current.length}) — Ctrl+Z`}>↩</button>
+              className="inline-flex px-1 py-0.5 rounded disabled:opacity-20 transition-colors hover:text-[var(--text)]"
+              style={{ color: 'var(--text-tertiary)' }} aria-label="Undo"
+              title={`Undo (${undoStack.current.length}) — Ctrl+Z`}><Icon name="undo" size={14} /></button>
             <button onClick={performRedo} disabled={redoStack.current.length === 0}
-              className="px-1 py-0.5 rounded text-xs disabled:opacity-20 transition-colors"
-              style={{ color: 'var(--text-tertiary)' }}
-              title="Redo — Ctrl+Shift+Z">↪</button>
+              className="inline-flex px-1 py-0.5 rounded disabled:opacity-20 transition-colors hover:text-[var(--text)]"
+              style={{ color: 'var(--text-tertiary)' }} aria-label="Redo"
+              title="Redo — Ctrl+Shift+Z"><Icon name="redo" size={14} /></button>
           </div>
           <button onClick={fetchBucket} disabled={loading}
             className="px-2 py-0.5 rounded text-[10px] font-medium disabled:opacity-50 transition-colors" style={{ background: 'var(--bg-secondary)', color: 'var(--text-tertiary)' }}>
@@ -2564,9 +2568,9 @@ export default function Bucket({ onOpenNote }: { onOpenNote: (path: string, name
           </button>
           {externalChange && (
             <div className="flex items-center gap-1.5 text-[10px] text-theme-active">
-              <span>📄 File changed</span>
+              <span className="inline-flex items-center gap-1"><Icon name="notes" size={12} /> File changed</span>
               <button onClick={() => fetchBucket()} className="font-semibold underline">Reload</button>
-              <button onClick={() => setExternalChange(false)} className="text-theme-active">✕</button>
+              <button onClick={() => setExternalChange(false)} className="inline-flex text-theme-active" aria-label="Dismiss" title="Dismiss"><Icon name="close" size={12} /></button>
             </div>
           )}
         </div>

@@ -3,6 +3,7 @@ import MDEditor from "@uiw/react-md-editor";
 import { api } from "../api";
 import { findOpenAPs, markHarvested, markDropped, defaultSections, canonicalGroup, type FoundAP } from "../actionPoints";
 import { caretOffsetTop } from "../caretView";
+import { Icon, Disclosure } from "./Icon";
 
 const VAULT_NAME = "Home";
 const WIKI_LINK_RE = /\[\[([^\]|]+)(?:\|([^\]]+))?\]\]/g;
@@ -638,9 +639,8 @@ function APHarvest({ dayName, weekOffset, manualFile }: {
     <div className="mt-2">
       <button onClick={() => setOpen(!open)}
         className="w-full flex items-center gap-1.5 px-2 py-1.5 rounded-lg text-[11px] bg-[var(--amber-bg)] text-[var(--amber-text)] hover:bg-[var(--amber-bg)] transition-colors border border-[var(--amber-border)]">
-        <span>⚡</span>
         <span className="flex-1 text-left">{total} action point{total !== 1 ? "s" : ""} in linked notes</span>
-        <span className="text-[9px]">{open ? "▾" : "▸"}</span>
+        <Disclosure open={open} size={10} />
       </button>
       {open && (
         <div className="mt-1 border border-[var(--amber-border)] rounded-lg p-2 space-y-1.5"
@@ -655,7 +655,7 @@ function APHarvest({ dayName, weekOffset, manualFile }: {
             return (
             <div key={f.path}>
               <div className="text-[10px] font-medium text-theme-secondary mb-0.5">
-                📄 {f.name}{f.group && <span className="ml-1 text-theme-tertiary">→ {f.group}</span>}
+                <Icon name="notes" size={12} className="mr-0.5 -mt-px" />{f.name}{f.group && <span className="ml-1 text-theme-tertiary">→ {f.group}</span>}
               </div>
               {sections.map((sec) => {
                 const secKey = `${f.path}|${sec}`;
@@ -683,7 +683,7 @@ function APHarvest({ dayName, weekOffset, manualFile }: {
                             return next;
                           })}
                           className="flex-1 text-left hover:text-theme-secondary truncate">
-                          {isExpanded ? "▾" : "▸"} {sec} <span className="opacity-70">({secSelected}/{secAPs.length})</span>
+                          <Disclosure open={isExpanded} size={10} /> {sec} <span className="opacity-70">({secSelected}/{secAPs.length})</span>
                         </button>
                       </div>
                     )}
@@ -715,19 +715,21 @@ function APHarvest({ dayName, weekOffset, manualFile }: {
             ))}
             <button onClick={harvest} disabled={busy || selected.size === 0}
               title={`Put the ${selected.size} picked in the bucket — marks AP→ in the note, so they are never offered twice`}
-              className="px-2 py-1 bg-[var(--amber-text)] text-[var(--bg)] rounded text-[11px] disabled:opacity-50 hover:opacity-90 transition-colors">
-              {busy ? "…" : "🪣"}
+              aria-label="Put the picked in the bucket"
+              className="inline-flex items-center px-2 py-1 bg-[var(--accent)] text-on-accent rounded text-[11px] disabled:opacity-50 hover:opacity-90 transition-colors">
+              {busy ? "…" : <Icon name="bucket" size={14} />}
             </button>
             <button
               onClick={() => (confirmDrop ? dismiss() : setConfirmDrop(true))}
               onBlur={() => setConfirmDrop(false)}
               disabled={busy || selected.size === 0}
               title={`Not current any more — mark the ${selected.size} picked AP ✗ in the note so they stop being offered. Press twice.`}
+              aria-label="Drop the picked: not current"
               className="px-2 py-1 rounded text-[11px] font-medium border transition-colors disabled:opacity-50 hover:opacity-80"
               style={confirmDrop
                 ? { backgroundColor: "var(--text-secondary)", color: "var(--card)", borderColor: "var(--text-secondary)" }
                 : { color: "var(--text-secondary)", borderColor: "var(--border)" }}>
-              {confirmDrop ? `✗ ${selected.size}?` : "✗"}
+              {confirmDrop ? `Drop ${selected.size}?` : <Icon name="close" size={14} />}
             </button>
           </div>
         </div>

@@ -875,10 +875,10 @@ function TemplateQuestion({ template: t, error, onCadence, onTooBig, onDemote, o
       {mode === "demote" && (
         <div className="flex gap-1.5 items-center">
           <select value={domain} onChange={(e) => setDomain(e.target.value)} className={input} style={inputStyle}>
-            <option value="body">🌱 Body</option>
-            <option value="mind">🌱 Mind</option>
-            <option value="soul">🌱 Soul</option>
-            <option value="sleep">🌱 Sleep</option>
+            <option value="body">Body</option>
+            <option value="mind">Mind</option>
+            <option value="soul">Soul</option>
+            <option value="sleep">Sleep</option>
           </select>
           <button onClick={() => onDemote(domain)} className={`${opt} bg-theme-active text-theme-active`}
             title="Missing a pattern only breaks the pattern — nothing will be owed anymore">

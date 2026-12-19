@@ -27,17 +27,17 @@ plain files, the same folder, two views of one life.
 Getting started, staying focused, and ignoring the rest are skills — and
 Nowspace carries small tools for each:
 
-- **The focus horn (🎺) and the pomodoro tomato.** Pick the one thing, bold
-  it, start the timer. One task, one stretch of time.
+- **Focus (the compass needle) and the pomodoro timer.** Pick the one thing,
+  bold it, start the timer. One task, one stretch of time.
 - **Ultra-focus.** Everything except the task at hand disappears behind
   curtains until you're done. What you can't see can't tempt you.
 - **Contexts.** Separate work, volunteer and private life — and during work
   hours, show only work. If you work from home, this is the fence that keeps
   private things from creeping into the workday.
-- **The pin (📌).** Some private things genuinely must happen during work
+- **The pin.** Some private things genuinely must happen during work
   hours. Pin them — deliberate exceptions instead of an open gate.
-- **The white elephant (🐘).** When something feels too tough to start, break
-  it into baby steps. The first step is usually laughably small. That's the
+- **The white elephant (the steps icon).** When something feels too tough to
+  start, break it into baby steps. The first step is usually laughably small. That's the
   point.
 
 ## Big things shrink when you split them

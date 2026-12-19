@@ -6,6 +6,7 @@ import DiaryPanel from "./DiaryPanel";
 import NoteFilePicker from "./NoteFilePicker";
 import WeekPicker from "./WeekPicker";
 import TaskCheck from "./TaskCheck";
+import { Icon, Disclosure } from "./Icon";
 import { Cluster, CLUSTER_LABEL, useFoldedClusters, useOneRowClusters, useWide } from "../clusters";
 import VaultBrowser, { type VaultBrowserState } from "./VaultBrowser";
 import HabitStrip, { type HabitTime } from "./HabitStrip";
@@ -1031,12 +1032,12 @@ export default function WeekPlan({ onOpenNote }: { onOpenNote: (path: string, na
     <button
       {...linkIconProps(dayIdx, taskIdx, group, links)}
       style={{ touchAction: "manipulation" }}
-      className={`${size} ml-1 align-baseline text-theme-active hover:text-theme-active select-none`}
+      className={`${size} ml-1 inline-flex items-center align-middle text-theme-active hover:text-theme select-none`}
       title={links.length === 1
         ? `Open ${links[0].display_text || links[0].name} — hold to change or remove`
         : `${links.length} linked notes — hold to manage`}
     >
-      🔗{links.length > 1 && <sup className="text-[8px] font-bold">{links.length}</sup>}
+      <Icon name="notes" size={size === "text-sm" ? 16 : 12} />{links.length > 1 && <sup className="text-[8px] font-bold">{links.length}</sup>}
     </button>
   );
 
@@ -2920,12 +2921,12 @@ export default function WeekPlan({ onOpenNote }: { onOpenNote: (path: string, na
         ))}
       </div>
       <div className="flex gap-0.5 pt-0.5" style={{ borderTop: "1px solid var(--border)" }}>
-        {([["", "🪣", "Back into the bucket"], ["n", "n", "Bucket — this week"], ["nw", "nw", "Bucket — next week"], ["m", "m", "Bucket — next month"]] as const).map(([hz, lbl, tip]) => (
+        {([["", "bucket", "Back into the bucket"], ["n", "n", "Bucket — this week"], ["nw", "nw", "Bucket — next week"], ["m", "m", "Bucket — next month"]] as const).map(([hz, lbl, tip]) => (
           <button key={lbl} onClick={(e) => { e.stopPropagation(); setPriorityMenu(null); sendToBucket(dayIdx, taskIdx, hz); }}
             title={tip}
             className="px-1 py-0 rounded text-[10px] font-mono text-theme-secondary hover:bg-theme-active hover:text-theme-active"
             style={{ border: "1px solid var(--border)" }}>
-            {lbl}
+            {lbl === "bucket" ? <Icon name="bucket" size={12} className="-mt-px" /> : lbl}
           </button>
         ))}
       </div>
@@ -2970,7 +2971,7 @@ export default function WeekPlan({ onOpenNote }: { onOpenNote: (path: string, na
               : "Epic — ticking a step records it as a completed task for today"}
             className={`px-1 py-0 rounded text-[10px] font-medium ${isEpicText(task.text) ? "bg-[var(--amber-bg)] text-[var(--amber-text)] font-bold" : "text-theme-secondary"}`}
             style={!isEpicText(task.text) ? { border: "1px solid var(--border)" } : undefined}>
-            🐘 epic
+            <span className="inline-flex items-center gap-0.5"><Icon name="steps" size={12} /> epic</span>
           </button>
         </div>
       )}
@@ -3596,13 +3597,15 @@ export default function WeekPlan({ onOpenNote }: { onOpenNote: (path: string, na
                   onDragEnd={() => setSubDropTarget(null)}
                   className={`shrink-0 ${glyphSize} text-theme-disabled cursor-grab active:cursor-grabbing hover:text-theme-secondary select-none leading-none`}
                   title="Drag to reorder"
-                >≡</span>
+                ><Icon name="drag" size={14} /></span>
               )}
               <button
                 onClick={(e) => { e.stopPropagation(); toggleSubtaskDone(dayIdx, taskIdx, si); }}
-                className={`shrink-0 ${glyphSize} leading-none hover:opacity-70 ${sub.done ? "text-theme-active" : "text-theme-disabled hover:text-theme-active"}`}
+                aria-label={sub.done ? "Mark step not done" : "Mark step done"}
+                title={sub.done ? "Mark step not done" : "Mark step done"}
+                className={`shrink-0 inline-flex leading-none ${sub.done ? "text-theme-active" : "text-theme-tertiary hover:text-theme-active"}`}
               >
-                {sub.done ? "\u2713" : "\u25CB"}
+                <Icon name={sub.done ? "task-done" : "task-open"} size={14} />
               </button>
               {editingSubtask?.dayIdx === dayIdx && editingSubtask?.taskIdx === taskIdx && editingSubtask?.subIdx === si ? (
                 <EditInput
@@ -3631,9 +3634,10 @@ export default function WeekPlan({ onOpenNote }: { onOpenNote: (path: string, na
               )}
               <button
                 onClick={(e) => { e.stopPropagation(); deleteSubtask(dayIdx, taskIdx, si); }}
+                aria-label="Delete step" title="Delete step"
                 className={`shrink-0 ${glyphSize} glyph-action hover:text-[var(--red-text)] opacity-0 group-hover/sub:opacity-100 transition-opacity sub-action`}
               >
-                &times;
+                <Icon name="delete" size={14} />
               </button>
             </div>
             {/* Insert-after input */}
@@ -3739,7 +3743,7 @@ export default function WeekPlan({ onOpenNote }: { onOpenNote: (path: string, na
           className={`break-words flex-1 ${task.focused && !task.done ? "font-bold" : ""} ${task.done ? "text-theme-tertiary line-through" : "cursor-text hover:text-theme-active"}`}
           style={!task.done ? { color: "var(--text)" } : undefined}
         >
-          {task.waiting && <span className="mr-0.5 cursor-pointer" title="Remove wait" onClick={(e) => { e.stopPropagation(); toggleWaiting(dayIdx, taskIdx); }}>⏳</span>}
+          {task.waiting && <span className="mr-0.5 inline-flex align-middle cursor-pointer text-theme-active" title="Remove wait" aria-label="Remove wait" role="button" onClick={(e) => { e.stopPropagation(); toggleWaiting(dayIdx, taskIdx); }}><Icon name="waiting" size={12} /></span>}
           {renderSubChip(displayText)}
           {renderLinkedText(parseSub(displayText).label)}
           {task.links?.length > 0 && linkFactIcon(dayIdx, taskIdx, group || parseGroup(task.text).group, task.links, "text-[10px]")}
@@ -3833,7 +3837,7 @@ export default function WeekPlan({ onOpenNote }: { onOpenNote: (path: string, na
             className={`flex-1 ${task.focused && !task.done ? "font-bold" : ""} ${task.done ? "line-through" : "cursor-text hover:text-theme-active"}`}
             style={{ color: task.done ? "var(--text-tertiary)" : "var(--text)" }}
           >
-            {task.waiting && <span className="mr-1 cursor-pointer" title="Remove wait" onClick={(e) => { e.stopPropagation(); toggleWaiting(dayIdx, taskIdx); }}>⏳</span>}
+            {task.waiting && <span className="mr-1 inline-flex align-middle cursor-pointer text-theme-active" title="Remove wait" aria-label="Remove wait" role="button" onClick={(e) => { e.stopPropagation(); toggleWaiting(dayIdx, taskIdx); }}><Icon name="waiting" size={16} /></span>}
             {renderSubChip(displayText)}
             {renderLinkedText(parseSub(displayText).label)}
             {/* What the task IS, carried with its text: steps, links, focus,
@@ -3842,10 +3846,10 @@ export default function WeekPlan({ onOpenNote }: { onOpenNote: (path: string, na
             {task.subtasks?.length > 0 && (
               <button
                 onClick={(e) => { e.stopPropagation(); toggleExpandSubtasks(dayIdx, taskIdx); }}
-                className="text-sm ml-1 align-baseline"
+                className="ml-1 inline-flex items-center align-middle text-theme-active"
                 title={`${task.subtasks.length} step${task.subtasks.length > 1 ? "s" : ""}${isEpicText(task.text) ? " left in this epic — ticking one records it to today" : ""} — click to ${expandedSubtasks.has(`${dayIdx}-${taskIdx}`) ? "collapse" : "expand"}`}
               >
-                🐘{isEpicText(task.text) && <sup className="text-[8px] font-bold text-[var(--amber-text)]">{task.subtasks.length}</sup>}
+                <Icon name="steps" size={16} />{isEpicText(task.text) && <sup className="text-[8px] font-bold text-[var(--amber-text)]">{task.subtasks.length}</sup>}
               </button>
             )}
             {task.links?.length > 0 && linkFactIcon(dayIdx, taskIdx, group || parseGroup(task.text).group, task.links, "text-sm")}
@@ -3856,19 +3860,21 @@ export default function WeekPlan({ onOpenNote }: { onOpenNote: (path: string, na
                   toggleFocus(dayIdx, taskIdx);
                   if (pomodoro?.taskIdx === taskIdx && pomodoro?.dayIdx === dayIdx) stopPomodoro();
                 }}
-                className="text-sm ml-1 align-baseline"
+                className="ml-1 inline-flex align-middle text-theme-active"
                 title="Remove focus"
+                aria-label="Remove focus"
               >
-                🎺
+                <Icon name="focus" size={16} />
               </button>
             )}
             {ctxEnabled && !task.done && pinned && (
               <button
                 onClick={(e) => { e.stopPropagation(); togglePinned(dayIdx, taskIdx); }}
-                className="text-sm ml-1 align-baseline"
+                className="ml-1 inline-flex align-middle text-theme-active"
                 title="Unpin — stop showing during Work mode"
+                aria-label="Unpin"
               >
-                📌
+                <Icon name="pin" size={16} />
               </button>
             )}
           </span>
@@ -3908,20 +3914,22 @@ export default function WeekPlan({ onOpenNote }: { onOpenNote: (path: string, na
         {!task.done && !task.waiting && (
           <button
             onClick={(e) => { e.stopPropagation(); toggleWaiting(dayIdx, taskIdx); }}
-            className="shrink-0 text-sm transition-opacity opacity-0 group-hover:opacity-30 hover:!opacity-100"
+            className="shrink-0 inline-flex text-theme-tertiary hover:text-theme transition-opacity opacity-0 group-hover:opacity-100"
             title="Mark as waiting"
+            aria-label="Mark as waiting"
           >
-            ⏳
+            <Icon name="waiting" size={16} />
           </button>
         )}
         {/* Start time tracking (auto-pauses whatever was running) */}
         {!task.done && (
           <button
             onClick={(e) => { e.stopPropagation(); startTracking(task); }}
-            className="shrink-0 text-sm transition-opacity opacity-0 group-hover:opacity-30 hover:!opacity-100"
+            className="shrink-0 inline-flex text-theme-tertiary hover:text-theme transition-opacity opacity-0 group-hover:opacity-100"
             title="Track time on this task"
+            aria-label="Track time on this task"
           >
-            ▶
+            <Icon name="timer-start" size={16} />
           </button>
         )}
         {/* Pinning is the offer; a pin that's set is a fact and rides after
@@ -3929,10 +3937,11 @@ export default function WeekPlan({ onOpenNote }: { onOpenNote: (path: string, na
         {ctxEnabled && !task.done && taskCtx !== "work" && !pinned && (
           <button
             onClick={(e) => { e.stopPropagation(); togglePinned(dayIdx, taskIdx); }}
-            className="shrink-0 text-sm transition-opacity opacity-0 group-hover:opacity-30 hover:!opacity-100"
+            className="shrink-0 inline-flex text-theme-tertiary hover:text-theme transition-opacity opacity-0 group-hover:opacity-100"
             title="Pin — show during Work mode"
+            aria-label="Pin for Work mode"
           >
-            📌
+            <Icon name="pin" size={16} />
           </button>
         )}
         {!task.done && !task.focused && (
@@ -3942,10 +3951,11 @@ export default function WeekPlan({ onOpenNote }: { onOpenNote: (path: string, na
               toggleFocus(dayIdx, taskIdx);
               setPomodoroPrompt({ dayIdx, taskIdx, taskText: task.text });
             }}
-            className="shrink-0 text-sm transition-opacity opacity-0 group-hover:opacity-30 hover:!opacity-100"
-            title="Set as focus"
+            className="shrink-0 inline-flex text-theme-tertiary hover:text-theme transition-opacity opacity-0 group-hover:opacity-100"
+            title="Needs extra focus"
+            aria-label="Needs extra focus"
           >
-            🎺
+            <Icon name="focus" size={16} />
           </button>
         )}
         {/* Breaking a task down is the offer; steps it already has are a
@@ -3953,10 +3963,11 @@ export default function WeekPlan({ onOpenNote }: { onOpenNote: (path: string, na
         {!task.done && !(task.subtasks?.length > 0) ? (
           <button
             onClick={(e) => { e.stopPropagation(); startBreakdown(dayIdx, taskIdx); }}
-            className="shrink-0 text-sm opacity-0 group-hover:opacity-30 hover:!opacity-100 transition-opacity"
+            className="shrink-0 inline-flex text-theme-tertiary hover:text-theme transition-opacity opacity-0 group-hover:opacity-100"
             title="Break down into steps (white elephant)"
+            aria-label="Break down into steps"
           >
-            🐘
+            <Icon name="steps" size={16} />
           </button>
         ) : null}
         {/* Adding a link is the offer that lives here; a link the task
@@ -3968,10 +3979,11 @@ export default function WeekPlan({ onOpenNote }: { onOpenNote: (path: string, na
             <button
               {...linkIconProps(dayIdx, taskIdx, taskGroup, [])}
               style={{ touchAction: "manipulation" }}
-              className="shrink-0 text-sm transition-opacity select-none opacity-0 group-hover:opacity-30 hover:!opacity-100"
+              className="shrink-0 inline-flex select-none text-theme-tertiary hover:text-theme transition-opacity opacity-0 group-hover:opacity-100"
               title={`Add notes${taskGroup ? ` for ${taskGroup}` : ""}`}
+              aria-label="Add notes"
             >
-              🔗
+              <Icon name="notes" size={16} />
             </button>
           );
         })()}
@@ -3984,10 +3996,11 @@ export default function WeekPlan({ onOpenNote }: { onOpenNote: (path: string, na
                 e.stopPropagation();
                 setGroupPicker(groupPicker?.dayIdx === dayIdx && groupPicker?.taskIdx === taskIdx ? null : { dayIdx, taskIdx });
               }}
-              className="shrink-0 text-theme-tertiary hover:text-theme-active opacity-0 group-hover:opacity-100 transition-opacity text-xs"
+              className="shrink-0 inline-flex text-theme-tertiary hover:text-theme opacity-0 group-hover:opacity-100 transition-opacity"
               title="Move to group"
+              aria-label="Move to group"
             >
-              🏷
+              <Icon name="move-to-group" size={16} />
             </button>
             {groupPicker?.dayIdx === dayIdx && groupPicker?.taskIdx === taskIdx && (
               <div className="absolute bottom-6 right-0 z-30 rounded-lg shadow-xl border p-2 min-w-[140px] max-h-48 overflow-y-auto" style={{ backgroundColor: "var(--card)", borderColor: "var(--card-border)" }}>
@@ -4083,12 +4096,12 @@ export default function WeekPlan({ onOpenNote }: { onOpenNote: (path: string, na
             )}
           </div>
         )}
-        <button
+        <button aria-label="Delete task"
           onClick={(e) => { e.stopPropagation(); deleteTask(dayIdx, taskIdx); }}
           className="shrink-0 text-theme-tertiary hover:text-[var(--red-text)] opacity-0 group-hover:opacity-100 transition-opacity"
           title="Delete task"
         >
-          &times;
+          <Icon name="delete" size={14} />
         </button>
           </>);
           const menuOpen = actionMenu?.dayIdx === dayIdx && actionMenu?.taskIdx === taskIdx;
@@ -4102,13 +4115,13 @@ export default function WeekPlan({ onOpenNote }: { onOpenNote: (path: string, na
                   max-w-lg however big the display. */}
               <div className="hidden @[28rem]:flex pointer-coarse:!hidden items-center gap-2 shrink-0">{actions}</div>
               <div className="@[28rem]:hidden pointer-coarse:!block relative plan-pop shrink-0">
-                <button
+                <button aria-label="What you can do with this task"
                   onClick={(e) => { e.stopPropagation(); setActionMenu(menuOpen ? null : { dayIdx, taskIdx }); }}
                   className="px-1 leading-none rounded"
                   style={{ color: "var(--text-secondary)" }}
                   title="What you can do with this task"
                 >
-                  ⋯
+                  <Icon name="more" size={16} />
                 </button>
                 {menuOpen && (
                   /* Opens above the row when the steps are showing: below is
@@ -4186,11 +4199,12 @@ export default function WeekPlan({ onOpenNote }: { onOpenNote: (path: string, na
           e.stopPropagation();
           setGroupDayMenu(groupDayMenu?.dayIdx === dayIdx && groupDayMenu?.group === groupName ? null : { dayIdx, group: groupName });
         }}
-        className="text-[11px] px-1 rounded shrink-0"
+        className="inline-flex px-1 rounded shrink-0 hover:text-[var(--text)]"
         style={{ color: "var(--text-secondary)" }}
         title={`Move ${groupName} to another day`}
+        aria-label={`Move ${groupName} to another day`}
       >
-        →
+        <Icon name="forward" size={16} />
       </button>
       {groupDayMenu?.dayIdx === dayIdx && groupDayMenu?.group === groupName && (
         <div className="absolute z-30 top-full left-0 mt-0.5 flex gap-0.5 p-1 rounded-lg shadow-lg"
@@ -4220,13 +4234,14 @@ export default function WeekPlan({ onOpenNote }: { onOpenNote: (path: string, na
     return (
       <button
         onClick={(e) => { e.stopPropagation(); if (running) stopTracking(); else startTrackingText(text); }}
-        className="text-[11px] px-1 rounded shrink-0"
+        className="inline-flex px-1 rounded shrink-0"
+        aria-label={running ? "Stop the clock" : "Track time on this group"}
         style={{ color: running ? "var(--accent)" : "var(--text-secondary)" }}
         title={running
           ? `Tracking ${text} — stop the clock`
           : `Track time on ${groupName} as a whole, without a task to hang it on`}
       >
-        {running ? "⏹" : "▶"}
+        <Icon name={running ? "timer-stop" : "timer-start"} size={16} />
       </button>
     );
   };
@@ -4240,11 +4255,12 @@ export default function WeekPlan({ onOpenNote }: { onOpenNote: (path: string, na
         e.stopPropagation();
         setAddingAt({ dayIdx: selectedDayIdx, afterIdx: firstIdxInGroup - 1, group: groupName, atTop: true });
       }}
-      className="text-[11px] px-1 rounded shrink-0"
+      className="inline-flex px-1 rounded shrink-0 hover:text-[var(--text)]"
       style={{ color: "var(--text-secondary)" }}
       title={`Add task at the top of ${groupName}`}
+      aria-label={`Add task at the top of ${groupName}`}
     >
-      ＋<sup className="text-[8px] font-bold">↑</sup>
+      <Icon name="add-top" size={16} />
     </button>
   );
 
@@ -4268,11 +4284,12 @@ export default function WeekPlan({ onOpenNote }: { onOpenNote: (path: string, na
         e.stopPropagation();
         setAddingAt({ dayIdx: selectedDayIdx, afterIdx: lastIdxInGroup, group: groupName });
       }}
-      className="text-[11px] px-1 rounded shrink-0"
+      className="inline-flex px-1 rounded shrink-0 hover:text-[var(--text)]"
       style={{ color: "var(--text-secondary)" }}
       title={`Add task at the bottom of ${groupName}`}
+      aria-label={`Add task at the bottom of ${groupName}`}
     >
-      ＋
+      <Icon name="add-bottom" size={16} />
     </button>
   );
 
@@ -4572,13 +4589,14 @@ export default function WeekPlan({ onOpenNote }: { onOpenNote: (path: string, na
                           ? "border-[var(--accent)] bg-theme-active" : "border-transparent"
                       } ${ufRedactGroup(section.name)}`}
                     >
-                      <span className="text-theme-disabled group-hover/hdr:text-theme-tertiary text-xs select-none" title="Drag to move group">&#x2630;</span>
+                      <span className="inline-flex text-theme-disabled group-hover/hdr:text-theme-tertiary select-none" title="Drag to move group"><Icon name="drag" size={16} /></span>
                       <button
                         onClick={(e) => { e.stopPropagation(); toggleCollapsed(section.name); }}
-                        className="text-theme-tertiary hover:text-theme-secondary text-xs w-4 text-center"
+                        className="inline-flex justify-center text-theme-tertiary hover:text-theme-secondary w-4"
                         title={isCollapsed ? "Expand group" : "Collapse group"}
+                        aria-label={isCollapsed ? "Expand group" : "Collapse group"}
                       >
-                        {isCollapsed ? "▸" : "▾"}
+                        <Disclosure open={!isCollapsed} />
                       </button>
                       {/* truncate + min-w-0: the controls to the right are the
                           point of the header, and a long group name used to
@@ -4703,12 +4721,12 @@ export default function WeekPlan({ onOpenNote }: { onOpenNote: (path: string, na
       style={{ backgroundColor: "var(--bg-tertiary)", color: "var(--text-secondary)" }}
       title={`${habitsForView.filter(habitOnTrack).length} of ${habitsForView.length} on track — ${habitsOpen ? "fold the habits away" : "show each habit"}`}
     >
-      🌱 Habits
+      <Icon name="habits" size={14} /> Habits
       <span style={{ color: "var(--text-tertiary)" }}>
         {/* "on track" is what the tooltip is for once the row is tight. */}
         {habitsForView.filter(habitOnTrack).length}/{habitsForView.length}{wide && !terse ? " on track" : ""}
       </span>
-      <span className="text-[9px]" style={{ color: "var(--text-tertiary)" }}>{habitsOpen ? "▾" : "▸"}</span>
+      <span className="inline-flex" style={{ color: "var(--text-tertiary)" }}><Disclosure open={habitsOpen} size={10} /></span>
     </button>
   );
 
@@ -4781,12 +4799,12 @@ export default function WeekPlan({ onOpenNote }: { onOpenNote: (path: string, na
                     <span className="text-[10px] text-theme-tertiary">
                       {taskCount}{doneCount > 0 && <span className="text-theme-active"> +{doneCount}</span>}
                     </span>
-                    <button
+                    <button aria-label="Add task"
                       onClick={(e) => { e.stopPropagation(); setAddingAt({ dayIdx, afterIdx: day.tasks.length - 1 }); }}
                       className="text-theme-disabled hover:text-theme-active text-sm leading-none transition-colors"
                       title="Add task"
                     >
-                      +
+                      <Icon name="add" size={14} />
                     </button>
                   </div>
                 </div>
@@ -4873,13 +4891,14 @@ export default function WeekPlan({ onOpenNote }: { onOpenNote: (path: string, na
                               }}
                               className="text-[10px] font-bold text-theme-secondary px-1 mb-0.5 cursor-grab active:cursor-grabbing flex items-center gap-0.5 group/hdr hover:bg-theme-hover rounded border-t-2 border-transparent"
                             >
-                              <span className="text-theme-disabled group-hover/hdr:text-theme-tertiary text-[9px] select-none">&#x2630;</span>
+                              <span className="inline-flex text-theme-disabled group-hover/hdr:text-theme-tertiary select-none"><Icon name="drag" size={12} /></span>
                               <button
                                 onClick={(e) => { e.stopPropagation(); toggleCollapsed(section.name); }}
-                                className="text-theme-tertiary hover:text-theme-secondary text-[9px] w-3 text-center"
+                                className="inline-flex justify-center text-theme-tertiary hover:text-theme-secondary w-3"
                                 title={isCollapsed ? "Expand" : "Collapse"}
+                                aria-label={isCollapsed ? "Expand" : "Collapse"}
                               >
-                                {isCollapsed ? "▸" : "▾"}
+                                <Disclosure open={!isCollapsed} size={10} />
                               </button>
                               {section.name}
                               <span className="text-theme-disabled font-normal">
@@ -4962,7 +4981,7 @@ export default function WeekPlan({ onOpenNote }: { onOpenNote: (path: string, na
             <div className="px-3 py-1.5 bg-[var(--amber-bg)] text-[var(--amber-text)] rounded-lg text-xs font-medium flex items-center justify-center gap-2">
               {archiveUnlocked ? (
                 <>
-                  <span>📝 Archive — editing</span>
+                  <span className="inline-flex items-center gap-1"><Icon name="edit" size={14} /> Archive — editing</span>
                   <button
                     onClick={async () => { await flushIfDirty(); setArchiveUnlocked(false); }}
                     className="underline underline-offset-2 opacity-70 hover:opacity-100 transition-opacity"
@@ -4973,7 +4992,7 @@ export default function WeekPlan({ onOpenNote }: { onOpenNote: (path: string, na
                 </>
               ) : (
                 <>
-                  <span>📁 Archive — read only</span>
+                  <span className="inline-flex items-center gap-1"><Icon name="vault" size={14} /> Archive — read only</span>
                   <button
                     onClick={() => setArchiveUnlocked(true)}
                     className="underline underline-offset-2 opacity-60 hover:opacity-100 transition-opacity"
@@ -4992,13 +5011,13 @@ export default function WeekPlan({ onOpenNote }: { onOpenNote: (path: string, na
               day arrows and everything below. */}
           <div className={`flex items-center text-sm flex-wrap ${wide ? "gap-2" : "gap-1"}`}>
             <div className={`flex items-center ${wide ? "gap-2" : "gap-1"}`}>
-              <button
+              <button aria-label="Previous week"
                 onClick={() => navigateWeek(-1)}
                 disabled={loading}
                 className="p-1 rounded hover:bg-theme-tertiary text-theme-secondary hover:text-theme disabled:opacity-30 transition-colors"
                 title="Previous week"
               >
-                «
+                <Icon name="week-previous" size={16} />
               </button>
               {/* The label is the door to the calendar. The « » arrows next
                   to it are for the week either side; a week in March is a
@@ -5056,13 +5075,13 @@ export default function WeekPlan({ onOpenNote }: { onOpenNote: (path: string, na
               >
                 Today
               </button>
-              <button
+              <button aria-label="Next week"
                 onClick={() => navigateWeek(1)}
                 disabled={loading || weekOffset >= 1}
                 className="p-1 rounded hover:bg-theme-tertiary text-theme-secondary hover:text-theme disabled:opacity-30 transition-colors"
                 title="Next week"
               >
-                »
+                <Icon name="week-next" size={16} />
               </button>
             </div>
             {/* Day navigation — always here. It used to appear only for one
@@ -5078,7 +5097,7 @@ export default function WeekPlan({ onOpenNote }: { onOpenNote: (path: string, na
               const dayStepper = viewMode === "day" || windowed;
               return (
               <div className={`flex items-center gap-2 flex-1 min-w-0 max-w-lg mx-auto ${wide ? "basis-80" : "basis-auto"}`}>
-                <button
+                <button aria-label="Previous day"
                   onClick={() => navigateDay(-1)}
                   disabled={loading || (windowed && selectedDayIdx <= 0)}
                   className={`px-1 sm:px-2 py-1 text-theme-tertiary hover:text-theme text-lg font-medium transition-colors disabled:opacity-20 ${wide ? "" : "hidden"} ${dayStepper ? "" : "invisible pointer-events-none"}`}
@@ -5086,7 +5105,7 @@ export default function WeekPlan({ onOpenNote }: { onOpenNote: (path: string, na
                   tabIndex={dayStepper ? undefined : -1}
                   aria-hidden={!dayStepper || undefined}
                 >
-                  ‹
+                  <Icon name="day-previous" size={16} />
                 </button>
                 {/* Wraps: at a larger text size seven days and two arrows are
                     wider than a phone, and the row was running past the right
@@ -5196,7 +5215,7 @@ export default function WeekPlan({ onOpenNote }: { onOpenNote: (path: string, na
                     );
                   })}
                 </div>
-                <button
+                <button aria-label="Next day"
                   onClick={() => navigateDay(1)}
                   disabled={loading || (windowed && selectedDayIdx >= 6)}
                   className={`px-1 sm:px-2 py-1 text-theme-tertiary hover:text-theme text-lg font-medium transition-colors disabled:opacity-20 ${wide ? "" : "hidden"} ${dayStepper ? "" : "invisible pointer-events-none"}`}
@@ -5204,7 +5223,7 @@ export default function WeekPlan({ onOpenNote }: { onOpenNote: (path: string, na
                   tabIndex={dayStepper ? undefined : -1}
                   aria-hidden={!dayStepper || undefined}
                 >
-                  ›
+                  <Icon name="day-next" size={16} />
                 </button>
               </div>
               );
@@ -5231,12 +5250,12 @@ export default function WeekPlan({ onOpenNote }: { onOpenNote: (path: string, na
                     : "No goals set for this week"}
                   aria-expanded={goalsExpanded}
                 >
-                  <span className="text-[11px] leading-none" aria-hidden>🎯</span>
+                  <span className="inline-flex" style={{ color: "var(--amber-text)" }}><Icon name="goals" size={14} /></span>
                   <span className={CLUSTER_LABEL} style={{ color: "var(--amber-text)" }}>Goals</span>
                   <span className="text-[10px] opacity-80" style={{ color: "var(--amber-text)" }}>
                     {hasGoals ? goalsAsList.length : "—"}
                   </span>
-                  <span className="text-[9px] opacity-60" style={{ color: "var(--amber-text)" }}>{goalsExpanded ? "▾" : "▸"}</span>
+                  <span className="inline-flex opacity-60" style={{ color: "var(--amber-text)" }}><Disclosure open={goalsExpanded} size={10} /></span>
                 </button>
               )}
               {/* Context filter — toggleable chips, combine freely; only when contexts are configured.
@@ -5348,12 +5367,14 @@ export default function WeekPlan({ onOpenNote }: { onOpenNote: (path: string, na
               {/* Pin/unpin toggle */}
               <button
                 onClick={() => setPinFilters(!pinFilters)}
-                className={`ml-0.5 w-5 h-5 flex items-center justify-center rounded text-[11px] transition-colors ${
+                aria-label={pinFilters ? "Unpin toolbar" : "Pin toolbar"}
+                aria-pressed={pinFilters}
+                className={`ml-0.5 w-5 h-5 flex items-center justify-center rounded transition-colors ${
                   pinFilters ? "text-theme-active hover:text-theme-active" : "text-theme-tertiary hover:text-theme-secondary"
                 }`}
                 title={pinFilters ? "Unpin toolbar" : "Pin toolbar"}
               >
-                {pinFilters ? "✦" : "✧"}
+                <Icon name="pin" size={14} />
               </button>
             </div>
           </div>
@@ -5443,7 +5464,7 @@ export default function WeekPlan({ onOpenNote }: { onOpenNote: (path: string, na
                     </div>
                   )}
                   {goalsSaved && (
-                    <span className="text-[10px] text-theme-active font-medium">✓ Saved</span>
+                    <span className="inline-flex items-center gap-1 text-[10px] font-medium text-theme-secondary"><Icon name="saved" size={12} className="text-[var(--accent)]" />Saved</span>
                   )}
               </div>
             </div>
@@ -5465,7 +5486,7 @@ export default function WeekPlan({ onOpenNote }: { onOpenNote: (path: string, na
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-[var(--overlay)]" onClick={() => setPomodoroPrompt(null)}>
           <div className="rounded-xl shadow-xl p-5 space-y-3 max-w-xs" style={{ backgroundColor: "var(--card)" }} onClick={(e) => e.stopPropagation()}>
             <div className="text-center">
-              <span className="text-3xl">🎺</span>
+              <span className="inline-flex text-theme-active"><Icon name="focus" size={32} /></span>
               <p className="text-sm font-semibold mt-1" style={{ color: "var(--text)" }}>Focusing on this</p>
               <p className="text-xs mt-0.5 truncate" style={{ color: "var(--text-secondary)" }}>{pomodoroPrompt.taskText}</p>
             </div>
@@ -5481,21 +5502,21 @@ export default function WeekPlan({ onOpenNote }: { onOpenNote: (path: string, na
               className="w-full px-4 py-2 rounded-lg text-sm font-medium bg-[var(--accent)] text-on-accent hover:opacity-90 transition-colors"
               title="Cover every other task on the day. No clock — lift it whenever you like."
             >
-              🕶 Ultra focus — cover the rest
+              Ultra focus — cover the rest
             </button>
             <div className="text-center text-[10px] uppercase tracking-wide text-theme-tertiary">or give it a clock</div>
             <div className="flex gap-2 justify-center">
               <button
                 onClick={() => startPomodoro(pomodoroPrompt.dayIdx, pomodoroPrompt.taskIdx, pomodoroPrompt.taskText, 15)}
-                className="px-4 py-2 bg-[var(--amber-text)] text-[var(--bg)] rounded-lg text-sm font-medium hover:opacity-90 transition-colors"
+                className="inline-flex items-center gap-1.5 px-4 py-2 bg-theme-tertiary text-theme rounded-lg text-sm font-medium hover:bg-[var(--border-strong)] transition-colors"
               >
-                🍅 15 min
+                <Icon name="timer-start" size={16} /> 15 min
               </button>
               <button
                 onClick={() => startPomodoro(pomodoroPrompt.dayIdx, pomodoroPrompt.taskIdx, pomodoroPrompt.taskText, 30)}
-                className="px-4 py-2 bg-[var(--red-text)] text-[var(--bg)] rounded-lg text-sm font-medium hover:opacity-90 transition-colors"
+                className="inline-flex items-center gap-1.5 px-4 py-2 bg-theme-tertiary text-theme rounded-lg text-sm font-medium hover:bg-[var(--border-strong)] transition-colors"
               >
-                🍅 30 min
+                <Icon name="timer-start" size={16} /> 30 min
               </button>
             </div>
             <button
@@ -5519,7 +5540,7 @@ export default function WeekPlan({ onOpenNote }: { onOpenNote: (path: string, na
           className="fixed bottom-14 left-1/2 -translate-x-1/2 z-40 px-3 py-1.5 rounded-full shadow-lg text-xs font-medium bg-[var(--accent)] text-on-accent hover:opacity-90 transition-colors"
           title="Show the rest of the day again"
         >
-          🕶 Ultra focus on — lift
+          Ultra focus on — lift
         </button>
       )}
 
@@ -5568,10 +5589,8 @@ export default function WeekPlan({ onOpenNote }: { onOpenNote: (path: string, na
           </div>
           {/* Tomato with timer */}
           <div className="flex flex-col items-center gap-1">
-            <div className={`text-5xl select-none ${pomodoro.state === "running" ? "animate-spin-slow" : pomodoro.state === "breakRunning" ? "" : ""}`}
-              style={pomodoro.state === "running" ? { animation: "spin 8s linear infinite" } : undefined}
-            >
-              {pomodoro.state === "breakRunning" ? "☕" : pomodoro.state === "break" || pomodoro.state === "done" ? "✅" : "🍅"}
+            <div className="select-none text-theme-active" aria-hidden>
+              <Icon name={pomodoro.state === "breakRunning" ? "pause" : pomodoro.state === "break" || pomodoro.state === "done" ? "task-done" : "time"} size={40} />
             </div>
             <div className={`text-2xl font-mono font-bold tabular-nums ${
               pomodoro.state === "grace" ? "text-[var(--amber-text)]" :
@@ -5590,7 +5609,7 @@ export default function WeekPlan({ onOpenNote }: { onOpenNote: (path: string, na
 
           {/* Task name */}
           <p className="text-xs text-center mt-1 truncate" style={{ color: "var(--text-secondary)" }} title={pomodoro.taskText}>
-            🎺 {pomodoro.taskText}
+            <Icon name="focus" size={12} /> {pomodoro.taskText}
           </p>
 
           {/* Ultra focus — redact every other task until this pomodoro ends */}
@@ -5601,7 +5620,7 @@ export default function WeekPlan({ onOpenNote }: { onOpenNote: (path: string, na
             }`}
             title={ultraFocus ? "Lift the curtain" : "Cover every other task while you work on this one"}
           >
-            {ultraFocus ? "🕶 Ultra focus on" : "🕶 Ultra focus"}
+            {ultraFocus ? "Ultra focus on" : "Ultra focus"}
           </button>
 
           {/* Controls */}
@@ -5645,15 +5664,15 @@ export default function WeekPlan({ onOpenNote }: { onOpenNote: (path: string, na
                 <p className="text-xs text-theme-active font-medium text-center">Time's up! Well done.</p>
                 <button
                   onClick={startBreak}
-                  className="w-full py-1.5 bg-theme-active text-theme-active rounded-lg text-xs font-medium hover:bg-theme-active-solid transition-colors"
+                  className="w-full inline-flex items-center justify-center gap-1.5 py-1.5 bg-theme-tertiary text-theme rounded-lg text-xs font-medium hover:bg-[var(--border-strong)] transition-colors"
                 >
-                  ☕ Take 5 min break
+                  <Icon name="pause" size={14} /> Take a 5 min break
                 </button>
                 <button
                   onClick={restartPomodoro}
-                  className="w-full py-1.5 bg-[var(--red-bg)] text-[var(--red-text)] rounded-lg text-xs font-medium hover:bg-[var(--red-bg)] transition-colors"
+                  className="w-full inline-flex items-center justify-center gap-1.5 py-1.5 bg-theme-active text-theme-active rounded-lg text-xs font-medium hover:bg-theme-active-solid transition-colors"
                 >
-                  🍅 Start another
+                  <Icon name="timer-start" size={14} /> Start another
                 </button>
                 <button
                   onClick={stopPomodoro}
@@ -5675,9 +5694,9 @@ export default function WeekPlan({ onOpenNote }: { onOpenNote: (path: string, na
                 <p className="text-xs text-theme-active font-medium text-center">Break over! Ready?</p>
                 <button
                   onClick={restartPomodoro}
-                  className="w-full py-1.5 bg-[var(--red-bg)] text-[var(--red-text)] rounded-lg text-xs font-medium hover:bg-[var(--red-bg)] transition-colors"
+                  className="w-full inline-flex items-center justify-center gap-1.5 py-1.5 bg-theme-active text-theme-active rounded-lg text-xs font-medium hover:bg-theme-active-solid transition-colors"
                 >
-                  🍅 Start another
+                  <Icon name="timer-start" size={14} /> Start another
                 </button>
                 <button
                   onClick={stopPomodoro}
@@ -5714,8 +5733,8 @@ export default function WeekPlan({ onOpenNote }: { onOpenNote: (path: string, na
           }}
         >
           <div className={`w-11 h-11 rounded-xl flex items-center justify-center text-lg shadow-md border-2 transition-colors ${
-            vaultBrowserOpen ? "bg-theme-active-solid border-[var(--accent)]" : "bg-card border-theme-strong hover:border-[var(--accent)]/40"
-          }`}>{"\uD83D\uDCC1"}</div>
+            vaultBrowserOpen ? "bg-theme-active-solid border-[var(--accent)] text-theme-active" : "bg-card border-theme-strong hover:border-[var(--accent)]/40 text-theme-secondary"
+          }`}><Icon name="vault" size={20} /></div>
         </div>
 
         {/* Daily carry — open tasks from days before the planned day */}
@@ -5730,8 +5749,8 @@ export default function WeekPlan({ onOpenNote }: { onOpenNote: (path: string, na
             }}
           >
             <div className={`w-11 h-11 rounded-xl flex items-center justify-center text-lg shadow-md border-2 transition-colors ${
-              dailyCarryOpen ? "bg-theme-active-solid border-[var(--accent)]" : "bg-card border-theme-strong hover:border-[var(--accent)]/40"
-            }`}>⏩</div>
+              dailyCarryOpen ? "bg-theme-active-solid border-[var(--accent)] text-theme-active" : "bg-card border-theme-strong hover:border-[var(--accent)]/40 text-theme-secondary"
+            }`}><Icon name="carry-over" size={20} /></div>
             <span className={`absolute -top-1 -right-1 text-[9px] font-bold rounded-full w-4 h-4 flex items-center justify-center ${dailyCarryCount > 0 ? "bg-[var(--accent)] text-on-accent" : "bg-[var(--border-strong)] text-theme-secondary"}`}>
               {dailyCarryCount > 99 ? "99+" : dailyCarryCount}
             </span>
@@ -5744,15 +5763,15 @@ export default function WeekPlan({ onOpenNote }: { onOpenNote: (path: string, na
         {weekOffset === 0 && carryTasks.filter((t) => taskVisibleInMode(t.text)).length > 0 && (
           <div
             className={`relative cursor-pointer transition-all duration-200 ${carryHighlight ? "scale-110" : "hover:scale-105"}`}
-            title={`⏩ Carry Forward (${carryTasks.filter((t) => taskVisibleInMode(t.text)).length} tasks)`}
+            title={`Carry forward (${carryTasks.filter((t) => taskVisibleInMode(t.text)).length} tasks)`}
             onClick={() => {
               if (carryForwardOpen) { setCarryForwardOpen(false); }
               else { setBucketOpen(false); setCarryForwardOpen(true); setDailyCarryOpen(false); setVaultBrowserOpen(false); }
             }}
           >
             <div className={`w-11 h-11 rounded-xl flex items-center justify-center text-lg shadow-md border-2 transition-colors ${
-              carryForwardOpen ? "bg-theme-active-solid border-[var(--accent)]" : carryHighlight ? "bg-theme-active border-[var(--accent)]" : "bg-card border-theme-strong hover:border-[var(--accent)]/40"
-            }`}>⏩</div>
+              carryForwardOpen ? "bg-theme-active-solid border-[var(--accent)] text-theme-active" : carryHighlight ? "bg-theme-active border-[var(--accent)] text-theme-active" : "bg-card border-theme-strong hover:border-[var(--accent)]/40 text-theme-secondary"
+            }`}><Icon name="carry-over" size={20} /></div>
             <span className="absolute -top-1 -right-1 bg-[var(--accent)] text-on-accent text-[9px] font-bold rounded-full w-4 h-4 flex items-center justify-center">
               {(() => { const n = carryTasks.filter((t) => taskVisibleInMode(t.text)).length; return n > 99 ? "99+" : n; })()}
             </span>
@@ -5763,7 +5782,7 @@ export default function WeekPlan({ onOpenNote }: { onOpenNote: (path: string, na
         {!isArchive && (
           <div
             className={`relative cursor-pointer transition-all duration-200 ${bucketHighlight ? "scale-110" : "hover:scale-105"}`}
-            title={`🪣 Bucket (${bucketCount})`}
+            title={`Bucket (${bucketCount})`}
             onClick={() => { const opening = !bucketOpen; setBucketOpen(opening); if (opening) { refreshBucket(); setCarryForwardOpen(false); setDailyCarryOpen(false); setVaultBrowserOpen(false); } }}
             onDragOver={(e) => {
               if (dragRef.current || dragGroupRef.current || carryDragRef.current || carryGroupDragRef.current || e.dataTransfer.types.includes("carry-task") || e.dataTransfer.types.includes("carry-group")) {
@@ -5803,8 +5822,8 @@ export default function WeekPlan({ onOpenNote }: { onOpenNote: (path: string, na
             }}
           >
             <div className={`w-11 h-11 rounded-xl flex items-center justify-center text-lg shadow-md border-2 transition-colors ${
-              bucketOpen ? "bg-theme-active-solid border-[var(--accent)]" : bucketHighlight ? "bg-theme-active border-[var(--accent)]" : "bg-card border-theme-strong hover:border-[var(--accent)]/40"
-            }`}>🪣</div>
+              bucketOpen ? "bg-theme-active-solid border-[var(--accent)] text-theme-active" : bucketHighlight ? "bg-theme-active border-[var(--accent)] text-theme-active" : "bg-card border-theme-strong hover:border-[var(--accent)]/40 text-theme-secondary"
+            }`}><Icon name="bucket" size={20} /></div>
             {bucketCount > 0 && (
               <span className="absolute -top-1 -right-1 bg-[var(--accent)] text-on-accent text-[9px] font-bold rounded-full w-4 h-4 flex items-center justify-center">
                 {bucketCount > 99 ? "99+" : bucketCount}
@@ -5839,17 +5858,19 @@ export default function WeekPlan({ onOpenNote }: { onOpenNote: (path: string, na
               }`}
               style={!(saved || autoSavePaused || dirty) ? { backgroundColor: "var(--bg-secondary)", color: "var(--text-tertiary)" } : undefined}
             >
-              {saved ? "✓ Saved" : saving ? "Saving…" : autoSavePaused ? "⏸ Paused" : dirty ? "Saving…" : "Auto-save"}
+              {saved ? <span className="inline-flex items-center gap-1"><Icon name="saved" size={12} />Saved</span> : saving ? "Saving…" : autoSavePaused ? <span className="inline-flex items-center gap-1"><Icon name="pause" size={12} />Paused</span> : dirty ? "Saving…" : "Auto-save"}
             </button>
           )}
           {!readOnly && (
             <div className="flex items-center gap-0.5">
               <button onClick={performUndo} disabled={undoStack.current.length === 0}
-                className="px-1 py-0.5 rounded text-xs text-theme-tertiary hover:text-theme hover:bg-theme-tertiary disabled:opacity-20 transition-colors"
-                title={`Undo (${undoStack.current.length}) — Ctrl+Z`}>↩</button>
+                className="inline-flex px-1 py-0.5 rounded text-theme-tertiary hover:text-theme hover:bg-theme-tertiary disabled:opacity-20 transition-colors"
+                aria-label="Undo"
+                title={`Undo (${undoStack.current.length}) — Ctrl+Z`}><Icon name="undo" size={14} /></button>
               <button onClick={performRedo} disabled={redoStack.current.length === 0}
-                className="px-1 py-0.5 rounded text-xs text-theme-tertiary hover:text-theme hover:bg-theme-tertiary disabled:opacity-20 transition-colors"
-                title="Redo — Ctrl+Shift+Z">↪</button>
+                className="inline-flex px-1 py-0.5 rounded text-theme-tertiary hover:text-theme hover:bg-theme-tertiary disabled:opacity-20 transition-colors"
+                aria-label="Redo"
+                title="Redo — Ctrl+Shift+Z"><Icon name="redo" size={14} /></button>
             </div>
           )}
           <button onClick={() => fetchWeek()} disabled={loading}
@@ -5859,13 +5880,13 @@ export default function WeekPlan({ onOpenNote }: { onOpenNote: (path: string, na
           </button>
           {externalChange && (
             <div className="flex items-center gap-1.5 text-[10px] text-theme-active">
-              <span>📄 File changed</span>
+              <span className="inline-flex items-center gap-1"><Icon name="notes" size={12} /> File changed</span>
               <button onClick={async () => {
                 try { setWeekCompare(await api.getWeekPlan(dataOffsetRef.current)); } catch { /* ignore */ }
               }} className="font-semibold underline">Compare</button>
               <button onClick={forceSaveWeek} className="font-semibold underline" title="Overwrite the disk with what you see here">Keep mine</button>
               <button onClick={() => { setWeekCompare(null); fetchWeek(); window.dispatchEvent(new CustomEvent("week-external-reload")); }} className="font-semibold underline">Reload</button>
-              <button onClick={() => setExternalChange(false)} className="text-theme-active">✕</button>
+              <button onClick={() => setExternalChange(false)} className="inline-flex text-theme-active" aria-label="Dismiss" title="Dismiss"><Icon name="close" size={12} /></button>
             </div>
           )}
           {runningTime && (() => {
@@ -5883,9 +5904,9 @@ export default function WeekPlan({ onOpenNote }: { onOpenNote: (path: string, na
                   className="px-2 py-0.5 rounded text-[10px] font-medium bg-theme-active text-theme-active hover:bg-theme-active-solid max-w-[9rem] sm:max-w-[16rem] truncate"
                   title={`Tracking since ${runningTime.start} — click to adjust the start time or description`}
                 >
-                  ⏱ {Math.floor(elapsed / 60)}:{String(elapsed % 60).padStart(2, "0")} · {runningTime.text}
+                  <Icon name="time" size={12} className="mr-0.5 -mt-px" />{Math.floor(elapsed / 60)}:{String(elapsed % 60).padStart(2, "0")} · {runningTime.text}
                 </button>
-                <button onClick={stopTracking} className="px-1.5 py-0.5 rounded text-[10px] bg-[var(--red-bg)] text-[var(--red-text)] hover:bg-[var(--red-bg)]" title="Stop tracking">■</button>
+                <button onClick={stopTracking} className="inline-flex items-center px-1.5 py-0.5 rounded bg-theme-tertiary text-theme-secondary hover:text-theme" title="Stop tracking" aria-label="Stop tracking"><Icon name="timer-stop" size={12} /></button>
                 {timeAdjustOpen && (
                   <div className="absolute bottom-7 left-0 z-50 rounded-lg shadow-xl border p-2 flex flex-col gap-1.5"
                     style={{ backgroundColor: "var(--card)", borderColor: "var(--card-border)" }}>
@@ -5918,7 +5939,7 @@ export default function WeekPlan({ onOpenNote }: { onOpenNote: (path: string, na
             }`}
             title={showBottomBar ? "Hide toolbar" : "Show toolbar"}
           >
-            {showBottomBar ? "🪣 ▾" : "🪣 ▴"}
+            <span className="inline-flex items-center gap-0.5"><Icon name="bucket" size={12} /><Icon name="disclosure" size={10} style={showBottomBar ? undefined : { transform: "rotate(180deg)" }} /></span>
           </button>
         </div>
       </div>
@@ -5932,7 +5953,7 @@ export default function WeekPlan({ onOpenNote }: { onOpenNote: (path: string, na
         style={{ backgroundColor: "var(--card)", borderColor: "var(--border-strong)" }}>
         <div className="flex items-center justify-between">
           <span className="font-semibold" style={{ color: "var(--text)" }}>Yours vs. the file on disk</span>
-          <button onClick={() => setWeekCompare(null)} className="text-theme-tertiary hover:text-theme-secondary">✕</button>
+          <button onClick={() => setWeekCompare(null)} className="inline-flex text-theme-tertiary hover:text-theme-secondary" aria-label="Close" title="Close"><Icon name="close" size={14} /></button>
         </div>
         {(() => {
           const fmt = (t: { text: string; done: boolean; priority: string }) =>
@@ -5979,8 +6000,8 @@ export default function WeekPlan({ onOpenNote }: { onOpenNote: (path: string, na
       <div className={sheetClass("md:w-72")} style={{ borderColor: "var(--border-strong)", backgroundColor: "var(--bg-secondary)" }}>
         <SheetGrip />
         <div className="p-3 border-b flex items-center justify-between" style={{ borderColor: "var(--border-strong)" }}>
-          <h3 className="text-sm font-semibold" style={{ color: "var(--text)" }}>🪣 Bucket ({bucketTasks.length})</h3>
-          <button onClick={() => setBucketOpen(false)} className="text-theme-tertiary hover:text-theme-secondary text-lg">&times;</button>
+          <h3 className="text-sm font-semibold" style={{ color: "var(--text)" }}><span className="inline-flex items-center gap-1.5"><Icon name="bucket" size={16} />Bucket ({bucketTasks.length})</span></h3>
+          <button onClick={() => setBucketOpen(false)} className="text-theme-tertiary hover:text-theme-secondary text-lg"><Icon name="close" size={16} /></button>
         </div>
         <div className="px-2 pt-2">
           <input
@@ -6140,7 +6161,7 @@ export default function WeekPlan({ onOpenNote }: { onOpenNote: (path: string, na
                     tasks — copied across, it rendered "— from undefined". */}
                 <span className={`flex-1 truncate ${task.focused ? "font-bold" : ""}`} style={{ color: "var(--text)" }}
                   title={label}>
-                  {task.waiting && <span className="text-[var(--amber-text)] mr-1">⏳</span>}
+                  {task.waiting && <span className="mr-1 inline-flex align-middle text-theme-active" title="Waiting" aria-label="Waiting"><Icon name="waiting" size={12} /></span>}
                   {label}
                 </span>
                 <button
@@ -6185,7 +6206,7 @@ export default function WeekPlan({ onOpenNote }: { onOpenNote: (path: string, na
                     onClick={() => toggleBucketGroup(section.name)}
                     className="w-full flex items-center gap-1 py-1 px-2 text-xs font-medium text-theme-secondary hover:text-theme hover:bg-card rounded transition-colors"
                   >
-                    <span className="text-[10px]">{isExpanded ? "▾" : "▸"}</span>
+                    <Disclosure open={isExpanded} size={10} />
                     <span>{displayName}</span>
                     <span className="text-[10px] text-theme-tertiary">({section.items.length})</span>
                   </button>
@@ -6231,10 +6252,10 @@ export default function WeekPlan({ onOpenNote }: { onOpenNote: (path: string, na
         <SheetGrip />
         <div className="p-3 border-b flex items-center justify-between" style={{ borderColor: "var(--border-strong)" }}>
           <div>
-            <h3 className="text-sm font-semibold" style={{ color: "var(--text)" }}>⏩ Carry Forward ({carryTasks.filter((t) => taskVisibleInMode(t.text)).length})</h3>
+            <h3 className="text-sm font-semibold" style={{ color: "var(--text)" }}><span className="inline-flex items-center gap-1.5"><Icon name="carry-over" size={16} />Carry forward ({carryTasks.filter((t) => taskVisibleInMode(t.text)).length})</span></h3>
             <p className="text-[10px] text-theme-secondary">From week {carryLabel.replace(/^\d{4}-wk0?/, "")}</p>
           </div>
-          <button onClick={() => setCarryForwardOpen(false)} className="text-theme-tertiary hover:text-theme-secondary text-lg">&times;</button>
+          <button onClick={() => setCarryForwardOpen(false)} className="text-theme-tertiary hover:text-theme-secondary text-lg"><Icon name="close" size={16} /></button>
         </div>
         <div className="p-2 space-y-0.5">
           {carryTasks.length === 0 && (
@@ -6294,13 +6315,13 @@ export default function WeekPlan({ onOpenNote }: { onOpenNote: (path: string, na
                         ))}
                       </div>
                       <div className="flex gap-0.5 pt-0.5" style={{ borderTop: "1px solid var(--border)" }}>
-                        {([["", "🪣", "Into the bucket"], ["n", "n", "Bucket — this week"], ["nw", "nw", "Bucket — next week"], ["m", "m", "Bucket — next month"]] as const).map(([hz, lbl, tip]) => (
+                        {([["", "bucket", "Into the bucket"], ["n", "n", "Bucket — this week"], ["nw", "nw", "Bucket — next week"], ["m", "m", "Bucket — next month"]] as const).map(([hz, lbl, tip]) => (
                           <button key={lbl}
                             onClick={(e) => { e.stopPropagation(); setCarryPrioMenu(null); carrySingleToBucket(idx, hz); }}
                             title={tip}
                             className="px-1 py-0 rounded text-[10px] font-mono text-theme-secondary hover:bg-theme-active hover:text-theme-active"
                             style={{ border: "1px solid var(--border)" }}>
-                            {lbl}
+                            {lbl === "bucket" ? <Icon name="bucket" size={12} className="-mt-px" /> : lbl}
                           </button>
                         ))}
                       </div>
@@ -6319,29 +6340,32 @@ export default function WeekPlan({ onOpenNote }: { onOpenNote: (path: string, na
                   )}
                 </span>
                 <span className={`flex-1 truncate ${task.focused ? "font-bold" : ""}`} style={{ color: "var(--text)" }} title={label}>
-                  {task.waiting && <span className="text-[var(--amber-text)] mr-1">⏳</span>}
+                  {task.waiting && <span className="mr-1 inline-flex align-middle text-theme-active" title="Waiting" aria-label="Waiting"><Icon name="waiting" size={12} /></span>}
                   {label}
                 </span>
                 <button
                   onClick={() => pullFromCarry(idx, carryTargetIdx)}
                   title={`Carry to ${carryTargetLabel}`}
-                  className="shrink-0 text-theme-active hover:text-theme-active font-bold opacity-100 md:opacity-0 md:group-hover/ct:opacity-100 transition-opacity"
+                  aria-label={`Carry to ${carryTargetLabel}`}
+                  className="shrink-0 inline-flex text-theme-active hover:text-theme opacity-100 md:opacity-0 md:group-hover/ct:opacity-100 transition-opacity"
                 >
-                  →
+                  <Icon name="forward" size={16} />
                 </button>
                 <button
                   onClick={() => resolveCarryItem(idx, "done")}
                   title="It was actually done — mark completed in last week's file"
-                  className="shrink-0 text-theme-active hover:text-theme-active opacity-0 group-hover/ct:opacity-100 transition-opacity"
+                  aria-label="Mark completed"
+                  className="shrink-0 inline-flex text-theme-tertiary hover:text-theme-active opacity-0 group-hover/ct:opacity-100 transition-opacity"
                 >
-                  ✓
+                  <Icon name="saved" size={16} />
                 </button>
                 <button
                   onClick={() => resolveCarryItem(idx, "delete")}
                   title="No longer relevant — remove from last week's file"
-                  className="shrink-0 text-theme-tertiary hover:text-[var(--red-text)] opacity-0 group-hover/ct:opacity-100 transition-opacity"
+                  aria-label="Remove"
+                  className="shrink-0 inline-flex text-theme-tertiary hover:text-[var(--red-text)] opacity-0 group-hover/ct:opacity-100 transition-opacity"
                 >
-                  ✕
+                  <Icon name="delete" size={16} />
                 </button>
               </div>
             );
@@ -6368,16 +6392,16 @@ export default function WeekPlan({ onOpenNote }: { onOpenNote: (path: string, na
                         onClick={() => toggleCarryGroup(section.name)}
                         className="flex-1 flex items-center gap-1 py-1 px-2 text-xs font-medium text-theme-secondary hover:text-theme hover:bg-card rounded transition-colors"
                       >
-                        <span className="text-[10px]">{isExpanded ? "▾" : "▸"}</span>
+                        <Disclosure open={isExpanded} size={10} />
                         <span>{section.name}</span>
                         <span className="text-[10px] text-theme-tertiary">({section.items.length})</span>
                       </button>
-                      <button
+                      <button aria-label={`Carry group to ${carryTargetLabel}`}
                         onClick={() => pullCarryGroup(section.name, carryTargetIdx)}
                         title={`Carry group to ${carryTargetLabel}`}
                         className="shrink-0 px-1.5 text-xs text-theme-active hover:text-theme-active font-bold"
                       >
-                        →
+                        <Icon name="forward" size={14} />
                       </button>
                     </div>
                   </div>
@@ -6419,9 +6443,9 @@ export default function WeekPlan({ onOpenNote }: { onOpenNote: (path: string, na
             <button
               onClick={carryAllToBucket}
               disabled={carryLoading}
-              className="w-full px-2 py-1 bg-[var(--amber-text)] text-[var(--bg)] rounded text-[10px] font-medium hover:opacity-90 disabled:opacity-50 transition-colors"
+              className="w-full inline-flex items-center justify-center gap-1 px-2 py-1 bg-theme-tertiary text-theme rounded text-[10px] font-medium hover:bg-[var(--border-strong)] disabled:opacity-50 transition-colors"
             >
-              {carryLoading ? "Moving..." : `🪣 All to Bucket`}
+              {carryLoading ? "Moving..." : <><Icon name="bucket" size={12} /> All to Bucket</>}
             </button>
           </div>
         )}
@@ -6433,14 +6457,14 @@ export default function WeekPlan({ onOpenNote }: { onOpenNote: (path: string, na
         <SheetGrip />
         <div className="p-3 border-b flex items-center justify-between" style={{ borderColor: "var(--border-strong)" }}>
           <div>
-            <h3 className="text-sm font-semibold" style={{ color: "var(--text)" }}>⏩ Carry Forward ({dailyCarryCount})</h3>
+            <h3 className="text-sm font-semibold" style={{ color: "var(--text)" }}><span className="inline-flex items-center gap-1.5"><Icon name="carry-over" size={16} />Carry forward ({dailyCarryCount})</span></h3>
             <p className="text-[10px] text-theme-secondary">
               {carryCutoffIdx > 0
                 ? `Open tasks from ${DAY_LABELS[data.days[0]?.day] || "Mon"}–${DAY_LABELS[data.days[carryCutoffIdx - 1]?.day] || ""} → ${carryTargetLabel}`
                 : "Nothing earlier in this week"}
             </p>
           </div>
-          <button onClick={() => setDailyCarryOpen(false)} className="text-theme-tertiary hover:text-theme-secondary text-lg">&times;</button>
+          <button onClick={() => setDailyCarryOpen(false)} className="inline-flex text-theme-tertiary hover:text-theme-secondary" aria-label="Close" title="Close"><Icon name="close" size={16} /></button>
         </div>
         <div className="p-2 space-y-0.5">
           {dailyCarryCount === 0 && (
@@ -6450,7 +6474,7 @@ export default function WeekPlan({ onOpenNote }: { onOpenNote: (path: string, na
                 onClick={() => { setDailyCarryOpen(false); openCarryForward(); }}
                 className="px-2 py-1 rounded bg-[var(--accent)] text-on-accent text-[10px] font-medium hover:opacity-90 transition-colors"
               >
-                ⏪ Pull from the week before →
+                Pull from the week before
               </button>
             </div>
           )}
@@ -6518,29 +6542,31 @@ export default function WeekPlan({ onOpenNote }: { onOpenNote: (path: string, na
                       {priorityMenu?.day === it.dayIdx && priorityMenu?.task === it.taskIdx && planTaskMenu(it.dayIdx, it.taskIdx, it.task)}
                     </span>
                     <span className={`flex-1 truncate ${it.task.focused ? "font-bold" : ""}`} style={{ color: "var(--text)" }} title={it.label}>
-                      {it.task.waiting && <span className="text-[var(--amber-text)] mr-1">⏳</span>}
+                      {it.task.waiting && <span className="mr-1 inline-flex align-middle text-theme-active" title="Waiting" aria-label="Waiting"><Icon name="waiting" size={12} /></span>}
                       {it.label}
                     </span>
                     <button
                       onClick={() => resolveDayTask(it.dayIdx, it.taskIdx, "done")}
-                      className="text-[11px] text-theme-active hover:text-theme-active opacity-0 group-hover/dc:opacity-100 shrink-0 transition-opacity"
+                      className="inline-flex text-theme-tertiary hover:text-theme-active opacity-0 group-hover/dc:opacity-100 shrink-0 transition-opacity"
                       title="It was actually done — mark completed on that day"
+                      aria-label="Mark completed"
                     >
-                      ✓
+                      <Icon name="saved" size={14} />
                     </button>
                     <button
                       onClick={() => resolveDayTask(it.dayIdx, it.taskIdx, "delete")}
-                      className="text-[11px] text-theme-tertiary hover:text-[var(--red-text)] opacity-0 group-hover/dc:opacity-100 shrink-0 transition-opacity"
+                      className="inline-flex text-theme-tertiary hover:text-[var(--red-text)] opacity-0 group-hover/dc:opacity-100 shrink-0 transition-opacity"
                       title="No longer relevant — delete"
+                      aria-label="Delete"
                     >
-                      ✕
+                      <Icon name="delete" size={14} />
                     </button>
-                    <button
+                    <button aria-label={`Move to ${targetDayName}`}
                       onClick={() => moveTaskToDay(it.dayIdx, it.taskIdx, carryTargetIdx)}
                       className="text-[10px] text-theme-active hover:text-theme-active opacity-0 group-hover/dc:opacity-100 shrink-0 transition-opacity"
                       title={`Move to ${targetDayName}`}
                     >
-                      →
+                      <Icon name="forward" size={14} />
                     </button>
                   </div>
                 ))}
@@ -6559,9 +6585,9 @@ export default function WeekPlan({ onOpenNote }: { onOpenNote: (path: string, na
             </button>
             <button
               onClick={() => { earlierDaysToBucket(carryCutoffIdx); setDailyCarryOpen(false); }}
-              className="w-full px-2 py-1 bg-[var(--amber-text)] text-[var(--bg)] rounded text-[10px] font-medium hover:opacity-90 transition-colors"
+              className="w-full inline-flex items-center justify-center gap-1 px-2 py-1 bg-theme-tertiary text-theme rounded text-[10px] font-medium hover:bg-[var(--border-strong)] transition-colors"
             >
-              🪣 All to Bucket
+              <Icon name="bucket" size={12} /> All to Bucket
             </button>
           </div>
         )}

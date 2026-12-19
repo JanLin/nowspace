@@ -3,6 +3,7 @@ import { api } from "../api";
 import type { Habit, HabitPause } from "../api";
 import { HabitNoteLink, habitDomainStyle } from "./HabitStrip";
 import NoteFilePicker from "./NoteFilePicker";
+import { Icon } from "./Icon";
 
 /* The registration of habits you've built — a calm, read-mostly view.
    Logging happens via the habit strip in the week view; this tab shows
@@ -235,7 +236,6 @@ export default function Habits({ onOpenNote }: { onOpenNote?: (path: string, nam
   if (!found) {
     return (
       <div className="max-w-lg mx-auto text-center space-y-4 py-10">
-        <div className="text-4xl">🌱</div>
         <h2 className="text-lg font-semibold" style={{ color: "var(--text)" }}>Habits</h2>
         <p className="text-sm" style={{ color: "var(--text-secondary)" }}>
           Gentle weekly practices for body, mind, soul and sleep. Habits appear as
@@ -292,7 +292,7 @@ export default function Habits({ onOpenNote }: { onOpenNote?: (path: string, nam
           return (
             <section key={d} className="space-y-1.5">
               <h2 className="text-sm font-semibold flex items-center gap-1.5" style={{ color: "var(--text)" }}>
-                <span>{icon}</span> {DOMAIN_TITLES[d] || d.charAt(0).toUpperCase() + d.slice(1)}
+                <Icon name={icon} size={16} /> {DOMAIN_TITLES[d] || d.charAt(0).toUpperCase() + d.slice(1)}
               </h2>
               {domainRows.map(({ r, i }) => {
                 const update = (patch: Partial<HabitRow>) =>
@@ -361,7 +361,7 @@ export default function Habits({ onOpenNote }: { onOpenNote?: (path: string, nam
                         title="Minutes per occurrence — leave it empty for untimed" />
                       min
                     </label>
-                    <button
+                    <button aria-label={r.note ? `Linked: ${r.note} — click to change or remove (in the panel)` : "Link the vault note that explains how — reference only, never a task"}
                       onClick={(e) => {
                         const rect = (e.currentTarget as HTMLElement).getBoundingClientRect();
                         setNotePicker({ idx: i, pos: { top: rect.bottom + 4, left: Math.max(8, rect.right - 300) } });
@@ -369,11 +369,11 @@ export default function Habits({ onOpenNote }: { onOpenNote?: (path: string, nam
                       className="flex items-center gap-1 px-1.5 py-1 rounded text-[10px]"
                       style={{ backgroundColor: "var(--bg)", color: r.note ? "var(--text)" : "var(--text-tertiary)", border: "1px solid var(--border)" }}
                       title={r.note ? `Linked: ${r.note} — click to change or remove (in the panel)` : "Link the vault note that explains how — reference only, never a task"}>
-                      📄 {r.note || "how-to note"}
+                      <Icon name="notes" size={12} /> {r.note || "how-to note"}
                     </button>
                     <button onClick={() => setRows((prev) => prev.filter((_, j) => j !== i))}
-                      className="text-xs px-1" style={{ color: "var(--text-tertiary)" }} title="Remove habit">
-                      ✕
+                      className="inline-flex px-1 hover:text-[var(--red-text)]" style={{ color: "var(--text-tertiary)" }} title="Remove habit" aria-label="Remove habit">
+                      <Icon name="delete" size={14} />
                     </button>
                   </div>
                 );
@@ -442,7 +442,7 @@ export default function Habits({ onOpenNote }: { onOpenNote?: (path: string, nam
         return (
           <section key={d} className="space-y-2">
             <h2 className="text-sm font-semibold flex items-center gap-1.5" style={{ color: "var(--text)" }}>
-              <span>{icon}</span> {DOMAIN_TITLES[d] || d.charAt(0).toUpperCase() + d.slice(1)}
+              <Icon name={icon} size={16} /> {DOMAIN_TITLES[d] || d.charAt(0).toUpperCase() + d.slice(1)}
             </h2>
             <div className="space-y-1.5">
               {(byDomain.get(d) || []).map((h) => (
@@ -504,10 +504,10 @@ export default function Habits({ onOpenNote }: { onOpenNote?: (path: string, nam
                       })()}
                     </div>
                     <button onClick={() => togglePause(h)} disabled={pausing === h.name}
-                      className="shrink-0 text-[10px] px-2 py-1 rounded disabled:opacity-50"
+                      className="shrink-0 inline-flex items-center gap-1 text-[10px] px-2 py-1 rounded disabled:opacity-50"
                       style={{ backgroundColor: "var(--bg-tertiary)", color: "var(--text-secondary)" }}
                       title={h.paused ? "Back on the Plan tab and into the week's count" : "Take it off the Plan tab for now — history is kept"}>
-                      {h.paused ? "▶ resume" : "⏸ pause"}
+                      {h.paused ? <><Icon name="timer-start" size={12} />Resume</> : <><Icon name="pause" size={12} />Pause</>}
                     </button>
                   </div>
                 </div>

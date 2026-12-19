@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef, useCallback } from "react";
 import { api } from "../api";
 import { loadRecents, addToRecents, type RecentNote } from "../vaultRecents";
+import { Icon, Disclosure } from "./Icon";
 
 // ─── Types ──────────────────────────────────────────────────────────
 
@@ -419,9 +420,9 @@ export default function VaultBrowser({ onClose, stateRef, onOpenNote, onInsertLi
       {/* Header */}
       <div className="p-3 border-b flex items-center justify-between" style={{ borderColor: "var(--border-strong)" }}>
         <h3 className="text-sm font-semibold" style={{ color: "var(--text)" }}>
-          {"\uD83D\uDCC1"} Vault
+          <span className="inline-flex items-center gap-1.5"><Icon name="vault" size={16} />Vault</span>
         </h3>
-        <button onClick={onClose} className="text-theme-tertiary hover:text-theme-secondary text-lg">&times;</button>
+        <button onClick={onClose} aria-label="Close" title="Close" className="inline-flex text-theme-tertiary hover:text-theme-secondary"><Icon name="close" size={16} /></button>
       </div>
 
       {/* Search + create. Both act on the folder that's open, so a note or a
@@ -463,8 +464,8 @@ export default function VaultBrowser({ onClose, stateRef, onOpenNote, onInsertLi
                 {busy ? "…" : "Create"}
               </button>
               <button onClick={() => { setCreating(null); setNewName(""); setCreateError(""); }}
-                className="px-1 text-xs shrink-0" style={{ color: "var(--text-tertiary)" }}>
-                ✕
+                className="inline-flex px-1 shrink-0 hover:text-[var(--text)]" style={{ color: "var(--text-tertiary)" }} aria-label="Cancel" title="Cancel">
+                <Icon name="close" size={14} />
               </button>
             </div>
             {createError && <div className="text-[10px] text-[var(--red-text)]">{createError}</div>}
@@ -502,10 +503,10 @@ export default function VaultBrowser({ onClose, stateRef, onOpenNote, onInsertLi
             return (
             <div key={h.path} className="group/hit flex items-center gap-1">
               {onInsertLink && (
-                <button onClick={() => onInsertLink(h.name)} title={`Add a [[link]] to ${h.name} into the note you're writing`}
+                <button aria-label={`Add a [[link]] to ${h.name} into the note you're writing`} onClick={() => onInsertLink(h.name)} title={`Add a [[link]] to ${h.name} into the note you're writing`}
                   className="text-[11px] leading-none px-1 rounded font-bold shrink-0 self-start mt-1 hover:text-theme-active hover:bg-theme-active"
                   style={{ color: "var(--text-tertiary)" }}>
-                  +
+                  <Icon name="add" size={14} />
                 </button>
               )}
               <span className="self-start mt-1"><MoveButton path={h.path} name={h.name} onMove={onMoveSelection} /></span>
@@ -534,7 +535,7 @@ export default function VaultBrowser({ onClose, stateRef, onOpenNote, onInsertLi
             the folders you live in stay one tap away without a second tree. */}
         {Object.keys(referenceLinks).length > 0 && (
           <div className="px-3 pt-2 pb-1">
-            <h4 className="text-[10px] font-semibold text-theme-tertiary uppercase tracking-wide mb-1">{"★"} Reference groups</h4>
+            <h4 className="text-[10px] font-semibold text-theme-tertiary uppercase tracking-wide mb-1">Reference groups</h4>
             <div className="flex flex-wrap gap-1">
               {Object.entries(referenceLinks).map(([name, path]) => (
                 <button
@@ -563,9 +564,9 @@ export default function VaultBrowser({ onClose, stateRef, onOpenNote, onInsertLi
                 return (
                   <div key={path} className="group/pin flex items-center gap-1">
                     {onInsertLink && (
-                      <button onClick={() => onInsertLink(name)} title={`Add a [[link]] to ${name} into the note you're writing`}
+                      <button aria-label={`Add a [[link]] to ${name} into the note you're writing`} onClick={() => onInsertLink(name)} title={`Add a [[link]] to ${name} into the note you're writing`}
                         className="text-[11px] leading-none px-1 rounded font-bold shrink-0 text-theme-tertiary hover:text-theme-active hover:bg-theme-active">
-                        +
+                        <Icon name="add" size={14} />
                       </button>
                     )}
                     <MoveButton path={path} name={name} onMove={onMoveSelection} />
@@ -578,10 +579,10 @@ export default function VaultBrowser({ onClose, stateRef, onOpenNote, onInsertLi
                     </button>
                     <button
                       onClick={() => togglePin(path)}
-                      className="text-[var(--amber-text)] hover:text-[var(--amber-text)] text-[10px] opacity-0 group-hover/pin:opacity-100 shrink-0"
-                      title="Unpin"
+                      className="inline-flex text-theme-active hover:text-theme opacity-0 group-hover/pin:opacity-100 shrink-0"
+                      title="Unpin" aria-label="Unpin"
                     >
-                      {"\u2605"}
+                      <Icon name="pin" size={12} />
                     </button>
                   </div>
                 );
@@ -598,9 +599,9 @@ export default function VaultBrowser({ onClose, stateRef, onOpenNote, onInsertLi
               {recents.slice(0, 5).map(r => (
                 <div key={r.path} className="group/recent flex items-center gap-1">
                   {onInsertLink && (
-                    <button onClick={() => onInsertLink(r.name)} title={`Add a [[link]] to ${r.name} into the note you're writing`}
+                    <button aria-label={`Add a [[link]] to ${r.name} into the note you're writing`} onClick={() => onInsertLink(r.name)} title={`Add a [[link]] to ${r.name} into the note you're writing`}
                       className="text-[11px] leading-none px-1 rounded font-bold shrink-0 text-theme-tertiary hover:text-theme-active hover:bg-theme-active">
-                      +
+                      <Icon name="add" size={14} />
                     </button>
                   )}
                   <MoveButton path={r.path} name={r.name} onMove={onMoveSelection} />
@@ -617,10 +618,10 @@ export default function VaultBrowser({ onClose, stateRef, onOpenNote, onInsertLi
                   {!isPinned(r.path) && (
                     <button
                       onClick={() => togglePin(r.path)}
-                      className="text-theme-disabled hover:text-[var(--amber-text)] text-[10px] opacity-0 group-hover/recent:opacity-100 shrink-0"
-                      title="Pin"
+                      className="inline-flex text-theme-tertiary hover:text-theme opacity-0 group-hover/recent:opacity-100 shrink-0"
+                      title="Pin" aria-label="Pin"
                     >
-                      {"\u2606"}
+                      <Icon name="pin" size={12} />
                     </button>
                   )}
                 </div>
@@ -785,11 +786,11 @@ function FolderRow({ file, refName, isDropTarget, expandedFolders, subFilesMap, 
         title={`Open ${file.name}`}
       >
         <button onClick={(e) => { e.stopPropagation(); onToggleExpand(file.path); }}
-          className="text-[9px] text-theme-tertiary w-3 shrink-0" title="Peek inside">
-          {isExpanded ? "\u25BC" : "\u25B6"}
+          className="inline-flex text-theme-tertiary w-3 shrink-0" title="Peek inside" aria-label="Peek inside">
+          <Disclosure open={isExpanded} size={10} />
         </button>
         <span className="flex-1 truncate font-medium" style={{ color: "var(--text)" }}>
-          {"\uD83D\uDCC2"} {file.name}
+          <Icon name="vault" size={12} className="mr-1 -mt-px text-theme-tertiary" />{file.name}
         </span>
         <button
           onClick={(e) => { e.stopPropagation(); onStarClick(file.path); }}
@@ -892,10 +893,10 @@ function SubTree({ files, expandedFolders, subFilesMap, onNavigateTo, onToggleEx
             title={`Open ${f.name}`}
           >
             <button onClick={(e) => { e.stopPropagation(); onToggleExpand(f.path); }}
-              className="text-[8px] text-theme-tertiary w-3 shrink-0" title="Peek inside">
-              {expandedFolders.has(f.path) ? "\u25BC" : "\u25B6"}
+              className="inline-flex text-theme-tertiary w-3 shrink-0" title="Peek inside" aria-label="Peek inside">
+              <Disclosure open={expandedFolders.has(f.path)} size={10} />
             </button>
-            <span>{"\uD83D\uDCC2"}</span>
+            <span className="inline-flex text-theme-tertiary"><Icon name="vault" size={12} /></span>
             <span className="truncate" style={{ color: "var(--text)" }}>{f.name}</span>
           </div>
           {expandedFolders.has(f.path) && subFilesMap.has(f.path) && (
@@ -920,10 +921,10 @@ function SubTree({ files, expandedFolders, subFilesMap, onNavigateTo, onToggleEx
       {files.filter(f => f.type === "file").map(f => (
         <div key={f.path} className="group/subfile flex items-center gap-1 py-0.5 px-1 text-[10px] rounded hover:bg-theme-secondary">
           {onInsertLink && (
-            <button onClick={() => onInsertLink(f.name.replace(/\.md$/, ""))}
+            <button aria-label={`Add a [[link]] to ${f.name.replace(/\.md$/, "")} into the note you're writing`} onClick={() => onInsertLink(f.name.replace(/\.md$/, ""))}
               title={`Add a [[link]] to ${f.name.replace(/\.md$/, "")} into the note you're writing`}
               className="text-[11px] leading-none px-1 rounded font-bold shrink-0 text-theme-tertiary hover:text-theme-active hover:bg-theme-active">
-              +
+              <Icon name="add" size={14} />
             </button>
           )}
           <MoveButton path={f.path} name={f.name.replace(/\.md$/, "")} onMove={onMoveSelection} />
@@ -938,11 +939,12 @@ function SubTree({ files, expandedFolders, subFilesMap, onNavigateTo, onToggleEx
           <button
             onClick={() => onTogglePin(f.path)}
             className={`text-[9px] shrink-0 opacity-0 group-hover/subfile:opacity-100 transition-opacity ${
-              isPinned(f.path) ? "text-[var(--amber-text)]" : "text-theme-disabled hover:text-[var(--amber-text)]"
-            }`}
+              isPinned(f.path) ? "text-theme-active" : "text-theme-disabled hover:text-theme-secondary"
+            } inline-flex`}
             title={isPinned(f.path) ? "Unpin" : "Pin"}
+            aria-label={isPinned(f.path) ? "Unpin" : "Pin"}
           >
-            {isPinned(f.path) ? "\u2605" : "\u2606"}
+            <Icon name="pin" size={12} />
           </button>
         </div>
       ))}
@@ -980,9 +982,9 @@ function FileRow({ file, isPinned, onOpen, onDragStart, onDelete, onTogglePin, i
           column of "put this one into the note", with the name itself
           still opening the note. */}
       {onInsertLink && (
-        <button onClick={onInsertLink} title="Add a [[link]] to this note into the note you're writing"
+        <button aria-label="Add a [[link]] to this note into the note you're writing" onClick={onInsertLink} title="Add a [[link]] to this note into the note you're writing"
           className="text-[11px] leading-none shrink-0 px-1 rounded font-bold text-theme-tertiary hover:text-theme-active hover:bg-theme-active">
-          +
+          <Icon name="add" size={14} />
         </button>
       )}
       {onMoveSelection && (
@@ -1003,25 +1005,27 @@ function FileRow({ file, isPinned, onOpen, onDragStart, onDelete, onTogglePin, i
       <span className="text-[9px] text-theme-tertiary shrink-0">{relativeTime(file.modified)}</span>
       {onScanAPs && (
         <button onClick={onScanAPs} title="Scan this note for action points"
-          className="text-[10px] shrink-0 opacity-0 group-hover/file:opacity-100 transition-opacity text-theme-tertiary hover:text-[var(--amber-text)]">
-          🔍
+          aria-label="Scan this note for action points"
+          className="inline-flex shrink-0 opacity-0 group-hover/file:opacity-100 transition-opacity text-theme-tertiary hover:text-theme">
+          <Icon name="search" size={14} />
         </button>
       )}
       <button
         onClick={onTogglePin}
         className={`text-[10px] shrink-0 opacity-0 group-hover/file:opacity-100 transition-opacity ${
-          isPinned ? "text-[var(--amber-text)] opacity-100" : "text-theme-disabled hover:text-[var(--amber-text)]"
-        }`}
+          isPinned ? "text-theme-active opacity-100" : "text-theme-disabled hover:text-theme-secondary"
+        } inline-flex`}
         title={isPinned ? "Unpin" : "Pin"}
+        aria-label={isPinned ? "Unpin" : "Pin"}
       >
-        {isPinned ? "\u2605" : "\u2606"}
+        <Icon name="pin" size={12} />
       </button>
       <button
         onClick={onDelete}
-        className="text-theme-disabled hover:text-[var(--red-text)] text-[10px] opacity-0 group-hover/file:opacity-100 transition-opacity shrink-0"
-        title="Delete"
+        className="inline-flex text-theme-disabled hover:text-[var(--red-text)] opacity-0 group-hover/file:opacity-100 transition-opacity shrink-0"
+        title="Delete" aria-label="Delete"
       >
-        {"\uD83D\uDDD1"}
+        <Icon name="delete" size={12} />
       </button>
     </div>
   );

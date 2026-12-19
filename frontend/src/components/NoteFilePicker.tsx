@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from "react";
 import { api, type TaskLink } from "../api";
 import { loadRecents, addToRecents } from "../vaultRecents";
+import { Icon } from "./Icon";
 
 // Unmapped groups default to the inbox — new notes get captured there and
 // sorted later, instead of polluting 1-Projects (PARA capture convention).
@@ -261,7 +262,7 @@ export default function NoteFilePicker({
           {/* Up goes all the way to the vault root — the whole vault is
               browsable, wherever the picker happened to open */}
           {folderPath && (
-            <button
+            <button aria-label="Go up"
               onClick={() => {
                 setLoading(true);
                 loadFolder(folderPath.split("/").slice(0, -1).join("/"));
@@ -269,14 +270,14 @@ export default function NoteFilePicker({
               className="text-[10px] text-theme-active hover:text-theme-active shrink-0"
               title="Go up"
             >
-              ‹
+              <Icon name="back" size={14} />
             </button>
           )}
           <span className="text-xs font-semibold text-theme truncate">
             {group && folderPath && folderPath !== DEFAULT_FOLDER ? `Notes — ${group}` : folderPath ? folderPath.split("/").pop() : "Vault"}
           </span>
         </div>
-        <button onClick={onClose} className="text-theme-tertiary hover:text-theme-secondary text-xs shrink-0">&times;</button>
+        <button onClick={onClose} aria-label="Close" title="Close" className="inline-flex text-theme-tertiary hover:text-theme-secondary shrink-0"><Icon name="close" size={14} /></button>
       </div>
 
       {/* Existing wiki links on this task */}
@@ -292,7 +293,7 @@ export default function NoteFilePicker({
                 disabled={notFound.has(link.name)}
                 className="flex items-center gap-1.5 text-left flex-1 min-w-0 text-theme hover:text-theme-active disabled:text-theme-tertiary"
               >
-                <span className="text-[10px] shrink-0">{notFound.has(link.name) ? "❓" : "📄"}</span>
+                <span className="inline-flex shrink-0" title={notFound.has(link.name) ? "Not found in the vault" : undefined}><Icon name="notes" size={12} /></span>
                 <span className="truncate flex-1">{link.display_text || link.name}</span>
                 {notFound.has(link.name) ? (
                   <span className="text-[10px] text-[var(--amber-text)] shrink-0" title="No note by this name in the vault">not found</span>
@@ -317,12 +318,12 @@ export default function NoteFilePicker({
                 </button>
               )}
               {onRemoveLink && (
-                <button
+                <button aria-label="Remove link"
                   onClick={(e) => { e.stopPropagation(); onRemoveLink(link.name); }}
                   className="text-[10px] text-[var(--red-text)] hover:text-[var(--red-text)] shrink-0"
                   title="Remove link"
                 >
-                  ×
+                  <Icon name="close" size={12} />
                 </button>
               )}
             </div>
@@ -354,7 +355,7 @@ export default function NoteFilePicker({
               to "where the Rotary notes live" is one tap here too */}
           {Object.keys(referenceLinks).length > 0 && (
             <div className="mb-2">
-              <div className="text-[10px] text-theme-tertiary uppercase tracking-wide mb-1">★ Reference</div>
+              <div className="text-[10px] text-theme-tertiary uppercase tracking-wide mb-1">Reference</div>
               <div className="flex flex-wrap gap-1">
                 {Object.entries(referenceLinks).map(([name, path]) => (
                   <button
@@ -386,15 +387,15 @@ export default function NoteFilePicker({
                     }`}
                     title={r.path}
                   >
-                    <span className="text-[10px] mr-1">🕘</span>{r.name}
+                    {r.name}
                   </button>
                   {onAddLink && (
-                    <button
+                    <button aria-label={`Link ${r.name} to this task`}
                       onClick={() => { addToRecents(r.path, r.name); onAddLink(r.name, r.path); }}
                       className="text-[11px] leading-none px-1 rounded font-bold text-theme-tertiary hover:text-theme-active hover:bg-theme-active shrink-0"
                       title={`Link ${r.name} to this task`}
                     >
-                      +
+                      <Icon name="add" size={12} />
                     </button>
                   )}
                 </div>
@@ -466,8 +467,8 @@ export default function NoteFilePicker({
                   narrow ? "py-2.5" : "py-1"
                 }`}
               >
-                <span className="text-[10px] shrink-0">
-                  {file.type === "call_log" ? "📞" : file.type === "subfolder" ? "📂" : "📄"}
+                <span className="inline-flex shrink-0 text-theme-tertiary">
+                  <Icon name={file.type === "subfolder" ? "vault" : "notes"} size={12} />
                 </span>
                 <span className="truncate flex-1">{file.name}</span>
                 <span className="text-[10px] text-theme-tertiary shrink-0 truncate max-w-[80px]">

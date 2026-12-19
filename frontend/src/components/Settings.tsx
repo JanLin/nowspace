@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback, useRef } from "react";
 import { api } from "../api";
 import type { VaultStatus } from "../api";
 import { useUiScale, isDesktopApp } from "../uiScale";
+import { Icon } from "./Icon";
 
 interface FolderEntry {
   name: string;
@@ -487,16 +488,16 @@ export default function Settings({
           {onThemeChange && (
             <div className="flex items-center gap-2 flex-wrap mb-4">
               <span className="text-xs" style={{ color: "var(--text-secondary)" }}>Theme</span>
-              {([["light", "☀️ Light"], ["dark", "🌙 Dark"], ["system", "💻 System"]] as const).map(([id, label]) => (
+              {([["light", "Light", "theme-light"], ["dark", "Dark", "theme-dark"], ["system", "System", null]] as const).map(([id, label, icon]) => (
                 <button
                   key={id}
                   onClick={() => onThemeChange(id)}
-                  className={`px-2.5 py-1.5 rounded-lg text-xs font-medium transition-colors ${
+                  className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-medium transition-colors ${
                     theme === id ? "bg-theme-active text-theme-active" : ""
                   }`}
                   style={theme !== id ? { background: "var(--bg-tertiary)", color: "var(--text-secondary)" } : undefined}
                 >
-                  {label}
+                  {icon && <Icon name={icon} size={14} />}{label}
                 </button>
               ))}
             </div>
@@ -536,21 +537,21 @@ export default function Settings({
               <button onClick={() => onOpenGuide()}
                 className="px-2.5 py-1.5 rounded-lg text-xs font-medium transition-colors"
                 style={{ background: "var(--bg-tertiary)", color: "var(--text-secondary)" }}>
-                📖 The guide
+                The guide
               </button>
             )}
             {onOpenTour && (
               <button onClick={onOpenTour}
                 className="px-2.5 py-1.5 rounded-lg text-xs font-medium transition-colors"
                 style={{ background: "var(--bg-tertiary)", color: "var(--text-secondary)" }}>
-                🧭 Take the tour
+                Take the tour
               </button>
             )}
             {onOpenPhilosophy && (
               <button onClick={onOpenPhilosophy}
                 className="px-2.5 py-1.5 rounded-lg text-xs font-medium transition-colors"
                 style={{ background: "var(--bg-tertiary)", color: "var(--text-secondary)" }}>
-                🧘 The philosophy
+                The philosophy
               </button>
             )}
           </div>
@@ -605,7 +606,7 @@ export default function Settings({
             style={{ backgroundColor: "var(--bg-tertiary)", color: "var(--text-secondary)", border: "1px solid var(--border)" }}
             title="Browse folders"
           >
-            📁 Browse
+            <Icon name="vault" size={14} /> Browse
           </button>
           {displayStatus?.exists ? (
             <button
@@ -857,7 +858,7 @@ export default function Settings({
                 className="px-2 py-1 rounded-lg text-sm" style={{ background: "var(--bg-tertiary)", color: "var(--text-secondary)" }}>−</button>
               <span className="w-8 text-center text-sm" style={{ color: "var(--text)" }}>{funnelLimit}</span>
               <button type="button" onClick={() => { const v = Math.min(10, funnelLimit + 1); setFunnelLimit(v); setFunnelSaved(false); }}
-                className="px-2 py-1 rounded-lg text-sm" style={{ background: "var(--bg-tertiary)", color: "var(--text-secondary)" }}>＋</button>
+                className="px-2 py-1 rounded-lg text-sm" style={{ background: "var(--bg-tertiary)", color: "var(--text-secondary)" }}><Icon name="add" size={14} /></button>
             </span>
           </label>
           <label className="flex items-center gap-1.5 text-xs" style={{ color: "var(--text-secondary)" }}>
@@ -904,7 +905,7 @@ export default function Settings({
                 className="px-2 py-1 rounded-lg text-sm" style={{ background: "var(--bg-tertiary)", color: "var(--text-secondary)" }}>−</button>
               <span className="w-8 text-center text-sm" style={{ color: "var(--text)" }}>{notesMaxOpen}</span>
               <button type="button" onClick={() => { const v = Math.min(20, notesMaxOpen + 1); setNotesMaxOpen(v); setNotesSaved(false); }}
-                className="px-2 py-1 rounded-lg text-sm" style={{ background: "var(--bg-tertiary)", color: "var(--text-secondary)" }}>＋</button>
+                className="px-2 py-1 rounded-lg text-sm" style={{ background: "var(--bg-tertiary)", color: "var(--text-secondary)" }}><Icon name="add" size={14} /></button>
             </span>
           </label>
           <button
@@ -1032,8 +1033,9 @@ export default function Settings({
                     className="px-2 py-1 rounded text-xs"
                     style={{ backgroundColor: "var(--bg-tertiary)", color: "var(--text-secondary)" }}
                     title="Browse vault folders"
+                    aria-label="Browse vault folders"
                   >
-                    📁
+                    <Icon name="vault" size={14} />
                   </button>
                   <button
                     onClick={() => saveEditLink(key)}
@@ -1060,16 +1062,18 @@ export default function Settings({
                     className="px-2 py-1 rounded text-xs transition-colors"
                     style={{ color: "var(--text-tertiary)" }}
                     title="Edit path"
+                    aria-label="Edit path"
                   >
-                    ✏️
+                    <Icon name="edit" size={14} />
                   </button>
                   <button
                     onClick={() => deleteLink(key)}
                     className="px-2 py-1 rounded text-xs transition-colors"
-                    style={{ color: "var(--red-text)" }}
+                    style={{ color: "var(--text-tertiary)" }}
                     title="Remove"
+                    aria-label="Remove"
                   >
-                    ✕
+                    <Icon name="delete" size={14} />
                   </button>
                 </>
               )}
@@ -1125,8 +1129,9 @@ export default function Settings({
             className="px-2 py-1 rounded text-xs"
             style={{ backgroundColor: "var(--bg-tertiary)", color: "var(--text-secondary)" }}
             title="Browse vault folders"
+            aria-label="Browse vault folders"
           >
-            📁
+            <Icon name="vault" size={14} />
           </button>
           <button
             onClick={addLink}
@@ -1227,8 +1232,9 @@ export default function Settings({
                     className="text-xs px-1"
                     style={{ color: "var(--text-tertiary)" }}
                     title="Remove context"
+                    aria-label="Remove context"
                   >
-                    ✕
+                    <Icon name="delete" size={14} />
                   </button>
                 )}
               </div>
@@ -1264,10 +1270,12 @@ export default function Settings({
               </h3>
               <button
                 onClick={closeBrowser}
-                className="text-sm px-2 py-1 rounded"
+                className="inline-flex px-2 py-1 rounded"
                 style={{ color: "var(--text-secondary)" }}
+                aria-label="Close"
+                title="Close"
               >
-                ✕
+                <Icon name="close" size={16} />
               </button>
             </div>
 
@@ -1279,7 +1287,7 @@ export default function Settings({
                   className="px-2 py-1 rounded text-xs font-medium shrink-0"
                   style={{ backgroundColor: "var(--bg-tertiary)", color: "var(--text-secondary)" }}
                 >
-                  ⬆ Up
+                  <Icon name="back" size={12} style={{ transform: "rotate(90deg)" }} /> Up
                 </button>
               )}
               <span className="text-xs font-mono truncate" style={{ color: "var(--text-secondary)" }}>
@@ -1313,7 +1321,7 @@ export default function Settings({
                     onClick={() => navigateBrowser(f.path)}
                   >
                     <span className="flex-1 text-sm" style={{ color: "var(--text)" }}>
-                      📁 {f.name}
+                      <Icon name="vault" size={14} className="mr-1 -mt-px" />{f.name}
                     </span>
                     <button
                       onClick={(e) => { e.stopPropagation(); selectBrowserFolder(f.path); }}

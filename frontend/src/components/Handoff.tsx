@@ -211,7 +211,7 @@ export default function HandoffSurface({ onClose, onOpenNote }: {
     <ModalShell onClose={onClose} wide z={55}>
       <div className="flex items-center justify-between">
         <div>
-          <h3 className="text-sm font-semibold">🤝 Handoff</h3>
+          <h3 className="text-sm font-semibold">Handoff</h3>
           <p className="text-[10px]" style={{ color: "var(--text-tertiary)" }}>
             It opens, it empties, it closes. Scope decisions stay in the weekly review.
           </p>

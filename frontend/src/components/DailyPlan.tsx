@@ -2,6 +2,7 @@ import { useState, useRef, useEffect } from "react";
 import { api, type PlanResponse, type Task } from "../api";
 import { weekSources, externalRef } from "../surfaces";
 import TaskCheck from "./TaskCheck";
+import { Icon } from "./Icon";
 
 const PRIORITY_BADGE: Record<string, string> = {
   A: "bg-[var(--pri-a-bg)] text-[var(--pri-a-text)]",
@@ -518,12 +519,12 @@ export default function DailyPlan({
 
       {/* Day navigation bar — always visible */}
       <div className="flex items-center gap-2">
-        <button
+        <button aria-label="Previous day"
           onClick={() => navigateDay(-1)}
           className="px-2 py-1 text-theme-tertiary hover:text-theme text-lg font-medium transition-colors"
           title="Previous day"
         >
-          ‹
+          <Icon name="day-previous" size={16} />
         </button>
         <div className="flex gap-1 flex-1 justify-center">
           {weekDates.map((d, i) => {
@@ -551,12 +552,12 @@ export default function DailyPlan({
             );
           })}
         </div>
-        <button
+        <button aria-label="Next day"
           onClick={() => navigateDay(1)}
           className="px-2 py-1 text-theme-tertiary hover:text-theme text-lg font-medium transition-colors"
           title="Next day"
         >
-          ›
+          <Icon name="day-next" size={16} />
         </button>
       </div>
 
@@ -658,12 +659,12 @@ export default function DailyPlan({
                         {task.tags.map((t) => `#${t}`).join(" ")}
                       </span>
                     )}
-                    <button
+                    <button aria-label="Delete task"
                       onClick={(e) => { e.stopPropagation(); deleteTask(planIdx, completedIdx); }}
                       className="shrink-0 text-theme-tertiary hover:text-[var(--red-text)] opacity-0 group-hover/task:opacity-100 transition-opacity"
                       title="Delete task"
                     >
-                      &times;
+                      <Icon name="delete" size={14} />
                     </button>
                   </div>
                   {addingAt === planIdx && (
@@ -711,7 +712,7 @@ export default function DailyPlan({
                 >
                   {group.name && (
                     <div className="flex items-center gap-2 py-1.5 px-2 cursor-grab active:cursor-grabbing">
-                      <span className="text-theme-disabled text-xs">&#x2630;</span>
+                      <span className="inline-flex text-theme-disabled"><Icon name="drag" size={16} /></span>
                       <span className="text-sm font-semibold text-theme">{group.name}</span>
                       <span className="text-xs text-theme-tertiary">({group.tasks.length})</span>
                     </div>
@@ -783,12 +784,12 @@ export default function DailyPlan({
                                 {task.pillars.map((p) => PILLAR_ICONS[p]?.symbol || p).join("")}
                               </span>
                             )}
-                            <button
+                            <button aria-label="Delete task"
                               onClick={(e) => { e.stopPropagation(); deleteTask(planIdx, completedIdx); }}
                               className="shrink-0 text-theme-tertiary hover:text-[var(--red-text)] opacity-0 group-hover/task:opacity-100 transition-opacity"
                               title="Delete task"
                             >
-                              &times;
+                              <Icon name="delete" size={14} />
                             </button>
                           </div>
                           {addingAt === planIdx && (
@@ -842,8 +843,8 @@ export default function DailyPlan({
                       onDragEnd={handleDragEnd}
                       className="flex items-center gap-2 py-1 px-2 rounded text-sm cursor-grab active:cursor-grabbing select-none hover:bg-[var(--amber-bg)]"
                     >
-                      <span className="text-[var(--amber-text)] cursor-grab shrink-0">
-                        &#x2630;
+                      <span className="inline-flex text-theme-tertiary cursor-grab shrink-0">
+                        <Icon name="drag" size={16} />
                       </span>
                       <span className="text-theme-tertiary text-xs w-24 shrink-0 truncate">
                         {categoryLabel(task.source_file)}

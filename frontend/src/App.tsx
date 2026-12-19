@@ -20,6 +20,7 @@ import { useAppMode, useAddonSettings } from "./appMode";
 import { surfaces, surfaceEnabled, _registerSurfaceOpener } from "./surfaces";
 import SurfaceBoundary from "./components/SurfaceBoundary";
 import { useUiScaleShortcuts } from "./uiScale";
+import { Icon } from "./components/Icon";
 
 // A registered surface's id is a view too, so this is a string. The built-in
 // names are listed for the reader, not enforced by the type.
@@ -435,17 +436,17 @@ export default function App() {
           style={{ backgroundColor: "var(--amber-bg)", color: "var(--amber-text)", borderBottom: "1px solid var(--amber-border)" }}>
           {schemaSkew === "client-old" ? (
             <>
-              ⚠️ This Nowspace app is older than its server — bucket edits will be
+              This Nowspace app is older than its server — bucket edits will be
               refused to protect your data.
               <button onClick={() => window.location.reload()} className="underline font-semibold">
                 Reload to update
               </button>
             </>
           ) : schemaSkew === "vault-newer" ? (
-            <>⚠️ Another device already writes a newer data format to this vault —
+            <>Another device already writes a newer data format to this vault —
               update this Nowspace installation before editing the bucket.</>
           ) : (
-            <>⚠️ The Nowspace server on this machine is out of date — update it
+            <>The Nowspace server on this machine is out of date — update it
               (desktop app: rebuild the backend) before editing the bucket.</>
           )}
         </div>
@@ -455,7 +456,7 @@ export default function App() {
       {offlineAt !== false && (
         <div className="px-3 py-1.5 text-center text-xs font-medium"
           style={{ backgroundColor: "var(--bg-tertiary)", color: "var(--text-secondary)", borderBottom: "1px solid var(--border)" }}>
-          📴 Offline — showing your plan as of{" "}
+          Offline — showing your plan as of{" "}
           {offlineAt ? new Date(offlineAt).toLocaleString([], { hour: "2-digit", minute: "2-digit", day: "numeric", month: "short" }) : "your last visit"}.
           Changes won't be saved until you're back online.
         </div>
@@ -472,8 +473,8 @@ export default function App() {
               onClick={() => setVaultOpen((v) => !v)}
             >
               <div className={`w-11 h-11 rounded-xl flex items-center justify-center text-lg shadow-md border-2 transition-colors ${
-                vaultOpen ? "bg-theme-active-solid border-[var(--accent)]" : "bg-card border-theme-strong hover:border-[var(--accent)]/40"
-              }`}>📁</div>
+                vaultOpen ? "bg-theme-active-solid border-[var(--accent)] text-theme-active" : "bg-card border-theme-strong hover:border-[var(--accent)]/40 text-theme-secondary"
+              }`}><Icon name="vault" size={20} /></div>
             </div>
           </div>
           <div className="fixed bottom-0 left-0 right-0 z-30 backdrop-blur border-t px-4 py-1"
@@ -485,7 +486,7 @@ export default function App() {
                     : noteStatus.unsaved ? "bg-[var(--amber-bg)] text-[var(--amber-text)]"
                     : "bg-theme-active text-theme-active"
                 }`}>
-                  {noteStatus.saving ? "Saving…" : noteStatus.unsaved ? "Unsaved" : "✓ Saved"}
+                  {noteStatus.saving ? "Saving…" : noteStatus.unsaved ? "Unsaved" : <span className="inline-flex items-center gap-1"><Icon name="saved" size={12} />Saved</span>}
                 </span>
               ) : (
                 <span className="px-2 py-0.5 rounded" style={{ backgroundColor: "var(--bg-secondary)" }}>No note open</span>
@@ -524,7 +525,7 @@ export default function App() {
                 </button>
               </>
             )}
-            <button onClick={() => setUpdateVersion(null)} className="opacity-70 hover:opacity-100" aria-label="Dismiss">✕</button>
+            <button onClick={() => setUpdateVersion(null)} className="inline-flex opacity-70 hover:opacity-100" aria-label="Dismiss" title="Dismiss"><Icon name="close" size={14} /></button>
           </div>
         </div>
       )}
@@ -568,9 +569,8 @@ export default function App() {
                   />
                 ) : (
                   <div className="max-w-lg mx-auto text-center py-16 px-4" style={{ color: "var(--text-secondary)" }}>
-                    <div className="text-3xl mb-2">📝</div>
                     <p className="text-sm">No note open yet.</p>
-                    <p className="text-xs mt-1">Tap a <span className="font-mono">[[link]]</span> in your notes, or a linked note on a task, and it opens here — flip back to Plan any time without losing your place. The 📁 button opens the vault: browse, search, and make a note or folder anywhere.</p>
+                    <p className="text-xs mt-1">Tap a <span className="font-mono">[[link]]</span> in your notes, or a linked note on a task, and it opens here — flip back to Plan any time without losing your place. The vault button, bottom right, opens the vault: browse, search, and make a note or folder anywhere.</p>
                   </div>
                 )}
               </div>

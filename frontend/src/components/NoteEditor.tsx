@@ -3,6 +3,7 @@ import MDEditor from "@uiw/react-md-editor";
 import { api } from "../api";
 import { findOpenAPs, markHarvested, markDropped, defaultSections, canonicalGroup } from "../actionPoints";
 import { caretOffsetTop, caretRectFromOverlay, visibleViewportBottom } from "../caretView";
+import { Icon } from "./Icon";
 
 const VAULT_NAME = "Home";
 const WIKI_LINK_RE = /\[\[([^\]|]+)(?:\|([^\]]+))?\]\]/g;
@@ -888,7 +889,6 @@ export default function NoteEditor({ initialPath, initialName, onClose, embedded
               <button onClick={() => (showAPs ? setShowAPs(false) : openAPPanel())}
                 className="flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] bg-[var(--amber-bg)] text-[var(--amber-text)] hover:bg-[var(--amber-bg)] border border-[var(--amber-border)] transition-colors"
                 title="Open action points — harvest them into the bucket">
-                <span>⚡</span>
                 <span>{openAPs.length} AP{openAPs.length !== 1 ? "s" : ""}</span>
               </button>
             )}
@@ -898,7 +898,7 @@ export default function NoteEditor({ initialPath, initialName, onClose, embedded
                   mobilePreview ? "bg-theme-active text-theme-active border-[var(--accent)]/40" : ""
                 }`}
                 title={mobilePreview ? "Back to editing" : "Preview the rendered note"}>
-                {mobilePreview ? "✎ Edit" : "👁 Preview"}
+                {mobilePreview ? <span className="inline-flex items-center gap-1"><Icon name="edit" size={12} />Edit</span> : "Preview"}
               </button>
             )}
             {saving && <span className="text-[10px] text-theme-active">Saving...</span>}
@@ -909,7 +909,7 @@ export default function NoteEditor({ initialPath, initialName, onClose, embedded
               Obsidian &rarr;
             </a>
             <button onClick={onClose} className="text-lg leading-none"
-              style={{ color: "var(--text-tertiary)" }}>&times;</button>
+              style={{ color: "var(--text-tertiary)" }}><Icon name="close" size={14} /></button>
           </div>
         </div>
 
@@ -955,7 +955,7 @@ export default function NoteEditor({ initialPath, initialName, onClose, embedded
                     ? "bg-[var(--red-text)] text-[var(--bg)] border-[var(--red-text)]"
                     : "border-[var(--amber-border)] text-[var(--amber-text)]/80 hover:bg-[var(--amber-bg)]"
                 }`}>
-                {apConfirmDrop ? `Drop ${apSelected.size}?` : "✗ Not current"}
+                {apConfirmDrop ? `Drop ${apSelected.size}?` : "Not current"}
               </button>
               <span className="text-[9px] text-[var(--amber-text)]/60">AP→ harvested · AP ✗ dropped</span>
             </div>

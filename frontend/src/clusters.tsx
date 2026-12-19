@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useReducer, useRef, useState } from "react"
 import type { CSSProperties, ReactNode, RefObject } from "react";
 import { api } from "./api";
 import { useAppMode } from "./appMode";
+import { Disclosure } from "./components/Icon";
 
 export type ClusterKind = "tag" | "view" | "filter";
 
@@ -251,7 +252,7 @@ export function Cluster({ kind, label, summary, open, onToggle, folded = false, 
       >
         <span className={CLUSTER_LABEL} style={{ color: "var(--text-tertiary)" }}>{label}</span>
         {summary && <span className="text-[10px] max-w-[7rem] truncate" style={{ color: "var(--text-secondary)" }}>{summary}</span>}
-        <span className="text-[9px]" style={{ color: "var(--text-tertiary)" }}>▸</span>
+        <span className="inline-flex" style={{ color: "var(--text-tertiary)" }}><Disclosure open={false} size={10} /></span>
       </button>
       <span
         className={`${!asChip || open ? "flex" : "hidden"} items-center gap-1 flex-wrap rounded-lg px-1.5 py-1`}
