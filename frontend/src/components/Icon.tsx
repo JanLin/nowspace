@@ -4,7 +4,10 @@ import type { CSSProperties } from "react";
 
    The drawings live in src/icons as the exact SVG files from the brand
    handoff: Lucide icons (ISC licence, icons/LICENSE-lucide.txt) plus three
-   drawn for Nowspace (focus, add-top, add-bottom). Vite inlines them at
+   drawn for Nowspace (focus, add-top, add-bottom). Four were added from
+   Lucide after the handoff, named by meaning like the rest: repeat
+   (repeat), reference (star), move-selection (scissors), promote
+   (arrow-up). Vite inlines them at
    build time, so there is no request and no dependency.
 
    Every icon is one colour, currentColor: it takes the colour of the text
@@ -50,15 +53,19 @@ export type IconName =
   | "habits"
   | "mind"
   | "more"
+  | "move-selection"
   | "move-to-group"
   | "next-week"
   | "notes"
   | "pause"
   | "pin"
   | "plan"
+  | "promote"
   | "redo"
+  | "reference"
   | "refresh"
   | "relay"
+  | "repeat"
   | "saved"
   | "search"
   | "settings"

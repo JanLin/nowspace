@@ -3628,8 +3628,9 @@ export default function WeekPlan({ onOpenNote }: { onOpenNote: (path: string, na
                   onClick={(e) => { e.stopPropagation(); promoteSubtask(dayIdx, taskIdx, si); }}
                   className={`shrink-0 ${glyphSize} glyph-action hover:text-theme-active opacity-0 group-hover/sub:opacity-100 transition-opacity sub-action`}
                   title="Promote to standalone task"
+                  aria-label="Promote to standalone task"
                 >
-                  ↑
+                  <Icon name="promote" size={14} />
                 </button>
               )}
               <button
@@ -3892,11 +3893,12 @@ export default function WeekPlan({ onOpenNote }: { onOpenNote: (path: string, na
                 e.stopPropagation();
                 window.dispatchEvent(new CustomEvent("nowspace-open-recurrence", { detail: { id: rec[1].toLowerCase() } }));
               }}
-              className="shrink-0 text-[9px] px-1 rounded hover:opacity-80"
+              className="shrink-0 inline-flex items-center px-1 py-0.5 rounded hover:opacity-80"
               style={{ background: "var(--bg-tertiary)", color: "var(--text-tertiary)" }}
+              aria-label="Repeats — open the schedule"
               title="Repeats — one copy at a time; misses go to its schedule, never to you. Click to open the schedule in the Bucket, to change or stop it."
             >
-              ↻
+              <Icon name="repeat" size={10} />
             </button>
           );
         })()}
@@ -4264,7 +4266,7 @@ export default function WeekPlan({ onOpenNote }: { onOpenNote: (path: string, na
     </button>
   );
 
-  /** The input the ＋↑ opens, drawn above the group's first row. */
+  /** The input the add-top button opens, drawn above the group's first row. */
   const renderGroupTopInput = (dayIdx: number, groupName: string) => {
     if (!addingAt || !addingAt.atTop || addingAt.dayIdx !== dayIdx || addingAt.group !== groupName) return null;
     return (
@@ -6150,10 +6152,10 @@ export default function WeekPlan({ onOpenNote }: { onOpenNote: (path: string, na
                 </span>
                 {/* ↻ recurring designation — quiet, with the copy's date */}
                 {task.recurrence_id && (
-                  <span className="shrink-0 text-[8px] px-1 rounded"
+                  <span className="shrink-0 inline-flex items-center gap-0.5 text-[8px] px-1 rounded"
                     style={{ background: "var(--bg-tertiary)", color: "var(--text-tertiary)" }}
                     title="A recurring task — one copy at a time; misses go to the schedule, never to you">
-                    ↻{task.due_date ? ` ${new Date(`${task.due_date}T00:00:00`).toLocaleDateString(undefined, { day: "numeric", month: "short" })}` : ""}
+                    <Icon name="repeat" size={10} />{task.due_date ? ` ${new Date(`${task.due_date}T00:00:00`).toLocaleDateString(undefined, { day: "numeric", month: "short" })}` : ""}
                   </span>
                 )}
                 {/* No "from" in the tooltip: this is a bucket item, which

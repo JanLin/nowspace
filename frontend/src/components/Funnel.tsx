@@ -8,6 +8,7 @@ import { useEffect, useRef, useState } from "react";
 import { api } from "../api";
 import type { BucketTask, BucketStage, DiscardReason, RecurrenceTemplate } from "../api";
 import { stripBucketMeta, stripCtxTokens } from "../contexts";
+import { Icon } from "./Icon";
 
 export const STAGE_META: Record<BucketStage, { label: string; chip: string; hint: string }> = {
   captured: { label: "Captured", chip: "bg-theme-tertiary text-theme-secondary", hint: "Inbox — unjudged, not schedulable" },
@@ -831,7 +832,7 @@ function TemplateQuestion({ template: t, error, onCadence, onTooBig, onDemote, o
 
   return (
     <div className="space-y-2">
-      <h3 className="text-sm font-semibold">↻ {t.title}</h3>
+      <h3 className="text-sm font-semibold inline-flex items-center gap-1"><Icon name="repeat" size={14} />{t.title}</h3>
       <p className="text-xs" style={{ color: "var(--text-secondary)" }}>
         This keeps not happening. Wrong cadence, too big, or not a task at all?
       </p>

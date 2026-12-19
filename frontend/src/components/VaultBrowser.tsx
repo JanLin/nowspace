@@ -71,10 +71,11 @@ function MoveButton({ path, name, onMove }: {
     <button
       onClick={() => onMove(path, name)}
       title={`Move the selected notes into ${name} — dated, newest first, with a link left in their place`}
-      className="text-[11px] leading-none shrink-0 px-1 rounded hover:bg-[var(--amber-bg)]"
+      aria-label={`Move the selected notes into ${name}`}
+      className="inline-flex leading-none shrink-0 px-1 rounded hover:bg-theme-tertiary hover:text-[var(--text)]"
       style={{ color: "var(--text-tertiary)" }}
     >
-      {"\u2702"}
+      <Icon name="move-selection" size={12} />
     </button>
   );
 }
@@ -557,7 +558,7 @@ export default function VaultBrowser({ onClose, stateRef, onOpenNote, onInsertLi
         {/* Pinned notes */}
         {pinnedNotes.length > 0 && (
           <div className="px-3 pt-2 pb-1">
-            <h4 className="text-[10px] font-semibold text-theme-tertiary uppercase tracking-wide mb-1">{"\u2605"} Pinned</h4>
+            <h4 className="text-[10px] font-semibold text-theme-tertiary uppercase tracking-wide mb-1">Pinned</h4>
             <div className="space-y-0.5">
               {pinnedNotes.map(path => {
                 const name = path.includes("/") ? path.split("/").pop()!.replace(/\.md$/, "") : path.replace(/\.md$/, "");
@@ -763,7 +764,7 @@ interface FolderRowProps {
   onOpenFile: (path: string, name: string) => void;
   isPinned: (path: string) => boolean;
   onTogglePin: (path: string) => void;
-  /** Same ✂ as every other row, for the files inside an expanded folder. */
+  /** Same move-selection button as every other row, for the files inside an expanded folder. */
   onMoveSelection?: (path: string, name: string) => void;
 }
 
@@ -796,12 +797,13 @@ function FolderRow({ file, refName, isDropTarget, expandedFolders, subFilesMap, 
           onClick={(e) => { e.stopPropagation(); onStarClick(file.path); }}
           className={`text-[9px] shrink-0 transition-colors ${
             refName
-              ? "text-[var(--amber-text)] hover:text-[var(--amber-text)]"
-              : "text-theme-disabled opacity-0 group-hover/folder:opacity-100 hover:text-[var(--amber-text)]"
-          }`}
+              ? "text-theme-active hover:text-theme"
+              : "text-theme-disabled opacity-0 group-hover/folder:opacity-100 hover:text-theme-secondary"
+          } inline-flex`}
           title={refName ? `Reference: ${refName} (click to remove)` : "Set as reference"}
+          aria-label={refName ? `Remove reference ${refName}` : "Set as reference"}
         >
-          {refName ? "\u2605" : "\u2606"}
+          <Icon name="reference" size={12} />
         </button>
       </div>
       {/* Inline reference name input */}
@@ -872,7 +874,7 @@ interface SubTreeProps {
       rendered here rather than by FileRow, and were the one place it was
       still missing. */
   onInsertLink?: (name: string) => void;
-  /** Same ✂ as every other row. */
+  /** Same move-selection button as every other row. */
   onMoveSelection?: (path: string, name: string) => void;
 }
 
@@ -990,9 +992,10 @@ function FileRow({ file, isPinned, onOpen, onDragStart, onDelete, onTogglePin, i
       {onMoveSelection && (
         <button onClick={onMoveSelection}
           title="Move the selected notes into this note — dated, newest first, with a link left in their place"
-          className="text-[11px] leading-none shrink-0 px-1 rounded hover:bg-[var(--amber-bg)]"
+          aria-label="Move the selected notes into this note"
+          className="inline-flex leading-none shrink-0 px-1 rounded hover:bg-theme-tertiary hover:text-[var(--text)]"
           style={{ color: "var(--text-tertiary)" }}>
-          {"\u2702"}
+          <Icon name="move-selection" size={12} />
         </button>
       )}
       <button

@@ -1660,7 +1660,7 @@ export default function Bucket({ onOpenNote }: { onOpenNote: (path: string, name
               className={`px-1.5 py-0.5 rounded text-[10px] font-medium ${recurringFilter ? "bg-theme-active text-theme-active" : ""}`}
               style={!recurringFilter ? { background: "var(--bg-tertiary)", color: "var(--text-secondary)" } : undefined}
               title="Show only what repeats — schedules live on each task's ↻ badge; templates without a live copy list underneath.">
-              ↻ recurring
+              <span className="inline-flex items-center gap-0.5"><Icon name="repeat" size={10} />recurring</span>
             </button>
           </>
         )}
@@ -2118,12 +2118,12 @@ export default function Bucket({ onOpenNote }: { onOpenNote: (path: string, name
                         <span className="relative shrink-0" data-recurrence={task.recurrence_id}>
                           <button
                             onClick={(e) => { e.stopPropagation(); setRepeatPopover(originalIdx); }}
-                            className="text-[8px] px-1 rounded hover:opacity-80"
+                            className="inline-flex items-center gap-0.5 text-[8px] px-1 rounded hover:opacity-80"
                             style={{ background: "var(--bg-tertiary)", color: "var(--text-tertiary)" }}
                             title={`${recById.get(task.recurrence_id)
                               ? repeatTooltip(recById.get(task.recurrence_id)!.repeat)
                               : "Repeats"} — one copy at a time; misses go to the schedule, never to you. Click to change.`}>
-                            ↻{(() => {
+                            <Icon name="repeat" size={10} />{(() => {
                               const t = recById.get(task.recurrence_id!);
                               const cad = t ? repeatShort(t.repeat) : "";
                               return `${cad}${task.due_date ? ` ${fmtDue(task.due_date)}` : ""}`;
@@ -2198,9 +2198,9 @@ export default function Bucket({ onOpenNote }: { onOpenNote: (path: string, name
                       {funnelOn && !task.recurrence_id && stageOf(task) !== "discarded" && (
                         <span className="relative">
                           <button onClick={(e) => { e.stopPropagation(); setRepeatPopover(originalIdx); }}
-                            className="text-xs text-theme-tertiary hover:text-theme transition-opacity opacity-0 group-hover:opacity-100"
+                            className="inline-flex text-theme-tertiary hover:text-theme transition-opacity opacity-0 group-hover:opacity-100"
                             aria-label="Repeat this task"
-                            title="Repeat this task — weekly or monthly, one copy at a time">↻</button>
+                            title="Repeat this task — weekly or monthly, one copy at a time"><Icon name="repeat" size={14} /></button>
                           {repeatPopover === originalIdx && (
                             <RepeatPopover template={null}
                               onSave={(c) => applyRepeat(originalIdx, c)}
@@ -2330,8 +2330,9 @@ export default function Bucket({ onOpenNote }: { onOpenNote: (path: string, name
                               )}
                               {!sub.done && (
                                 <button onClick={(e) => { e.stopPropagation(); promoteSubtask(originalIdx, si); }}
-                                  className="shrink-0 text-[10px] glyph-action hover:text-theme-active ml-auto"
-                                  title="Promote to standalone bucket task">↑</button>
+                                  className="shrink-0 inline-flex glyph-action hover:text-theme-active ml-auto"
+                                  aria-label="Promote to standalone bucket task"
+                                  title="Promote to standalone bucket task"><Icon name="promote" size={12} /></button>
                               )}
                               <button onClick={() => deleteSubtask(originalIdx, si)}
                                 className={`text-[10px] glyph-action hover:text-[var(--red-text)] ${sub.done ? "ml-auto" : ""}`}><Icon name="close" size={12} /></button>
@@ -2419,10 +2420,10 @@ export default function Bucket({ onOpenNote }: { onOpenNote: (path: string, name
                   style={{ color: "var(--text-secondary)" }}>
                   <span className="relative shrink-0">
                     <button onClick={(e) => { e.stopPropagation(); setTemplatePopover(t.id); }}
-                      className="text-[8px] px-1 rounded hover:opacity-80"
+                      className="inline-flex items-center gap-0.5 text-[8px] px-1 rounded hover:opacity-80"
                       style={{ background: "var(--bg-tertiary)", color: "var(--text-tertiary)" }}
                       title={`${repeatTooltip(t.repeat)} — click to change, pause or retire`}>
-                      ↻{repeatShort(t.repeat)}{c && nextISO && t.state !== "paused" ? ` ${fmtDue(nextISO)}` : ""}
+                      <Icon name="repeat" size={10} />{repeatShort(t.repeat)}{c && nextISO && t.state !== "paused" ? ` ${fmtDue(nextISO)}` : ""}
                     </button>
                     {templatePopover === t.id && (
                       <RepeatPopover template={t} align="left"
