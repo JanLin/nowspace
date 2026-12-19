@@ -384,7 +384,8 @@ export default function App() {
   if (!backendUp) {
     return (
       <div className="h-screen flex flex-col items-center justify-center gap-3" style={{ height: "100dvh", backgroundColor: "var(--bg)", color: "var(--text)" }}>
-        <img src="/nowspace-compass-icon.svg" alt="Nowspace" className="w-12 h-12 animate-pulse" />
+        <img src="/nowspace-mark-on-light.svg" alt="Nowspace" className="logo-on-light w-12 h-12 animate-pulse" />
+        <img src="/nowspace-mark-on-dark.svg" alt="Nowspace" className="logo-on-dark w-12 h-12 animate-pulse" />
         <p className="text-sm" style={{ color: "var(--text-secondary)" }}>Starting Nowspace…</p>
         {slowStart && (
           <p className="text-xs max-w-xs text-center" style={{ color: "var(--text-secondary)" }}>
@@ -412,15 +413,16 @@ export default function App() {
           <header className="shrink-0">
             <button
               onClick={() => { if (funnelOn) setView(view === "slate" ? "week" : "slate"); else setView("week"); }}
-              className="flex items-center gap-2 rounded-md px-0.5 transition-opacity hover:opacity-80"
+              className="flex items-center gap-2.5 rounded-md px-0.5 transition-opacity hover:opacity-80"
               title={!funnelOn ? "Nowspace — back to the plan"
                 : isEvening
                 ? "The evening slate — what you're rehearsing (tap again to leave)"
                 : "The slate — the questions you're carrying (tap again to leave)"}
               aria-label="Open the slate"
             >
-              <img src="/nowspace-compass-icon.svg" alt="" className="w-6 h-6 sm:w-7 sm:h-7" />
-              <h1 className="text-base sm:text-lg font-bold hidden sm:block" style={{ color: "var(--text)" }}>Nowspace</h1>
+              <img src="/nowspace-mark-on-light.svg" alt="" className="logo-on-light w-[26px] h-[26px]" />
+              <img src="/nowspace-mark-on-dark.svg" alt="" className="logo-on-dark w-[26px] h-[26px]" />
+              <h1 className="wordmark hidden sm:block" style={{ color: "var(--text)" }}>Nowspace</h1>
               {funnelOn && isEvening && <span className="text-xs -ml-1" aria-hidden="true">🌒</span>}
             </button>
           </header>

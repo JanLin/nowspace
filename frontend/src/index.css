@@ -1,5 +1,30 @@
 @import "tailwindcss";
 
+/* Fraunces: the brand face. In the app it sets the wordmark and nothing
+   else (Nowspace visual guidelines, Typography). Bundled, latin subset,
+   variable weight; licence in assets/fonts/OFL.txt. No font service. */
+@font-face {
+  font-family: "Fraunces";
+  src: url("./assets/fonts/Fraunces-Variable.woff2") format("woff2");
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+/* The wordmark: Fraunces 600, one word, capital N only. 18px in the header. */
+.wordmark {
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 18px;
+  line-height: 1;
+}
+
+/* The compass comes in two drawings, one per ground: show the one that
+   matches the theme. */
+.logo-on-dark { display: none; }
+.dark .logo-on-dark { display: inline-block; }
+.dark .logo-on-light { display: none; }
+
 /* Ultra focus: redaction curtain over every non-focused row — full-line
    dark bars like a redacted document; blocks reading and interaction. */
 .uf-redact { position: relative; pointer-events: none; }
