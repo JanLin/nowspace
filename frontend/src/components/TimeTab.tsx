@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import type { CSSProperties } from "react";
 import type React from "react";
 import { api } from "../api";
 import type { TimeEntry } from "../api";
@@ -269,6 +270,11 @@ export default function TimeTab({ active = true }: { active?: boolean }) {
    *  native date picker, which a press on the chip opens. */
   const [entryDateVal, setEntryDateVal] = useState(() => toISODate(new Date()));
   const [dateMenuOpen, setDateMenuOpen] = useState(false);
+  /** The entry row's fields: on their own ground when idle; while a timer
+   *  runs, clear on the row's accent tint with a faint accent edge. */
+  const fieldStyle: CSSProperties = running
+    ? { backgroundColor: "transparent", color: "var(--text)", border: "1px solid color-mix(in srgb, var(--accent) 30%, transparent)" }
+    : { backgroundColor: "var(--bg)", color: "var(--text)", border: "1px solid var(--border)" };
   const dateMenuRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (!dateMenuOpen) return;
@@ -824,7 +830,12 @@ export default function TimeTab({ active = true }: { active?: boolean }) {
             running: live editor. The hint that used to sit under it lives
             in the fields' tooltips now. */}
         <div key={running ? `run-${running.start}|${running.text}` : "idle"}
-          className="rounded-lg px-2 py-2" style={{ backgroundColor: "var(--bg-secondary)", border: "1px solid var(--border)" }}>
+          className="rounded-lg px-2 py-2 transition-colors"
+          /* Running, the row takes the Plan footer's timer colours
+             (bg-active, text-active), so the two read as the same timer. */
+          style={running
+            ? { backgroundColor: "var(--bg-active)", border: "1px solid color-mix(in srgb, var(--accent) 40%, transparent)" }
+            : { backgroundColor: "var(--bg-secondary)", border: "1px solid var(--border)" }}>
           <div className={`flex items-center flex-nowrap ${wide ? "gap-1.5" : "gap-1"}`}>
             {running && <span className="w-2 h-2 rounded-full bg-[var(--accent)] animate-pulse shrink-0" />}
             {/* The entry's day: a chip that opens a short menu — today,
@@ -847,8 +858,8 @@ export default function TimeTab({ active = true }: { active?: boolean }) {
                     aria-haspopup="menu" aria-expanded={dateMenuOpen}
                     aria-label={`Entry date: ${full}${running ? "" : " — change"}`}
                     title={running ? `The running entry's day: ${full}` : `${full} — pick the day this entry is for`}
-                    className="inline-flex items-center gap-1 px-1.5 py-1 rounded text-xs font-medium num whitespace-nowrap hover:text-[var(--text)] disabled:opacity-60 disabled:hover:text-[var(--text-secondary)]"
-                    style={{ backgroundColor: "var(--bg)", color: "var(--text-secondary)", border: "1px solid var(--border)" }}>
+                    className="inline-flex items-center gap-1 px-1.5 py-1 rounded text-xs font-medium num whitespace-nowrap hover:text-[var(--text)] disabled:cursor-default"
+                    style={{ ...fieldStyle, color: running ? "var(--text-active)" : "var(--text-secondary)" }}>
                     <Icon name="date" size={12} />
                     {label}
                   </button>
@@ -874,7 +885,7 @@ export default function TimeTab({ active = true }: { active?: boolean }) {
                         <input type="date" max={today} value={d}
                           onChange={(e) => { if (e.target.value) pick(e.target.value); }}
                           className="w-full px-1.5 py-1 rounded text-xs num"
-                          style={{ backgroundColor: "var(--bg)", color: "var(--text)", border: "1px solid var(--border)" }} />
+                          style={fieldStyle} />
                       </div>
                     </div>
                   )}
@@ -886,18 +897,18 @@ export default function TimeTab({ active = true }: { active?: boolean }) {
               onBlur={running ? adjustRunningStart : undefined}
               title={running ? "Started earlier? Type the real start time and press Enter" : "Start time — leave empty to start now"}
               className={`${wide ? "w-14" : "w-11"} shrink-0 px-1.5 py-1 rounded text-xs num`}
-              style={{ backgroundColor: "var(--bg)", color: "var(--text)", border: "1px solid var(--border)" }} />
+              style={fieldStyle} />
             <input ref={entryEnd} placeholder="end" autoComplete="off" disabled={!!running}
               title="End time — fill it, or a duration, to log a finished activity"
               className={`${wide ? "w-14" : "w-11"} shrink-0 px-1.5 py-1 rounded text-xs num disabled:opacity-40`}
-              style={{ backgroundColor: "var(--bg)", color: "var(--text)", border: "1px solid var(--border)" }} />
+              style={fieldStyle} />
             {running ? (
-              <span className={`${wide ? "w-14" : "w-11"} shrink-0 text-center text-xs num py-1`} style={{ color: "var(--text-secondary)" }}>{fmtH(running.minutes, false)}h</span>
+              <span className={`${wide ? "w-14" : "w-11"} shrink-0 text-center text-xs font-medium num py-1`} style={{ color: "var(--text-active)" }}>{fmtH(running.minutes, false)}h</span>
             ) : (
               <input ref={entryDur} placeholder="dur" autoComplete="off"
                 title="Duration, e.g. 1:30 — fill it, or an end time, to log a finished activity"
                 className={`${wide ? "w-14" : "w-11"} shrink-0 px-1.5 py-1 rounded text-xs num`}
-                style={{ backgroundColor: "var(--bg)", color: "var(--text)", border: "1px solid var(--border)" }} />
+                style={fieldStyle} />
             )}
             <input ref={entryText} placeholder={wide ? "what are you doing… (Company/Sub: works inline)" : "activity…"}
               title="What you are doing — Company/Sub: at the start files it" defaultValue={running ? running.text : ""}
@@ -905,10 +916,10 @@ export default function TimeTab({ active = true }: { active?: boolean }) {
               onKeyDown={(ev) => { if (ev.key === "Enter") { if (running) adjustRunningText(); else submitEntry(); } }}
               onBlur={running ? adjustRunningText : undefined}
               className="flex-1 min-w-0 px-2 py-1 rounded text-xs font-medium"
-              style={{ backgroundColor: "var(--bg)", color: "var(--text)", border: "1px solid var(--border)" }} />
+              style={fieldStyle} />
             {running ? (
               <button onClick={stopEntry} aria-label="Stop" title="Stop the timer"
-                className="inline-flex items-center justify-center w-7 h-7 rounded bg-theme-tertiary text-theme hover:bg-[var(--border-strong)] shrink-0"><Icon name="timer-stop" size={14} /></button>
+                className="inline-flex items-center justify-center w-7 h-7 rounded bg-theme-tertiary text-theme-secondary hover:text-theme shrink-0"><Icon name="timer-stop" size={14} /></button>
             ) : (
               <button onClick={submitEntry} title="Start now — or, with an end time or duration filled, log it as done"
                 aria-label="Start"
