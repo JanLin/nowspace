@@ -115,7 +115,11 @@ function DesktopNav({ tabs, current, onChange, onSearch, onSettings, theme, dark
   const on = "text-theme-active bg-theme-active";
   return (
     <>
-      <nav className="flex flex-1 gap-1 p-1 rounded-lg" aria-label="Views" style={{ backgroundColor: "var(--bg-secondary)" }}>
+      {/* The bar shrinks rather than push Search, Settings and the theme
+          switch off the right edge, and below the width six labelled tabs
+          need it shows icons only (each keeps its tooltip). Asked of the
+          bar itself, so a narrow window and a larger text size both count. */}
+      <nav className="@container flex flex-1 min-w-0 gap-1 p-1 rounded-lg" aria-label="Views" style={{ backgroundColor: "var(--bg-secondary)" }}>
         {tabs.map((tab) => {
           const active = current === tab.id;
           return (
@@ -132,7 +136,7 @@ function DesktopNav({ tabs, current, onChange, onSearch, onSettings, theme, dark
               style={active ? { backgroundColor: "var(--bg-active)", boxShadow: "inset 0 0 0 2px var(--accent)" } : undefined}
             >
               <TabIcon icon={tab.icon} size={18} />
-              <span className="nav-label truncate">{tab.name}</span>
+              <span className={`nav-label truncate hidden ${tabs.length > 5 ? "@[36rem]:inline" : "@[30rem]:inline"}`}>{tab.name}</span>
             </button>
           );
         })}
