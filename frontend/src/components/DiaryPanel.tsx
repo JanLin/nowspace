@@ -105,7 +105,7 @@ export default function DiaryPanel({ date, folder }: { date: string; folder: str
           style={{ backgroundColor: "var(--bg)", color: "var(--text)", border: "1px solid var(--border)" }}
         />
       )}
-      <p className="text-[10px] font-mono truncate" style={{ color: "var(--text-tertiary)" }} title={path}>{path}</p>
+      <p className="text-[10px] num truncate" style={{ color: "var(--text-tertiary)" }} title={path}>{path}</p>
     </div>
   );
 }

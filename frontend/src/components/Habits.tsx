@@ -126,7 +126,7 @@ function HabitGraph({ h, color }: { h: Habit; color: string }) {
         const barTop = y(w.count);
         return (
           <rect key={i} x={x} y={barTop} width={BAR} height={H - barTop} rx={1}
-            fill={color} fillOpacity={w.met ? (w.current ? 0.7 : 1) : 0.3}
+            fill={w.met ? color : "var(--border-strong)"} fillOpacity={w.met && w.current ? 0.7 : 1}
             stroke={w.current ? color : undefined} strokeWidth={w.current ? 0.75 : undefined}
             style={{ cursor: "pointer" }}
             onClick={(e) => { e.stopPropagation(); setOpenWeek(openWeek === i ? null : i); }}>
@@ -251,7 +251,7 @@ export default function Habits({ onOpenNote }: { onOpenNote?: (path: string, nam
           {creating ? "Creating…" : "Create my starter set"}
         </button>
         <p className="text-xs" style={{ color: "var(--text-tertiary)" }}>
-          Creates <span className="font-mono">Plan Week Habits.md</span> in your vault — edit it here or in Obsidian.
+          Creates <span className="num">Plan Week Habits.md</span> in your vault — edit it here or in Obsidian.
         </p>
         {error && <p className="text-xs text-[var(--red-text)]">{error}</p>}
       </div>
@@ -270,7 +270,7 @@ export default function Habits({ onOpenNote }: { onOpenNote?: (path: string, nam
       <div className="space-y-5 pb-12">
         <div className="flex items-center justify-between">
           <p className="text-xs" style={{ color: "var(--text-secondary)" }}>
-            Editing <span className="font-mono">Plan Week Habits.md</span> — targets are weekly and flexible; any variant counts.
+            Editing <span className="num">Plan Week Habits.md</span> — targets are weekly and flexible; any variant counts.
           </p>
           <div className="flex gap-2">
             <button onClick={() => setEditing(false)} className="text-xs px-3 py-1.5 rounded-lg"
@@ -412,10 +412,19 @@ export default function Habits({ onOpenNote }: { onOpenNote?: (path: string, nam
     ...[...byDomain.keys()].filter((d) => !DOMAIN_ORDER.includes(d)).sort(),
   ];
 
+  /** This week as dots: done in the accent, the rest grey (guide, Habits). */
   const weekDots = (h: Habit) => {
     const total = h.period === "day" ? 7 : h.target;
     const done = h.period === "day" ? h.days_done : h.week_count;
-    return "●".repeat(done) + "○".repeat(Math.max(0, total - done));
+    const n = Math.max(total, done);
+    return (
+      <span className="inline-flex items-center gap-[3px] align-middle" aria-hidden>
+        {Array.from({ length: n }, (_, i) => (
+          <span key={i} className="w-1.5 h-1.5 rounded-full"
+            style={{ backgroundColor: i < done ? "var(--accent)" : "var(--border-strong)" }} />
+        ))}
+      </span>
+    );
   };
 
   return (
@@ -438,7 +447,7 @@ export default function Habits({ onOpenNote }: { onOpenNote?: (path: string, nam
       {error && <p className="text-xs text-[var(--red-text)]">{error}</p>}
 
       {domains.map((d) => {
-        const { icon, color } = habitDomainStyle(d);
+        const { icon } = habitDomainStyle(d);
         return (
           <section key={d} className="space-y-2">
             <h2 className="text-sm font-semibold flex items-center gap-1.5" style={{ color: "var(--text)" }}>
@@ -446,13 +455,13 @@ export default function Habits({ onOpenNote }: { onOpenNote?: (path: string, nam
             </h2>
             <div className="space-y-1.5">
               {(byDomain.get(d) || []).map((h) => (
-                <div key={h.name} className={`flex flex-wrap items-center gap-x-3 gap-y-1.5 px-3 py-2.5 rounded-lg ${h.paused ? "opacity-60" : ""}`}
-                  style={{ backgroundColor: "var(--bg-secondary)", border: "1px solid var(--border)", boxShadow: `inset 2px 0 0 ${h.paused ? "var(--border)" : color}` }}>
+                <div key={h.name} className="flex flex-wrap items-center gap-x-3 gap-y-1.5 px-3 py-2.5 rounded-lg"
+                  style={{ backgroundColor: "var(--bg-secondary)", border: "1px solid var(--border)" }}>
                   {/* min width: on a phone the progress column wraps below
                       rather than squeezing the name to a word per line */}
                   <div className="flex-1 min-w-[8rem]">
                     <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                      <span className="text-sm font-medium" style={{ color: "var(--text)" }}>{h.name}</span>
+                      <span className="text-sm font-medium" style={{ color: h.paused ? "var(--text-secondary)" : "var(--text)" }}>{h.name}</span>
                       {h.established && (
                         <span className="text-[9px] px-1.5 py-0.5 rounded-full bg-theme-active text-theme-active font-medium">
                           established ✓
@@ -480,7 +489,7 @@ export default function Habits({ onOpenNote }: { onOpenNote?: (path: string, nam
                   <div className="flex items-center gap-3 ml-auto shrink-0">
                     <div className="text-right">
                       {!h.paused && (
-                        <div className="text-xs font-mono tracking-wider" style={{ color }}>
+                        <div className="num text-xs" aria-label={h.period === "day" ? `${h.days_done} of 7 days` : `${h.week_count} of ${h.target} this week`}>
                           {weekDots(h)}
                           <span className="ml-1.5 text-[10px]" style={{ color: "var(--text-secondary)" }}>
                             {h.period === "day" ? `${h.days_done}/7 days` : `${h.week_count}/${h.target} this week`}
@@ -493,9 +502,9 @@ export default function Habits({ onOpenNote }: { onOpenNote?: (path: string, nam
                         const active = h.history.filter((_, i) => !pausedWk(i)).length;
                         const paused = h.history.length - active;
                         return (
-                          <div className="flex items-center justify-end gap-1.5 text-[10px] font-mono mt-0.5"
+                          <div className="num flex items-center justify-end gap-1.5 text-[10px] mt-0.5"
                             style={{ color: "var(--text-tertiary)" }}>
-                            <HabitGraph h={h} color={color} />
+                            <HabitGraph h={h} color="var(--accent)" />
                             <span title={`${met} of the ${active} weeks you were doing it${paused ? ` · ${paused} paused` : ""}`}>
                               {met} of {active} wks{paused ? `, ${paused} paused` : ""}
                             </span>

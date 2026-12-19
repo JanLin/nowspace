@@ -359,3 +359,34 @@ body {
    mode, i.e. the one thing the panel exists to show was invisible. The state
    colours (amber/green/red) still win — they carry meaning. */
 .pomodoro-time { color: var(--text); }
+
+/* The note editor (@uiw/react-md-editor) brings a GitHub palette through
+   its own colour variables. Map them onto the Chart tokens so the editor
+   follows the theme like everything else: the source pane is --bg, text
+   and rules are the app's own, links are --link. Doubled attribute so it
+   outranks the library's [data-color-mode*=…] .wmde-markdown-var rule,
+   whose stylesheet is injected after ours. */
+html[data-color-mode][data-color-mode] .wmde-markdown-var,
+html[data-color-mode][data-color-mode] .wmde-markdown,
+html[data-color-mode][data-color-mode] .w-md-editor {
+  --color-canvas-default: var(--bg);
+  --color-canvas-subtle: var(--bg-secondary);
+  --color-fg-default: var(--text);
+  --color-fg-muted: var(--text-secondary);
+  --color-fg-subtle: var(--text-tertiary);
+  --color-border-default: var(--border-strong);
+  --color-border-muted: var(--border);
+  --color-neutral-muted: color-mix(in srgb, var(--text-tertiary) 20%, transparent);
+  --color-accent-fg: var(--link);
+  --color-accent-emphasis: var(--accent);
+  --color-danger-fg: var(--red-text);
+  --color-attention-subtle: var(--amber-bg);
+  --md-editor-background-color: var(--bg);
+  --md-editor-box-shadow-color: var(--border-strong);
+}
+
+/* Preview headings at the app's density: 24px and 18px, not the library's
+   32px and 24px (guide, Notes). The scratchpad keeps its own smaller
+   sizes, set above. */
+.note-editor-box .wmde-markdown h1 { font-size: 24px; }
+.note-editor-box .wmde-markdown h2 { font-size: 18px; }

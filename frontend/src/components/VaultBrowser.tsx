@@ -442,7 +442,7 @@ export default function VaultBrowser({ onClose, stateRef, onOpenNote, onInsertLi
           <div className="space-y-1">
             <div className="text-[10px]" style={{ color: "var(--text-tertiary)" }}>
               New {creating === "folder" ? "folder" : creating === "call" ? "call note" : "note"} in{" "}
-              <span className="font-mono">{currentFolder || "vault root"}</span>
+              <span className="num">{currentFolder || "vault root"}</span>
             </div>
             <div className="flex gap-1">
               <input

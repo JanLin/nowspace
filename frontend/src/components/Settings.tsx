@@ -511,7 +511,7 @@ export default function Settings({
                 className="w-7 h-7 rounded-lg text-sm font-medium disabled:opacity-40"
                 style={{ background: "var(--bg-tertiary)", color: "var(--text-secondary)" }}
                 title="Smaller" aria-label="Smaller text">−</button>
-              <span className="text-xs font-mono w-12 text-center" style={{ color: "var(--text)" }}>{uiScale}%</span>
+              <span className="text-xs num w-12 text-center" style={{ color: "var(--text)" }}>{uiScale}%</span>
               <button onClick={() => setUiScale(uiScale + scaleStep)} disabled={uiScale >= scaleMax}
                 className="w-7 h-7 rounded-lg text-sm font-medium disabled:opacity-40"
                 style={{ background: "var(--bg-tertiary)", color: "var(--text-secondary)" }}
@@ -579,7 +579,7 @@ export default function Settings({
             type="text"
             value={vaultPath}
             onChange={(e) => handleVaultPathChange(e.target.value)}
-            className="flex-1 min-w-0 px-3 py-2.5 rounded-lg text-sm font-mono"
+            className="flex-1 min-w-0 px-3 py-2.5 rounded-lg text-sm num"
             style={{
               backgroundColor: "var(--bg)",
               color: "var(--text)",
@@ -664,7 +664,7 @@ export default function Settings({
                   {["0-Inbox", "1-Projects", "2-Areas", "3-Resources", "4-Archive"].map((f) => (
                     <span
                       key={f}
-                      className="px-2 py-0.5 rounded text-xs font-mono"
+                      className="px-2 py-0.5 rounded text-xs num"
                       style={{
                         backgroundColor: displayStatus.para_folders.includes(f)
                           ? "var(--accent-bg)" : "var(--bg-tertiary)",
@@ -706,7 +706,7 @@ export default function Settings({
         <div className="pt-2" style={{ borderTop: "1px solid var(--border)" }}>
           <div className="flex items-center gap-2 text-xs" style={{ color: "var(--text-tertiary)" }}>
             <span className="font-medium">Vault root:</span>
-            <span className="font-mono">{hasUnsavedChanges ? validationResult?.vault_root : vaultRoot}</span>
+            <span className="num">{hasUnsavedChanges ? validationResult?.vault_root : vaultRoot}</span>
           </div>
         </div>
       </section>
@@ -729,11 +729,11 @@ export default function Settings({
 
         <div className="flex items-center gap-2 text-xs mb-1" style={{ color: "var(--text-tertiary)" }}>
           <span className="font-medium">Folder:</span>
-          <span className="font-mono">{planFolder || "0-Inbox"}/</span>
+          <span className="num">{planFolder || "0-Inbox"}/</span>
         </div>
         <div className="flex items-center gap-2 text-xs mb-4" style={{ color: "var(--text-tertiary)" }}>
           <span className="font-medium">Finished weeks:</span>
-          <span className="font-mono">{archiveFolder || "4-Archive/a0-Inbox"}/</span>
+          <span className="num">{archiveFolder || "4-Archive/a0-Inbox"}/</span>
         </div>
 
         {planFolderTarget && (
@@ -742,8 +742,8 @@ export default function Settings({
               Move them anywhere in the vault — the settings file stays with the
               tools and records where they went, which is what lets the rest go
               wherever you like. Finished weeks come too: the archive is named
-              after the folder it archives, so <span className="font-mono">0-Plan</span>{" "}
-              archives to <span className="font-mono">4-Archive/a0-Plan</span>.
+              after the folder it archives, so <span className="num">0-Plan</span>{" "}
+              archives to <span className="num">4-Archive/a0-Plan</span>.
               Nowspace moves its own files only — anything else in the folder stays.
             </p>
             <div className="flex items-center gap-2 mb-2">
@@ -753,7 +753,7 @@ export default function Settings({
                 onChange={(e) => setMoveTarget(e.target.value)}
                 placeholder={planFolderTarget}
                 spellCheck={false}
-                className="flex-1 px-3 py-1.5 rounded-lg text-xs font-mono outline-none"
+                className="flex-1 px-3 py-1.5 rounded-lg text-xs num outline-none"
                 style={{ backgroundColor: "var(--bg)", border: "1px solid var(--border-strong)", color: "var(--text)" }}
               />
             </div>
@@ -811,7 +811,7 @@ export default function Settings({
           Diary
         </h2>
         <p className="text-xs mb-3" style={{ color: "var(--text-secondary)" }}>
-          Vault folder for daily diary files (<span className="font-mono">&lt;date&gt; diary.md</span>).
+          Vault folder for daily diary files (<span className="num">&lt;date&gt; diary.md</span>).
           Shown as a Diary button in day view; leave empty to hide the feature.
           Stored in the Nowspace configuration file, shared by every installation.
         </p>
@@ -822,7 +822,7 @@ export default function Settings({
             onChange={(e) => { setDiaryFolder(e.target.value); setDiaryFolderSaved(false); }}
             onKeyDown={(e) => { if (e.key === "Enter") { api.saveDiaryFolder(diaryFolder.trim()).then(() => setDiaryFolderSaved(true)).catch(() => flash("err", "Failed to save diary folder")); } }}
             placeholder="2-Areas/Personal/Diary"
-            className="flex-1 min-w-0 text-sm px-3 py-2 rounded-lg font-mono outline-none focus:ring-1 focus:ring-[var(--accent)]"
+            className="flex-1 min-w-0 text-sm px-3 py-2 rounded-lg num outline-none focus:ring-1 focus:ring-[var(--accent)]"
             style={{ backgroundColor: "var(--bg)", color: "var(--text)", border: "1px solid var(--border)" }}
           />
           <button
@@ -945,7 +945,7 @@ export default function Settings({
                     setAreasSaved(false);
                     setAgentAreas((prev) => prev.map((x, j) => (j === i ? { ...x, [field]: e.target.value } : x)));
                   }}
-                  className="text-xs px-2 py-1.5 rounded-lg font-mono outline-none focus:ring-1 focus:ring-[var(--accent)]"
+                  className="text-xs px-2 py-1.5 rounded-lg num outline-none focus:ring-1 focus:ring-[var(--accent)]"
                   style={{ backgroundColor: "var(--bg)", color: "var(--text)", border: a.valid === false ? "1px solid var(--red-text)" : "1px solid var(--border)" }}
                 />
               ))}
@@ -973,8 +973,8 @@ export default function Settings({
           </div>
           <p className="text-[10px]" style={{ color: "var(--text-tertiary)" }}>
             Proposals and transcripts folders must sit under the area root (they inherit its
-            boundary). Leave them empty for the <span className="font-mono">_agent/proposals</span> and{" "}
-            <span className="font-mono">_agent/transcripts</span> defaults.
+            boundary). Leave them empty for the <span className="num">_agent/proposals</span> and{" "}
+            <span className="num">_agent/transcripts</span> defaults.
           </p>
         </div>
       </section>
@@ -1019,7 +1019,7 @@ export default function Settings({
                     type="text"
                     value={editPath}
                     onChange={(e) => setEditPath(e.target.value)}
-                    className="flex-1 min-w-0 px-2 py-1 rounded text-xs font-mono"
+                    className="flex-1 min-w-0 px-2 py-1 rounded text-xs num"
                     style={{
                       backgroundColor: "var(--bg-secondary)",
                       color: "var(--text)",
@@ -1054,7 +1054,7 @@ export default function Settings({
                 </>
               ) : (
                 <>
-                  <span className="flex-1 text-xs font-mono truncate" style={{ color: "var(--text-secondary)" }}>
+                  <span className="flex-1 text-xs num truncate" style={{ color: "var(--text-secondary)" }}>
                     {path}
                   </span>
                   <button
@@ -1116,7 +1116,7 @@ export default function Settings({
             value={newPath}
             onChange={(e) => setNewPath(e.target.value)}
             placeholder="Vault folder path (e.g. 2-Areas/Project)"
-            className="flex-1 min-w-0 px-2 py-1.5 rounded text-xs font-mono"
+            className="flex-1 min-w-0 px-2 py-1.5 rounded text-xs num"
             style={{
               backgroundColor: "var(--bg-secondary)",
               color: "var(--text)",
@@ -1173,8 +1173,8 @@ export default function Settings({
         </div>
         <p className="text-xs mb-4" style={{ color: "var(--text-secondary)" }}>
           Stored in the Nowspace configuration file in the vault, shared by every installation. Each context has a single-letter tag
-          (used as <span className="font-mono">@w</span> in task text) and a list of task group prefixes.
-          Unknown tags typed in tasks (e.g. <span className="font-mono">@f</span>) are created automatically —
+          (used as <span className="num">@w</span> in task text) and a list of task group prefixes.
+          Unknown tags typed in tasks (e.g. <span className="num">@f</span>) are created automatically —
           rename them here. Work, volunteer and personal are built in; ungrouped tasks are personal.
         </p>
 
@@ -1204,7 +1204,7 @@ export default function Settings({
                     maxLength={1}
                     onKeyDown={(e) => { if (e.key === "Enter") saveContexts(ctxRows); }}
                     onChange={(e) => update({ abbrev: e.target.value.toLowerCase() })}
-                    className="w-6 px-1 py-1 rounded text-xs font-mono text-center"
+                    className="w-6 px-1 py-1 rounded text-xs num text-center"
                     style={{ backgroundColor: "var(--bg-secondary)", color: "var(--text)", border: "1px solid var(--border)" }}
                   />
                 </div>
@@ -1223,7 +1223,7 @@ export default function Settings({
                   placeholder={row.name === "personal" ? "everything unmapped is personal" : "e.g. arratech, wallet"}
                   onKeyDown={(e) => { if (e.key === "Enter") saveContexts(ctxRows); }}
                   onChange={(e) => update({ groups: e.target.value })}
-                  className="flex-1 min-w-0 px-2 py-1 rounded text-xs font-mono"
+                  className="flex-1 min-w-0 px-2 py-1 rounded text-xs num"
                   style={{ backgroundColor: "var(--bg-secondary)", color: "var(--text)", border: "1px solid var(--border)" }}
                 />
                 {!isCore && (
@@ -1290,7 +1290,7 @@ export default function Settings({
                   <Icon name="back" size={12} style={{ transform: "rotate(90deg)" }} /> Up
                 </button>
               )}
-              <span className="text-xs font-mono truncate" style={{ color: "var(--text-secondary)" }}>
+              <span className="text-xs num truncate" style={{ color: "var(--text-secondary)" }}>
                 {browseMode === "system" ? browsePath : (browsePath || "/ (vault root)")}
               </span>
             </div>
@@ -1362,7 +1362,7 @@ export default function Settings({
                 hour: "2-digit", minute: "2-digit",
               });
             })()}
-            {__BUILD_COMMIT__ && <> · <span className="font-mono">{__BUILD_COMMIT__}</span></>}
+            {__BUILD_COMMIT__ && <> · <span className="num">{__BUILD_COMMIT__}</span></>}
           </p>
           <p>
             Calm personal planning on top of your Obsidian vault — week plan,

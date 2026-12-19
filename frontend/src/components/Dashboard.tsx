@@ -39,7 +39,7 @@ export default function Dashboard() {
           <div key={pillar.name}>
             <div className="flex justify-between text-sm mb-1">
               <span className="text-theme">{pillar.name}</span>
-              <span className="text-theme-secondary font-mono">
+              <span className="text-theme-secondary num">
                 {pillar.score}/{maxScore}
               </span>
             </div>

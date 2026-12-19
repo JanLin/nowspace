@@ -189,7 +189,10 @@ export default function Bucket({ onOpenNote }: { onOpenNote: (path: string, name
    *  one or two clusters are open at a time here — the chips keep the rest
    *  one press away rather than a line deep. */
   const clusterRow = useRef<HTMLDivElement | null>(null);
-  useOneRowClusters(clusterRow, ["Tag", "View", "Filter", "Stage"]);
+  // View and Filter fold under Bucket's own keys: the guide folds them to
+  // chips here while the Plan keeps Filter open, and a fold is remembered
+  // by key. Tag keeps the shared key, since both tabs keep it open.
+  useOneRowClusters(clusterRow, ["Tag", "Bucket view", "Bucket filter", "Stage"]);
   const toggleCluster = (k: "tag" | "view" | "filter" | "stage") => setOpenCluster((prev) => (prev === k ? null : k));
   // Basic is plain GTD; Advanced is the funnel. Handoff has its own switch.
   const { funnel: funnelOn, handoff: handoffOn } = useAppMode();
@@ -830,7 +833,7 @@ export default function Bucket({ onOpenNote }: { onOpenNote: (path: string, name
         {HORIZONS.map(([h, name]) => (
           <button key={h} onClick={(e) => { e.stopPropagation(); setTaskHorizon(idx, task.horizon === h ? "" : h); }}
             title={name}
-            className={`px-1 py-0 rounded text-[10px] font-mono ${task.horizon === h ? "bg-theme-active text-theme-active font-bold" : "text-theme-secondary"}`}
+            className={`px-1 py-0 rounded text-[10px] num ${task.horizon === h ? "bg-theme-active text-theme-active font-bold" : "text-theme-secondary"}`}
             style={task.horizon !== h ? { border: "1px solid var(--border)" } : undefined}>
             {h}
           </button>
@@ -853,7 +856,7 @@ export default function Bucket({ onOpenNote }: { onOpenNote: (path: string, name
               }
             }}
               title={stageOf(task) === "captured" ? `${name} — sizes it and marks it Ready` : name}
-              className={`px-1 py-0 rounded text-[10px] font-mono ${task.estimate === e ? "bg-theme-active text-theme-active font-bold" : "text-theme-secondary"}`}
+              className={`px-1 py-0 rounded text-[10px] num ${task.estimate === e ? "bg-theme-active text-theme-active font-bold" : "text-theme-secondary"}`}
               style={task.estimate !== e ? { border: "1px solid var(--border)" } : undefined}>
               {e}
             </button>
@@ -1577,7 +1580,7 @@ export default function Bucket({ onOpenNote }: { onOpenNote: (path: string, name
           </Cluster>
         )}
         <Cluster kind="view" label="View" open={openCluster === "view"} onToggle={() => toggleCluster("view")}
-          folded={isFolded("View")} onFold={(f) => setFolded("View", f)}
+          folded={isFolded("Bucket view")} onFold={(f) => setFolded("Bucket view", f)}
           summary={boardView ? "Board" : "List"}>
           <button onClick={toggleBoardView}
             className={`text-[10px] px-1.5 py-0.5 rounded transition-colors ${boardView ? "bg-theme-active text-theme-active" : ""}`}
@@ -1621,7 +1624,7 @@ export default function Bucket({ onOpenNote }: { onOpenNote: (path: string, name
           line of their own: four clusters competing for one line, folded
           back to chips in priority order when they cannot all have it. */}
       <Cluster kind="filter" label="Filter" open={openCluster === "filter"} onToggle={() => toggleCluster("filter")}
-        folded={isFolded("Filter")} onFold={(f) => setFolded("Filter", f)}
+        folded={isFolded("Bucket filter")} onFold={(f) => setFolded("Bucket filter", f)}
         summary={filterGroup || "All"}>
         <span className="text-[9px] uppercase tracking-wide self-center pr-0.5" style={{ color: "var(--text-tertiary)" }}>Group</span>
         <button onClick={() => setFilterGroup(null)}
@@ -1648,7 +1651,7 @@ export default function Bucket({ onOpenNote }: { onOpenNote: (path: string, name
         {([["", "Any time"], ["n", "n"], ["nw", "nw"], ["m", "m"], ["none", "unplanned"]] as const).map(([h, name]) => (
           <button key={h || "any"} onClick={() => setHorizonFilter(h)}
             title={h === "n" ? "this week (incl. recurring due this week)" : h === "nw" ? "next week (incl. recurring due next week)" : h === "m" ? "next month" : h === "none" ? "no horizon set" : "all horizons"}
-            className={`px-1.5 py-0.5 rounded text-[10px] font-medium ${h ? "font-mono" : ""} ${horizonFilter === h ? "bg-theme-active text-theme-active" : ""}`}
+            className={`px-1.5 py-0.5 rounded text-[10px] font-medium ${h ? "num" : ""} ${horizonFilter === h ? "bg-theme-active text-theme-active" : ""}`}
             style={horizonFilter !== h ? { background: 'var(--bg-tertiary)', color: 'var(--text-secondary)' } : undefined}>
             {name}
           </button>
@@ -1867,7 +1870,7 @@ export default function Bucket({ onOpenNote }: { onOpenNote: (path: string, name
             style={{ background: "var(--bg-secondary)", border: "1px solid var(--amber-border)" }}>
             <div className="flex items-center gap-1.5">
               <span className="text-xs font-semibold" style={{ color: "var(--text)" }}>Shaping</span>
-              <span className={`text-[10px] font-mono px-1 rounded ${bindingItems.length >= bindingLimit ? "bg-theme-active text-theme-active font-bold" : ""}`}
+              <span className={`text-[10px] num px-1 rounded ${bindingItems.length >= bindingLimit ? "bg-theme-active text-theme-active font-bold" : ""}`}
                 style={bindingItems.length < bindingLimit ? { color: "var(--text-tertiary)" } : undefined}>
                 {bindingItems.length}/{bindingLimit}
               </span>
@@ -2001,7 +2004,7 @@ export default function Bucket({ onOpenNote }: { onOpenNote: (path: string, name
           return (
           <div key={`${displayName}-${si}`}>
             {showHeader && (
-              <div className={`group text-xs font-semibold tracking-wide px-1 py-1 flex items-center gap-1 relative cursor-pointer select-none transition-colors ${
+              <div className={`group group/grp text-xs font-semibold tracking-wide px-1 py-1 flex items-center gap-1 relative cursor-pointer select-none transition-colors ${
                 dropGroupTarget === section.name ? "bg-theme-active rounded" : ""
               }`}
                 onClick={() => toggleCollapseGroup(section.name)}
@@ -2030,8 +2033,11 @@ export default function Bucket({ onOpenNote }: { onOpenNote: (path: string, name
                     <Icon name="drag" size={14} />
                   </span>
                 )}
-                <span className="inline-flex" style={{ color: 'var(--text-tertiary)' }}><Disclosure open={!isGroupCollapsed(section.name)} size={12} /></span> {displayName}
-                <span className="text-[10px]" style={{ color: 'var(--text-tertiary)' }}>({section.items.length})</span>
+                <span className="inline-flex" style={{ color: 'var(--text-tertiary)' }}><Disclosure open={!isGroupCollapsed(section.name)} size={12} /></span>
+                {/* The group's tick: 3px in its tag's colour (guide, Bucket). */}
+                <span aria-hidden className="w-[3px] h-3 rounded-full shrink-0" style={{ backgroundColor: ctxEdgeColor(ctx) }} />
+                {displayName}
+                <span className="num text-[10px]" style={{ color: 'var(--text-tertiary)' }}>{section.items.length}</span>
                 <button aria-label={`Add task to ${displayName}`}
                   onClick={(e) => {
                     e.stopPropagation();
@@ -2039,7 +2045,7 @@ export default function Bucket({ onOpenNote }: { onOpenNote: (path: string, name
                     const last = section.items[section.items.length - 1];
                     setAddingAt({ afterIdx: last ? last.originalIdx : tasks.length - 1, group: section.name || undefined });
                   }}
-                  className="text-[11px] px-1 rounded"
+                  className="inline-flex px-1 rounded opacity-0 group-hover/grp:opacity-100 focus:opacity-100 transition-opacity"
                   style={{ color: 'var(--text-secondary)' }}
                   title={`Add task to ${displayName}`}
                 >

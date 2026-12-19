@@ -2951,7 +2951,7 @@ export default function WeekPlan({ onOpenNote }: { onOpenNote: (path: string, na
         {([["", "bucket", "Back into the bucket"], ["n", "n", "Bucket — this week"], ["nw", "nw", "Bucket — next week"], ["m", "m", "Bucket — next month"]] as const).map(([hz, lbl, tip]) => (
           <button key={lbl} onClick={(e) => { e.stopPropagation(); setPriorityMenu(null); sendToBucket(dayIdx, taskIdx, hz); }}
             title={tip}
-            className="px-1 py-0 rounded text-[10px] font-mono text-theme-secondary hover:bg-theme-active hover:text-theme-active"
+            className="px-1 py-0 rounded text-[10px] num text-theme-secondary hover:bg-theme-active hover:text-theme-active"
             style={{ border: "1px solid var(--border)" }}>
             {lbl === "bucket" ? <Icon name="bucket" size={12} className="-mt-px" /> : lbl}
           </button>
@@ -5605,7 +5605,7 @@ export default function WeekPlan({ onOpenNote }: { onOpenNote: (path: string, na
             <div className="select-none text-theme-active" aria-hidden>
               <Icon name={pomodoro.state === "breakRunning" ? "pause" : pomodoro.state === "break" || pomodoro.state === "done" ? "task-done" : "time"} size={40} />
             </div>
-            <div className={`text-2xl font-mono font-bold tabular-nums ${
+            <div className={`text-2xl num font-bold tabular-nums ${
               pomodoro.state === "grace" ? "text-[var(--amber-text)]" :
               pomodoro.state === "breakRunning" ? "text-theme-active" :
               pomodoro.state === "break" || pomodoro.state === "done" ? "text-theme-active" :
@@ -5932,7 +5932,7 @@ export default function WeekPlan({ onOpenNote }: { onOpenNote: (path: string, na
                       <span className="text-[10px]" style={{ color: "var(--text-secondary)" }}>started</span>
                       <input value={timeAdjustVal} onChange={(e) => setTimeAdjustVal(e.target.value)}
                         onKeyDown={(e) => { if (e.key === "Enter") adjustTracking({ start: timeAdjustVal, text: timeAdjustText.trim() || undefined }); if (e.key === "Escape") setTimeAdjustOpen(false); }}
-                        className="w-14 px-1 py-0.5 rounded text-[10px] font-mono border" style={{ backgroundColor: "var(--bg)", color: "var(--text)", borderColor: "var(--border)" }} />
+                        className="w-14 px-1 py-0.5 rounded text-[10px] num border" style={{ backgroundColor: "var(--bg)", color: "var(--text)", borderColor: "var(--border)" }} />
                       {[-5, -15, -30].map((d) => (
                         <button key={d} onClick={() => { setTimeAdjustVal(shiftStart(d)); adjustTracking({ start: shiftStart(d), text: timeAdjustText.trim() || undefined }); }}
                           className="px-1.5 py-0.5 rounded text-[10px] bg-theme-tertiary text-theme-secondary hover:bg-[var(--border-strong)]">{d}m</button>
@@ -6042,7 +6042,7 @@ export default function WeekPlan({ onOpenNote }: { onOpenNote: (path: string, na
               key={hz || "all"}
               onClick={() => setBucketHz(hz)}
               title={tip}
-              className={`px-1.5 py-0.5 rounded text-[10px] font-medium ${hz ? "font-mono" : ""} ${bucketHz === hz ? "bg-theme-active text-theme-active" : ""}`}
+              className={`px-1.5 py-0.5 rounded text-[10px] font-medium ${hz ? "num" : ""} ${bucketHz === hz ? "bg-theme-active text-theme-active" : ""}`}
               style={bucketHz !== hz ? { background: "var(--bg-tertiary)", color: "var(--text-secondary)" } : undefined}
             >
               {lbl} <span className="opacity-60">{bucketHzCounts[hz] || 0}</span>
@@ -6142,7 +6142,7 @@ export default function WeekPlan({ onOpenNote }: { onOpenNote: (path: string, na
                               panelUpdateBucketTask(idx, { horizon: clearing ? "" : h, priority: clearing ? task.priority : (task.priority || "C") });
                             }}
                             title={name}
-                            className={`px-1 py-0 rounded text-[10px] font-mono ${task.horizon === h ? "bg-theme-active text-theme-active font-bold" : "text-theme-secondary"}`}
+                            className={`px-1 py-0 rounded text-[10px] num ${task.horizon === h ? "bg-theme-active text-theme-active font-bold" : "text-theme-secondary"}`}
                             style={task.horizon !== h ? { border: "1px solid var(--border)" } : undefined}>
                             {h}
                           </button>
@@ -6200,7 +6200,7 @@ export default function WeekPlan({ onOpenNote }: { onOpenNote: (path: string, na
             if (sections.length === 0 && bucketHz && (bucketHzCounts[""] || 0) > 0) {
               return [
                 <p key="empty-lens" className="text-xs text-center py-4" style={{ color: "var(--text-tertiary)" }}>
-                  Nothing in <span className="font-mono">{bucketHz === "none" ? "–" : bucketHz}</span> — {bucketHzCounts[""]} Ready {bucketHzCounts[""] === 1 ? "item" : "items"} under other horizons
+                  Nothing in <span className="num">{bucketHz === "none" ? "–" : bucketHz}</span> — {bucketHzCounts[""]} Ready {bucketHzCounts[""] === 1 ? "item" : "items"} under other horizons
                 </p>,
                 unboundNote,
               ];
@@ -6332,7 +6332,7 @@ export default function WeekPlan({ onOpenNote }: { onOpenNote: (path: string, na
                           <button key={lbl}
                             onClick={(e) => { e.stopPropagation(); setCarryPrioMenu(null); carrySingleToBucket(idx, hz); }}
                             title={tip}
-                            className="px-1 py-0 rounded text-[10px] font-mono text-theme-secondary hover:bg-theme-active hover:text-theme-active"
+                            className="px-1 py-0 rounded text-[10px] num text-theme-secondary hover:bg-theme-active hover:text-theme-active"
                             style={{ border: "1px solid var(--border)" }}>
                             {lbl === "bucket" ? <Icon name="bucket" size={12} className="-mt-px" /> : lbl}
                           </button>

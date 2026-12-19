@@ -136,7 +136,7 @@ export function ReadyDialog({ task, onResolve, onCancel }: {
         <div className="flex gap-1">
           {ESTIMATES.map(([e, name]) => (
             <button key={e} onClick={() => setEstimate(e)} title={name}
-              className={`px-2.5 py-1 rounded text-xs font-mono font-bold ${estimate === e ? "bg-theme-active text-theme-active" : ""}`}
+              className={`px-2.5 py-1 rounded text-xs num font-bold ${estimate === e ? "bg-theme-active text-theme-active" : ""}`}
               style={estimate !== e ? ghostStyle : undefined}>
               {e}
             </button>
@@ -566,7 +566,7 @@ export function WeeklyReview({ tasks, limit, weekFocus, onApply, onFinish, onClo
                 style={{ background: i <= stepIdx ? "var(--accent)" : "var(--border)" }} />
             ))}
           </div>
-          <span className="text-[10px] font-mono" style={{ color: "var(--text-tertiary)" }}>
+          <span className="text-[10px] num" style={{ color: "var(--text-tertiary)" }}>
             {fmtMin(elapsed())} · aim for 5:00
           </span>
         </div>

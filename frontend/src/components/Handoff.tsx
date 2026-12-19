@@ -75,7 +75,7 @@ export function DispatchComposer({ task, area, onDone, onCancel }: {
       <div className="space-y-1">
         <p className="text-xs font-medium">Notes the agent should read <span className="font-normal" style={{ color: "var(--text-tertiary)" }}>(vault paths — the agent reads from its own mount)</span></p>
         {notes.map((n, i) => (
-          <p key={i} className="text-[11px] font-mono pl-1 flex items-center gap-1" style={{ color: "var(--text-secondary)" }}>
+          <p key={i} className="text-[11px] num pl-1 flex items-center gap-1" style={{ color: "var(--text-secondary)" }}>
             {n}
             <button onClick={() => { setNotes((p) => p.filter((_, j) => j !== i)); setFailures(null); }}
               className="text-[var(--red-text)]">×</button>
@@ -85,7 +85,7 @@ export function DispatchComposer({ task, area, onDone, onCancel }: {
           <input ref={noteRef} type="text" autoComplete="off" spellCheck={false}
             placeholder="2-Areas/…/note.md"
             onKeyDown={(e) => { if (e.key === "Enter" && !e.nativeEvent.isComposing) addNote(); }}
-            className="flex-1 text-[11px] font-mono px-2 py-1 rounded outline-none focus:ring-1 focus:ring-[var(--accent)]"
+            className="flex-1 text-[11px] num px-2 py-1 rounded outline-none focus:ring-1 focus:ring-[var(--accent)]"
             style={{ background: "var(--bg)", border: "1px solid var(--border)", color: "var(--text)" }} />
           <button onClick={addNote} className={btn} style={ghostStyle}>＋</button>
         </div>
@@ -176,7 +176,7 @@ export default function HandoffSurface({ onClose, onOpenNote }: {
           style={{ background: "var(--bg)", border: "1px solid var(--border)" }}>
           <p className="font-medium" style={{ color: "var(--text)" }}>{d.source_label}</p>
           <p style={{ color: "var(--text-tertiary)" }}>
-            {d.area} · expecting <span className="font-mono">{d.expected_artifact}</span>
+            {d.area} · expecting <span className="num">{d.expected_artifact}</span>
             {d.attached_notes.length > 0 && ` · ${d.attached_notes.length} note${d.attached_notes.length > 1 ? "s" : ""}`}
             {d.exchange_count > 0 && ` · ${d.exchange_count} exchanges`}
           </p>

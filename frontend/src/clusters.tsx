@@ -43,6 +43,11 @@ export function useWide(): boolean {
  * re-read arrives the two agree and it stops being consulted.
  */
 const overrides: Record<string, boolean> = {};
+
+/** Folds that hold until the owner says otherwise (Nowspace visual
+ *  guidelines: the Bucket's View and Filter fold to chips). A fold or
+ *  unfold the owner presses is saved and wins. */
+const FOLDED_BY_DEFAULT = new Set(["fold_bucket view", "fold_bucket filter"]);
 const listeners = new Set<() => void>();
 
 /** The cluster the owner unfolded last, until the row that owns it picks
@@ -71,7 +76,7 @@ export function useFoldedClusters() {
   const key = (label: string) => `fold_${label.trim().toLowerCase()}`;
 
   const isFolded = (label: string): boolean =>
-    overrides[key(label)] ?? app[key(label)] === true;
+    overrides[key(label)] ?? (typeof app[key(label)] === "boolean" ? app[key(label)] === true : FOLDED_BY_DEFAULT.has(key(label)));
 
   const setFolded = (label: string, folded: boolean): void => {
     if (!folded) lastUnfolded = label;

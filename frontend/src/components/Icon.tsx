@@ -129,3 +129,39 @@ export function Disclosure({ open, size = 12, className }: { open: boolean; size
     />
   );
 }
+
+/* ── The note editor's toolbar ──────────────────────────────────────────
+ * Lucide drawings at 15px in place of the editor library's own (guide,
+ * Icons: "Note editor toolbar"), kept apart in icons/editor because they
+ * are only for that toolbar. */
+const EDITOR_RAW = import.meta.glob("../icons/editor/*.svg", {
+  query: "?raw",
+  import: "default",
+  eager: true,
+}) as Record<string, string>;
+
+const EDITOR_INNER: Record<string, string> = {};
+for (const [path, svg] of Object.entries(EDITOR_RAW)) {
+  const name = path.slice(path.lastIndexOf("/") + 1, -".svg".length);
+  EDITOR_INNER[name] = svg.replace(/^[\s\S]*?<svg[^>]*>/, "").replace(/<\/svg>\s*$/, "");
+}
+
+export function EditorIcon({ name, size = 15 }: { name: string; size?: number }) {
+  return (
+    <svg
+      xmlns="http://www.w3.org/2000/svg"
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={2}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      focusable="false"
+      style={{ display: "block" }}
+      dangerouslySetInnerHTML={{ __html: EDITOR_INNER[name] ?? "" }}
+    />
+  );
+}

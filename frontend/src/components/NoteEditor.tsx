@@ -1,9 +1,10 @@
 import React, { useState, useEffect, useRef, useCallback, useMemo } from "react";
-import MDEditor from "@uiw/react-md-editor";
+import MDEditor, { commands, type ICommand } from "@uiw/react-md-editor";
 import { api } from "../api";
 import { findOpenAPs, markHarvested, markDropped, defaultSections, canonicalGroup } from "../actionPoints";
 import { caretOffsetTop, caretRectFromOverlay, visibleViewportBottom } from "../caretView";
 import { Icon } from "./Icon";
+import { EditorIcon } from "./Icon";
 
 const VAULT_NAME = "Home";
 const WIKI_LINK_RE = /\[\[([^\]|]+)(?:\|([^\]]+))?\]\]/g;
@@ -110,6 +111,20 @@ export interface NoteEditorProps {
   /** Show this note's folder in the host's vault panel (breadcrumb click) */
   onOpenFolder?: (folder: string) => void;
 }
+
+/** The editor library's command name → the guide's drawing for it. Hr,
+ *  code block and comment have no drawing in the guide and keep the
+ *  library's own icon. */
+const EDITOR_ICON: Record<string, string> = {
+  bold: "bold", italic: "italic", strikethrough: "strikethrough", title: "heading",
+  link: "link", quote: "quote", code: "code", image: "image", table: "table",
+  "unordered-list": "list", "ordered-list": "list-ordered", "checked-list": "list-checks",
+  help: "help", edit: "view-edit", live: "view-split", preview: "view-preview", fullscreen: "fullscreen",
+};
+const withGuideIcons = (list: ICommand[]): ICommand[] =>
+  list.map((c) => (c.name && EDITOR_ICON[c.name] ? { ...c, icon: <EditorIcon name={EDITOR_ICON[c.name]} /> } : c));
+const TOOLBAR = withGuideIcons(commands.getCommands());
+const TOOLBAR_EXTRA = withGuideIcons(commands.getExtraCommands());
 
 export default function NoteEditor({ initialPath, initialName, onClose, embedded = false, onStatus, onOpenFolder }: NoteEditorProps) {
   // Small screens can't afford the split live view — each half ends up too
@@ -901,12 +916,16 @@ export default function NoteEditor({ initialPath, initialName, onClose, embedded
                 {mobilePreview ? <span className="inline-flex items-center gap-1"><Icon name="edit" size={12} />Edit</span> : "Preview"}
               </button>
             )}
-            {saving && <span className="text-[10px] text-theme-active">Saving...</span>}
-            {hasUnsaved && !saving && <span className="text-[10px] text-[var(--amber-text)]">Unsaved</span>}
-            {!hasUnsaved && !saving && !loading && <span className="text-[10px] text-theme-active">Saved</span>}
-            <a href={obsidianUri(currentPath)} className="text-[10px] hover:text-theme-active"
-              style={{ color: "var(--text-tertiary)" }} title="Open in Obsidian">
-              Obsidian &rarr;
+            {saving && <span className="text-[10px] text-theme-secondary">Saving…</span>}
+            {hasUnsaved && !saving && <span className="text-[10px] text-theme-secondary">Unsaved</span>}
+            {!hasUnsaved && !saving && !loading && (
+              <span className="inline-flex items-center gap-1 text-[10px] text-theme-secondary">
+                <Icon name="saved" size={12} style={{ color: "var(--accent)" }} />Saved
+              </span>
+            )}
+            <a href={obsidianUri(currentPath)} className="inline-flex items-center gap-1 text-[10px] hover:underline"
+              style={{ color: "var(--link)" }} title="Open in Obsidian">
+              Obsidian <Icon name="external-link" size={12} />
             </a>
             <button onClick={onClose} className="text-lg leading-none"
               style={{ color: "var(--text-tertiary)" }}><Icon name="close" size={14} /></button>
@@ -1031,6 +1050,8 @@ export default function NoteEditor({ initialPath, initialName, onClose, embedded
               hideToolbar={narrow && mobilePreview}
               previewOptions={previewOptions}
               visibleDragbar={false}
+              commands={TOOLBAR}
+              extraCommands={TOOLBAR_EXTRA}
             />
           )}
         </div>

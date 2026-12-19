@@ -141,7 +141,7 @@ export default function TaskSearch({ onPick, onClose }: {
               className="w-full text-left px-2 py-1.5 rounded-lg text-xs flex items-center gap-1.5 hover:opacity-80"
               style={{ background: "var(--bg-secondary)", border: "1px solid var(--border)" }}>
               {h.source === "week" ? (
-                <span className="shrink-0 text-[10px] font-mono px-1 rounded bg-theme-active text-theme-active"
+                <span className="shrink-0 text-[10px] num px-1 rounded bg-theme-active text-theme-active"
                   title="In this week's plan"><Icon name="plan" size={10} className="mr-0.5 -mt-px" />{DAY_SHORT[h.dayIdx ?? 0]}</span>
               ) : (
                 <span className={`shrink-0 text-[10px] px-1 rounded font-medium ${STAGE_CHIP[h.stage || "captured"]}`}

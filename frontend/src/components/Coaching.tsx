@@ -319,7 +319,7 @@ export default function Coaching({
                 {logLoading ? "Refreshing..." : "Refresh"}
               </button>
             </div>
-            <div className="p-3 text-xs text-theme whitespace-pre-wrap font-mono max-h-48 overflow-y-auto">
+            <div className="p-3 text-xs text-theme whitespace-pre-wrap num max-h-48 overflow-y-auto">
               {logContent}
             </div>
           </div>
@@ -370,7 +370,7 @@ export default function Coaching({
               {logLoading ? "Refreshing..." : "Refresh"}
             </button>
           </div>
-          <div className="p-3 text-xs text-theme whitespace-pre-wrap font-mono max-h-48 overflow-y-auto">
+          <div className="p-3 text-xs text-theme whitespace-pre-wrap num max-h-48 overflow-y-auto">
             {logContent}
           </div>
         </div>
@@ -453,7 +453,7 @@ export default function Coaching({
                       {logLoading ? "Refreshing..." : "Refresh"}
                     </button>
                   </div>
-                  <div className="p-3 text-xs text-theme whitespace-pre-wrap font-mono max-h-48 overflow-y-auto">
+                  <div className="p-3 text-xs text-theme whitespace-pre-wrap num max-h-48 overflow-y-auto">
                     {logContent}
                   </div>
                 </div>

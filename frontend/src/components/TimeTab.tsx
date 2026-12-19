@@ -7,7 +7,7 @@ import {
   ctxChipClass, ctxEdgeColor, allContextNames, resolveContext, ctxFeatureEnabled,
   taskVisibleInCtxSelection, loadCtxSelection, saveCtxSelection, parseSub,
 } from "../contexts";
-import { normTime } from "../timefmt";
+import { normTime, fmtDayHeading, fmtShortDate, fmtMonthLabel } from "../timefmt";
 import { Cluster, CLUSTER_LABEL, useFoldedClusters, useOneRowClusters } from "../clusters";
 import { Icon, Disclosure } from "./Icon";
 
@@ -139,7 +139,7 @@ function InlineEdit({ value, display, title, className, inputClassName, style, o
         if (ev.key === "Escape") { committed.current = true; setEditing(false); }
       }}
       onBlur={commit}
-      className={inputClassName || "w-16 px-1 py-0.5 rounded font-mono text-xs"}
+      className={inputClassName || "w-16 px-1 py-0.5 rounded num text-xs"}
       style={{ backgroundColor: "var(--bg)", color: "var(--text)", border: "1px solid var(--border)" }} />
   );
 }
@@ -286,9 +286,14 @@ export default function TimeTab({ active = true }: { active?: boolean }) {
   }, [mode, month, weekAnchor, customFrom, customTo]);
   const rangeRef = useRef(range);
   rangeRef.current = range;
-  const periodLabel = mode === "month" ? month
+  /** The period as the copied invoice summary has always written it. */
+  const periodRaw = mode === "month" ? month
     : mode === "week" ? `Week ${isoWeekNum(range.from)} · ${range.from} → ${range.to}`
     : `${range.from} → ${range.to}`;
+  /** The period as the screen shows it: "December 2026", "14 Dec – 20 Dec". */
+  const periodLabel = mode === "month" ? fmtMonthLabel(month)
+    : mode === "week" ? `Week ${isoWeekNum(range.from)} · ${fmtShortDate(range.from)} – ${fmtShortDate(range.to)}`
+    : `${fmtShortDate(range.from)} – ${fmtShortDate(range.to)}`;
 
   const load = () => {
     const { from, to } = rangeRef.current;
@@ -448,7 +453,7 @@ export default function TimeTab({ active = true }: { active?: boolean }) {
   const invoice = useMemo(() => invoiceFor(invoiceCompany), [entries, invoiceCompany]);
 
   const invoiceMarkdown = (forCompany: string, inv: Invoice) => [
-    `# ${forCompany} — ${periodLabel}`,
+    `# ${forCompany} — ${periodRaw}`,
     "",
     ...inv.rows.map((r) => `- ${r.date} — ${fmtH(r.minutes, quarterRound)}h: ${r.labels.join("; ")}`),
     "",
@@ -813,16 +818,16 @@ export default function TimeTab({ active = true }: { active?: boolean }) {
               onKeyDown={running ? (ev) => { if (ev.key === "Enter") adjustRunningStart(); } : undefined}
               onBlur={running ? adjustRunningStart : undefined}
               title={running ? "Started earlier? Type the real start time and press Enter" : "Leave empty to start now"}
-              className="w-24 px-1.5 py-1 rounded text-xs font-mono"
+              className="w-24 px-1.5 py-1 rounded text-xs num"
               style={{ backgroundColor: "var(--bg)", color: "var(--text)", border: "1px solid var(--border)" }} />
             <input ref={entryEnd} placeholder="end" autoComplete="off" disabled={!!running}
-              className="w-16 px-1.5 py-1 rounded text-xs font-mono disabled:opacity-40"
+              className="w-16 px-1.5 py-1 rounded text-xs num disabled:opacity-40"
               style={{ backgroundColor: "var(--bg)", color: "var(--text)", border: "1px solid var(--border)" }} />
             {running ? (
-              <span className="w-16 text-center text-xs font-mono py-1" style={{ color: "var(--text-secondary)" }}>{fmtH(running.minutes, false)}h</span>
+              <span className="w-16 text-center text-xs num py-1" style={{ color: "var(--text-secondary)" }}>{fmtH(running.minutes, false)}h</span>
             ) : (
               <input ref={entryDur} placeholder="dur 1:30" autoComplete="off"
-                className="w-16 px-1.5 py-1 rounded text-xs font-mono"
+                className="w-16 px-1.5 py-1 rounded text-xs num"
                 style={{ backgroundColor: "var(--bg)", color: "var(--text)", border: "1px solid var(--border)" }} />
             )}
             <input ref={entryText} placeholder="what are you doing… (Company/Sub: works inline)" defaultValue={running ? running.text : ""}
@@ -856,8 +861,8 @@ export default function TimeTab({ active = true }: { active?: boolean }) {
             {byDay.map(([d, es]) => (
               <div key={d}>
                 <div className="flex items-center gap-2 text-xs font-semibold mb-1" style={{ color: "var(--text-secondary)" }}>
-                  {d}
-                  <span className="font-mono font-normal">{fmtH(es.reduce((n, e) => n + e.minutes, 0), false)}h</span>
+                  {fmtDayHeading(d)}
+                  <span className="num font-normal">{fmtH(es.reduce((n, e) => n + e.minutes, 0), false)}h</span>
                 </div>
                 <div className="space-y-0.5">
                   {es.map((e) => {
@@ -872,7 +877,7 @@ export default function TimeTab({ active = true }: { active?: boolean }) {
                     return (
                       <div key={key} className="group flex items-center gap-2 px-2 py-1 rounded text-xs hover:bg-theme-secondary"
                         style={{ boxShadow: `inset 2px 0 0 ${ctxEdgeColor(area)}` }}>
-                        <span className="font-mono shrink-0 flex items-center gap-0.5" style={{ color: "var(--text-secondary)" }}>
+                        <span className="num shrink-0 flex items-center gap-0.5" style={{ color: "var(--text-secondary)" }}>
                           <InlineEdit value={e.start} display={e.start} title="Click to edit start time"
                             onSave={(v) => saveStart(e, v)} />
                           –
@@ -881,8 +886,8 @@ export default function TimeTab({ active = true }: { active?: boolean }) {
                         </span>
                         <InlineEdit value={fmtH(e.minutes, false)} display={fmtH(e.minutes, false)}
                           title="Click to set duration (90, 1:30 or 1h30) — adjusts the end time"
-                          className="font-mono shrink-0" style={{ color: "var(--text-tertiary)" }}
-                          inputClassName="w-12 px-1 py-0.5 rounded font-mono text-xs"
+                          className="num shrink-0" style={{ color: "var(--text-tertiary)" }}
+                          inputClassName="w-12 px-1 py-0.5 rounded num text-xs"
                           onSave={(v) => saveDuration(e, v)} />
                         <InlineEdit value={e.text} display={e.text} title="Click to edit description"
                           className="flex-1 truncate" style={{ color: "var(--text)" }}
@@ -968,8 +973,8 @@ export default function TimeTab({ active = true }: { active?: boolean }) {
             </div>
             {invoice && invoice.rows.map((r) => (
               <div key={r.date} className="flex items-start gap-2 text-xs">
-                <span className="font-mono shrink-0" style={{ color: "var(--text-secondary)" }}>{r.date}</span>
-                <span className="font-mono shrink-0" style={{ color: "var(--text)" }}>{fmtH(r.minutes, quarterRound)}h</span>
+                <span className="num shrink-0" style={{ color: "var(--text-secondary)" }}>{r.date}</span>
+                <span className="num shrink-0" style={{ color: "var(--text)" }}>{fmtH(r.minutes, quarterRound)}h</span>
                 <span className="flex-1" style={{ color: "var(--text-secondary)" }}>{r.labels.join("; ")}</span>
               </div>
             ))}
@@ -1018,12 +1023,13 @@ export default function TimeTab({ active = true }: { active?: boolean }) {
                     are already looking at the company, instead of at the
                     bottom of the log. The one below stays as it was. */}
                 <button type="button" onClick={exportInvoice} disabled={!chartCompany}
-                  className="px-1.5 py-0.5 rounded text-[10px] font-medium disabled:opacity-40 disabled:cursor-default"
-                  style={{ backgroundColor: "var(--bg-tertiary)", color: "var(--text-secondary)" }}
+                  aria-label={exported ? "Copied" : "Export the invoice summary"}
+                  className="inline-flex items-center px-1.5 py-0.5 rounded disabled:opacity-40 disabled:cursor-default hover:text-[var(--text)]"
+                  style={{ backgroundColor: "var(--bg-tertiary)", color: exported ? "var(--accent)" : "var(--text-secondary)" }}
                   title={chartCompany
                     ? `Copy ${chartCompany}'s invoice summary as markdown, and set the summary below to it`
                     : "Tap a company — Export copies that company's invoice summary"}>
-                  {exported ? "Copied ✓" : "Export"}
+                  <Icon name={exported ? "saved" : "export"} size={14} />
                 </button>
               </div>
             </div>
@@ -1056,8 +1062,8 @@ export default function TimeTab({ active = true }: { active?: boolean }) {
                           {s.label !== "Other" && <span className="mr-0.5 inline-flex align-middle" style={{ color: "var(--text-tertiary)" }}><Disclosure open={expandedSlice === s.label} size={10} /></span>}
                           {s.label}
                         </span>
-                        <span className="font-mono" style={{ color: "var(--text-secondary)" }}>{fmtH(s.minutes, false)}</span>
-                        <span className="font-mono w-7 text-right" style={{ color: "var(--text-tertiary)" }}>
+                        <span className="num" style={{ color: "var(--text-secondary)" }}>{fmtH(s.minutes, false)}</span>
+                        <span className="num w-7 text-right" style={{ color: "var(--text-tertiary)" }}>
                           {Math.round((s.minutes / (pieTotal || 1)) * 100)}%
                         </span>
                       </div>
@@ -1066,7 +1072,7 @@ export default function TimeTab({ active = true }: { active?: boolean }) {
                           {breakdown.map(([name, mins]) => (
                             <div key={name} className="flex items-center gap-1.5 text-[10px]">
                               <span className="flex-1 truncate" style={{ color: "var(--text-secondary)" }}>{name}</span>
-                              <span className="font-mono" style={{ color: "var(--text-tertiary)" }}>{fmtH(mins, false)}</span>
+                              <span className="num" style={{ color: "var(--text-tertiary)" }}>{fmtH(mins, false)}</span>
                             </div>
                           ))}
                         </div>

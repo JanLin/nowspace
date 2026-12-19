@@ -284,11 +284,11 @@ export default function HabitStrip({
                   <span>started</span>
                   <input value={timeStart} onChange={(e) => setTimeStart(e.target.value)}
                     onKeyDown={(e) => { if (e.key === "Enter") confirmTimed(true); if (e.key === "Escape") setTimeFor(null); }}
-                    className="w-14 px-1 py-0.5 rounded font-mono border" style={{ backgroundColor: "var(--bg)", color: "var(--text)", borderColor: "var(--border)" }} />
+                    className="w-14 px-1 py-0.5 rounded num border" style={{ backgroundColor: "var(--bg)", color: "var(--text)", borderColor: "var(--border)" }} />
                   <span>for</span>
                   <input value={timeMinutes} onChange={(e) => setTimeMinutes(e.target.value)}
                     onKeyDown={(e) => { if (e.key === "Enter") confirmTimed(true); if (e.key === "Escape") setTimeFor(null); }}
-                    className="w-10 px-1 py-0.5 rounded font-mono border" style={{ backgroundColor: "var(--bg)", color: "var(--text)", borderColor: "var(--border)" }} />
+                    className="w-10 px-1 py-0.5 rounded num border" style={{ backgroundColor: "var(--bg)", color: "var(--text)", borderColor: "var(--border)" }} />
                   <span>min</span>
                 </div>
                 {timeErr && <div className="text-[9px] text-[var(--red-text)]">{timeErr}</div>}

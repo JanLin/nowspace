@@ -503,12 +503,11 @@ export default function App() {
             style={{ backgroundColor: "color-mix(in srgb, var(--bg) 95%, transparent)", borderColor: "var(--border)" }}>
             <div className="max-w-6xl mx-auto flex items-center gap-2 text-[10px]" style={{ color: "var(--text-tertiary)" }}>
               {noteStatus && activeNote ? (
-                <span className={`px-2 py-0.5 rounded font-medium ${
-                  noteStatus.saving ? "bg-theme-active text-theme-active"
-                    : noteStatus.unsaved ? "bg-[var(--amber-bg)] text-[var(--amber-text)]"
-                    : "bg-theme-active text-theme-active"
-                }`}>
-                  {noteStatus.saving ? "Saving…" : noteStatus.unsaved ? "Unsaved" : <span className="inline-flex items-center gap-1"><Icon name="saved" size={12} />Saved</span>}
+                /* Saved is a small tick in the accent with the word in
+                   text-secondary: no pill, no green (guide, Notes). */
+                <span className="py-0.5 font-medium text-theme-secondary">
+                  {noteStatus.saving ? "Saving…" : noteStatus.unsaved ? "Unsaved"
+                    : <span className="inline-flex items-center gap-1"><Icon name="saved" size={12} style={{ color: "var(--accent)" }} />Saved</span>}
                 </span>
               ) : (
                 <span className="px-2 py-0.5 rounded" style={{ backgroundColor: "var(--bg-secondary)" }}>No note open</span>
@@ -592,7 +591,7 @@ export default function App() {
                 ) : (
                   <div className="max-w-lg mx-auto text-center py-16 px-4" style={{ color: "var(--text-secondary)" }}>
                     <p className="text-sm">No note open yet.</p>
-                    <p className="text-xs mt-1">Tap a <span className="font-mono">[[link]]</span> in your notes, or a linked note on a task, and it opens here — flip back to Plan any time without losing your place. The vault button, bottom right, opens the vault: browse, search, and make a note or folder anywhere.</p>
+                    <p className="text-xs mt-1">Tap a <span className="num">[[link]]</span> in your notes, or a linked note on a task, and it opens here — flip back to Plan any time without losing your place. The vault button, bottom right, opens the vault: browse, search, and make a note or folder anywhere.</p>
                   </div>
                 )}
               </div>

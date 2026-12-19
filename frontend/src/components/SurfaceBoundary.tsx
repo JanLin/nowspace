@@ -33,7 +33,7 @@ export default class SurfaceBoundary extends React.Component<
         <p className="text-sm" style={{ color: "var(--text)" }}>{this.props.name} stopped working.</p>
         <p className="text-xs mt-1">
           The rest of Nowspace is unaffected. The error is in the console, from
-          the <span className="font-mono">{this.props.id}</span> extension rather than the app itself.
+          the <span className="num">{this.props.id}</span> extension rather than the app itself.
         </p>
         <button
           onClick={() => this.setState({ error: null })}
