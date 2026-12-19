@@ -193,7 +193,7 @@ function PhoneNav({ tabs, current, onChange, onSearch, onSettings, theme, onThem
   }, [moreOpen]);
 
   const item = (active: boolean) =>
-    `flex-1 min-w-[46px] min-h-[44px] px-0.5 rounded-md flex flex-col items-center justify-center gap-0.5 leading-none transition-colors ${
+    `flex-1 min-w-0 min-h-[44px] px-0.5 rounded-md flex flex-col items-center justify-center gap-0.5 leading-none transition-colors ${
       active ? "text-theme-active" : "text-theme-secondary hover:text-theme"
     }`;
   const ring = { backgroundColor: "var(--bg-active)", boxShadow: "inset 0 0 0 2px var(--accent)" };
@@ -208,22 +208,22 @@ function PhoneNav({ tabs, current, onChange, onSearch, onSettings, theme, onThem
             aria-current={active ? "page" : undefined} aria-label={tab.name}
             className={item(active)} style={active ? ring : undefined}>
             <TabIcon icon={tab.icon} size={18} />
-            <span className="nav-label text-[9px]">{tab.name}</span>
+            <span className="nav-label text-[9px] max-w-full truncate">{tab.name}</span>
           </button>
         );
       })}
       {onSearch && (
         <button onClick={onSearch} className={item(false)} aria-label="Search tasks" title="Search tasks">
           <Icon name="search" size={18} />
-          <span className="nav-label text-[9px]">Search</span>
+          <span className="nav-label text-[9px] max-w-full truncate">Search</span>
         </button>
       )}
-      <div className="relative flex flex-1 min-w-[46px]" ref={moreRef}>
+      <div className="relative flex flex-1 min-w-0" ref={moreRef}>
         <button data-tour="more" onClick={() => setMoreOpen((o) => !o)}
           aria-haspopup="menu" aria-expanded={moreOpen} aria-label="More"
           className={item(moreActive)} style={moreActive ? ring : undefined}>
           <Icon name="more" size={18} />
-          <span className="nav-label text-[9px]">More</span>
+          <span className="nav-label text-[9px] max-w-full truncate">More</span>
         </button>
         {moreOpen && (
           <div role="menu" className="absolute right-0 top-full mt-1 z-50 w-48 py-1 rounded-lg shadow-lg overflow-hidden"

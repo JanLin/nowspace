@@ -830,13 +830,17 @@ export default function TimeTab({ active = true }: { active?: boolean }) {
             running: live editor. The hint that used to sit under it lives
             in the fields' tooltips now. */}
         <div key={running ? `run-${running.start}|${running.text}` : "idle"}
-          className="rounded-lg px-2 py-2 transition-colors"
+          className="@container rounded-lg px-2 py-2 transition-colors"
           /* Running, the row takes the Plan footer's timer colours
              (bg-active, text-active), so the two read as the same timer. */
           style={running
             ? { backgroundColor: "var(--bg-active)", border: "1px solid color-mix(in srgb, var(--accent) 40%, transparent)" }
             : { backgroundColor: "var(--bg-secondary)", border: "1px solid var(--border)" }}>
-          <div className={`flex items-center flex-nowrap ${wide ? "gap-1.5" : "gap-1"}`}>
+          {/* Below 17rem — a small phone at a large text size — the times
+              keep the first line and the description goes under them with
+              Start, rather than squeezing it to nothing or the button off
+              the edge. */}
+          <div className={`flex items-center flex-nowrap @max-[17rem]:flex-wrap @max-[17rem]:gap-y-1.5 ${wide ? "gap-1.5" : "gap-1"}`}>
             {running && <span className="w-2 h-2 rounded-full bg-[var(--accent)] animate-pulse shrink-0" />}
             {/* The entry's day: a chip that opens a short menu — today,
                 yesterday, the five days before, or any date. A menu of its
@@ -910,6 +914,7 @@ export default function TimeTab({ active = true }: { active?: boolean }) {
                 className={`${wide ? "w-14" : "w-11"} shrink-0 px-1.5 py-1 rounded text-xs num`}
                 style={fieldStyle} />
             )}
+            <span aria-hidden className="hidden @max-[17rem]:block basis-full h-0" />
             <input ref={entryText} placeholder={wide ? "what are you doing… (Company/Sub: works inline)" : "activity…"}
               title="What you are doing — Company/Sub: at the start files it" defaultValue={running ? running.text : ""}
               autoComplete="off" autoCorrect="off" spellCheck={false}
@@ -934,7 +939,9 @@ export default function TimeTab({ active = true }: { active?: boolean }) {
           decides what the other shows. One column on a narrow screen, where
           two would leave neither readable. */}
       <div className="flex flex-col md:flex-row gap-4 items-start">
-        <div className="flex-1 min-w-0 space-y-5">
+        {/* w-full: in the one-column layout items-start would otherwise size
+            the log to its longest line and push it past the screen. */}
+        <div className="flex-1 min-w-0 w-full space-y-5">
           {/* Entries by day — replay ▶, edit, delete */}
           <div className="space-y-3">
             {byDay.map(([d, es]) => (
@@ -1128,7 +1135,9 @@ export default function TimeTab({ active = true }: { active?: boolean }) {
             ) : (
               <div className={stackLegend ? "flex flex-col items-center gap-2" : "flex items-start gap-4 flex-wrap"}>
                 <Donut slices={pie} onHover={setHoverSlice} onSelect={selectSlice} />
-                <div className={`space-y-0.5 ${stackLegend ? "w-full" : "flex-1 min-w-0"}`}>
+                {/* min-w: with less than that beside the donut the legend
+                    wraps under it instead of shrinking to percentages. */}
+                <div className={`space-y-0.5 ${stackLegend ? "w-full" : "flex-1 min-w-[10rem]"}`}>
                   {pie.map((s) => (
                     <div key={s.label}>
                       <div onClick={() => selectSlice(s.label)}
