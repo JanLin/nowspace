@@ -268,6 +268,16 @@ export default function TimeTab({ active = true }: { active?: boolean }) {
   /** The entry's date, shown as a chip ("Today", "Fri 18 Dec") over the
    *  native date picker, which a press on the chip opens. */
   const [entryDateVal, setEntryDateVal] = useState(() => toISODate(new Date()));
+  const [dateMenuOpen, setDateMenuOpen] = useState(false);
+  const dateMenuRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!dateMenuOpen) return;
+    const outside = (e: PointerEvent) => { if (!dateMenuRef.current?.contains(e.target as Node)) setDateMenuOpen(false); };
+    const esc = (e: KeyboardEvent) => { if (e.key === "Escape") setDateMenuOpen(false); };
+    document.addEventListener("pointerdown", outside);
+    document.addEventListener("keydown", esc);
+    return () => { document.removeEventListener("pointerdown", outside); document.removeEventListener("keydown", esc); };
+  }, [dateMenuOpen]);
   const entryStart = useRef<HTMLInputElement>(null);
   const entryEnd = useRef<HTMLInputElement>(null);
   const entryDur = useRef<HTMLInputElement>(null);
@@ -817,54 +827,87 @@ export default function TimeTab({ active = true }: { active?: boolean }) {
           className="rounded-lg px-2 py-2" style={{ backgroundColor: "var(--bg-secondary)", border: "1px solid var(--border)" }}>
           <div className={`flex items-center gap-1.5 ${wide ? "flex-nowrap" : "flex-wrap"}`}>
             {running && <span className="w-2 h-2 rounded-full bg-[var(--accent)] animate-pulse shrink-0" />}
+            {/* The entry's day: a chip that opens a short menu — today,
+                yesterday, the five days before, or any date. A menu of its
+                own rather than the browser's picker, which does not open
+                the same way in every browser or in the desktop app. While a
+                timer runs, the day is the running entry's own. */}
             {(() => {
+              const today = toISODate(new Date());
               const d = running ? running.date : entryDateVal;
-              const label = d === toISODate(new Date()) ? "Today" : fmtDayHeading(d);
+              const label = d === today ? "Today" : fmtDayHeading(d);
+              const daysBack = (n: number) => { const x = new Date(); x.setDate(x.getDate() - n); return toISODate(x); };
+              const pick = (iso: string) => { setEntryDateVal(iso); setDateMenuOpen(false); };
               return (
-                <label className={`relative shrink-0 inline-flex items-center gap-1 px-1.5 py-1 rounded text-xs font-medium num whitespace-nowrap ${
-                  running ? "opacity-60" : "cursor-pointer hover:text-[var(--text)]"
-                }`}
-                  style={{ backgroundColor: "var(--bg)", color: "var(--text-secondary)", border: "1px solid var(--border)" }}
-                  title={running ? "The running entry's day" : "Pick the day this entry is for"}>
-                  <Icon name="date" size={12} />
-                  {label}
-                  <input ref={entryDate} type="date" value={d} disabled={!!running}
-                    onChange={(e) => { if (e.target.value) setEntryDateVal(e.target.value); }}
-                    onClick={(e) => { try { (e.currentTarget as HTMLInputElement).showPicker?.(); } catch { /* not supported: the native field still opens */ } }}
-                    aria-label="Entry date"
-                    className="absolute inset-0 w-full h-full opacity-0 cursor-pointer disabled:cursor-default" />
-                </label>
+                <div ref={dateMenuRef} className="relative shrink-0">
+                  <button type="button" disabled={!!running}
+                    onClick={() => setDateMenuOpen((o) => !o)}
+                    aria-haspopup="menu" aria-expanded={dateMenuOpen}
+                    aria-label={`Entry date: ${label}${running ? "" : " — change"}`}
+                    title={running ? "The running entry's day" : "Pick the day this entry is for"}
+                    className="inline-flex items-center gap-1 px-1.5 py-1 rounded text-xs font-medium num whitespace-nowrap hover:text-[var(--text)] disabled:opacity-60 disabled:hover:text-[var(--text-secondary)]"
+                    style={{ backgroundColor: "var(--bg)", color: "var(--text-secondary)", border: "1px solid var(--border)" }}>
+                    <Icon name="date" size={12} />
+                    {label}
+                  </button>
+                  {/* The value submitEntry reads. */}
+                  <input ref={entryDate} type="hidden" value={d} readOnly />
+                  {dateMenuOpen && !running && (
+                    <div role="menu" className="absolute left-0 top-full mt-1 z-40 w-44 py-1 rounded-lg shadow-lg"
+                      style={{ backgroundColor: "var(--bg-secondary)", border: "1px solid var(--border-strong)" }}>
+                      {[0, 1, 2, 3, 4, 5, 6].map((n) => {
+                        const iso = daysBack(n);
+                        const on = iso === d;
+                        return (
+                          <button key={iso} type="button" role="menuitemradio" aria-checked={on} onClick={() => pick(iso)}
+                            className={`w-full flex items-center gap-2 px-3 text-left text-xs num transition-colors hover:bg-theme-tertiary ${wide ? "py-1.5" : "min-h-[44px]"} ${
+                              on ? "text-theme-active font-semibold" : "text-theme"}`}>
+                            <span className="w-3 inline-flex">{on && <Icon name="saved" size={12} />}</span>
+                            {n === 0 ? "Today" : n === 1 ? `Yesterday · ${fmtDayHeading(iso)}` : fmtDayHeading(iso)}
+                          </button>
+                        );
+                      })}
+                      <div className="px-3 pt-1.5 pb-1 mt-1 border-t" style={{ borderColor: "var(--border)" }}>
+                        <label className="block text-[10px] mb-1" style={{ color: "var(--text-tertiary)" }}>Another day</label>
+                        <input type="date" max={today} value={d}
+                          onChange={(e) => { if (e.target.value) pick(e.target.value); }}
+                          className="w-full px-1.5 py-1 rounded text-xs num"
+                          style={{ backgroundColor: "var(--bg)", color: "var(--text)", border: "1px solid var(--border)" }} />
+                      </div>
+                    </div>
+                  )}
+                </div>
               );
             })()}
             <input ref={entryStart} placeholder="start" autoComplete="off" defaultValue={running ? running.start : ""}
               onKeyDown={running ? (ev) => { if (ev.key === "Enter") adjustRunningStart(); } : undefined}
               onBlur={running ? adjustRunningStart : undefined}
               title={running ? "Started earlier? Type the real start time and press Enter" : "Start time — leave empty to start now"}
-              className="w-14 shrink-0 px-1.5 py-1 rounded text-xs num"
+              className={`${wide ? "w-14" : "w-12"} shrink-0 px-1.5 py-1 rounded text-xs num`}
               style={{ backgroundColor: "var(--bg)", color: "var(--text)", border: "1px solid var(--border)" }} />
             <input ref={entryEnd} placeholder="end" autoComplete="off" disabled={!!running}
               title="End time — fill it, or a duration, to log a finished activity"
-              className="w-14 shrink-0 px-1.5 py-1 rounded text-xs num disabled:opacity-40"
+              className={`${wide ? "w-14" : "w-12"} shrink-0 px-1.5 py-1 rounded text-xs num disabled:opacity-40`}
               style={{ backgroundColor: "var(--bg)", color: "var(--text)", border: "1px solid var(--border)" }} />
             {running ? (
-              <span className="w-14 shrink-0 text-center text-xs num py-1" style={{ color: "var(--text-secondary)" }}>{fmtH(running.minutes, false)}h</span>
+              <span className={`${wide ? "w-14" : "w-12"} shrink-0 text-center text-xs num py-1`} style={{ color: "var(--text-secondary)" }}>{fmtH(running.minutes, false)}h</span>
             ) : (
               <input ref={entryDur} placeholder="dur" autoComplete="off"
                 title="Duration, e.g. 1:30 — fill it, or an end time, to log a finished activity"
-                className="w-14 shrink-0 px-1.5 py-1 rounded text-xs num"
+                className={`${wide ? "w-14" : "w-12"} shrink-0 px-1.5 py-1 rounded text-xs num`}
                 style={{ backgroundColor: "var(--bg)", color: "var(--text)", border: "1px solid var(--border)" }} />
             )}
             <input ref={entryText} placeholder="what are you doing… (Company/Sub: works inline)" defaultValue={running ? running.text : ""}
               autoComplete="off" autoCorrect="off" spellCheck={false}
               onKeyDown={(ev) => { if (ev.key === "Enter") { if (running) adjustRunningText(); else submitEntry(); } }}
               onBlur={running ? adjustRunningText : undefined}
-              className="flex-1 min-w-[10rem] px-2 py-1 rounded text-xs font-medium"
+              className={`px-2 py-1 rounded text-xs font-medium ${wide ? "flex-1 min-w-0" : "order-last basis-full"}`}
               style={{ backgroundColor: "var(--bg)", color: "var(--text)", border: "1px solid var(--border)" }} />
             {running ? (
-              <button onClick={stopEntry} className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-theme-tertiary text-theme text-xs font-medium hover:bg-[var(--border-strong)] shrink-0"><Icon name="timer-stop" size={14} /> Stop</button>
+              <button onClick={stopEntry} className={`inline-flex items-center gap-1 px-2.5 py-1 rounded bg-theme-tertiary text-theme text-xs font-medium hover:bg-[var(--border-strong)] shrink-0 ${wide ? "" : "ml-auto"}`}><Icon name="timer-stop" size={14} /> Stop</button>
             ) : (
               <button onClick={submitEntry} title="Start now — or, with an end time or duration filled, log it as done"
-                className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-[var(--accent)] text-on-accent text-xs font-medium hover:opacity-90 shrink-0"><Icon name="timer-start" size={14} /> Start</button>
+                className={`inline-flex items-center gap-1 px-2.5 py-1 rounded bg-[var(--accent)] text-on-accent text-xs font-medium hover:opacity-90 shrink-0 ${wide ? "" : "ml-auto"}`}><Icon name="timer-start" size={14} /> Start</button>
             )}
           </div>
         </div>
