@@ -825,7 +825,7 @@ export default function TimeTab({ active = true }: { active?: boolean }) {
             in the fields' tooltips now. */}
         <div key={running ? `run-${running.start}|${running.text}` : "idle"}
           className="rounded-lg px-2 py-2" style={{ backgroundColor: "var(--bg-secondary)", border: "1px solid var(--border)" }}>
-          <div className={`flex items-center gap-1.5 ${wide ? "flex-nowrap" : "flex-wrap"}`}>
+          <div className={`flex items-center flex-nowrap ${wide ? "gap-1.5" : "gap-1"}`}>
             {running && <span className="w-2 h-2 rounded-full bg-[var(--accent)] animate-pulse shrink-0" />}
             {/* The entry's day: a chip that opens a short menu — today,
                 yesterday, the five days before, or any date. A menu of its
@@ -835,7 +835,9 @@ export default function TimeTab({ active = true }: { active?: boolean }) {
             {(() => {
               const today = toISODate(new Date());
               const d = running ? running.date : entryDateVal;
-              const label = d === today ? "Today" : fmtDayHeading(d);
+              const full = d === today ? "Today" : fmtDayHeading(d);
+              // A phone has room for the day of the month, not the name.
+              const label = wide ? full : String(Number(d.slice(8)));
               const daysBack = (n: number) => { const x = new Date(); x.setDate(x.getDate() - n); return toISODate(x); };
               const pick = (iso: string) => { setEntryDateVal(iso); setDateMenuOpen(false); };
               return (
@@ -843,8 +845,8 @@ export default function TimeTab({ active = true }: { active?: boolean }) {
                   <button type="button" disabled={!!running}
                     onClick={() => setDateMenuOpen((o) => !o)}
                     aria-haspopup="menu" aria-expanded={dateMenuOpen}
-                    aria-label={`Entry date: ${label}${running ? "" : " — change"}`}
-                    title={running ? "The running entry's day" : "Pick the day this entry is for"}
+                    aria-label={`Entry date: ${full}${running ? "" : " — change"}`}
+                    title={running ? `The running entry's day: ${full}` : `${full} — pick the day this entry is for`}
                     className="inline-flex items-center gap-1 px-1.5 py-1 rounded text-xs font-medium num whitespace-nowrap hover:text-[var(--text)] disabled:opacity-60 disabled:hover:text-[var(--text-secondary)]"
                     style={{ backgroundColor: "var(--bg)", color: "var(--text-secondary)", border: "1px solid var(--border)" }}>
                     <Icon name="date" size={12} />
@@ -883,31 +885,34 @@ export default function TimeTab({ active = true }: { active?: boolean }) {
               onKeyDown={running ? (ev) => { if (ev.key === "Enter") adjustRunningStart(); } : undefined}
               onBlur={running ? adjustRunningStart : undefined}
               title={running ? "Started earlier? Type the real start time and press Enter" : "Start time — leave empty to start now"}
-              className={`${wide ? "w-14" : "w-12"} shrink-0 px-1.5 py-1 rounded text-xs num`}
+              className={`${wide ? "w-14" : "w-11"} shrink-0 px-1.5 py-1 rounded text-xs num`}
               style={{ backgroundColor: "var(--bg)", color: "var(--text)", border: "1px solid var(--border)" }} />
             <input ref={entryEnd} placeholder="end" autoComplete="off" disabled={!!running}
               title="End time — fill it, or a duration, to log a finished activity"
-              className={`${wide ? "w-14" : "w-12"} shrink-0 px-1.5 py-1 rounded text-xs num disabled:opacity-40`}
+              className={`${wide ? "w-14" : "w-11"} shrink-0 px-1.5 py-1 rounded text-xs num disabled:opacity-40`}
               style={{ backgroundColor: "var(--bg)", color: "var(--text)", border: "1px solid var(--border)" }} />
             {running ? (
-              <span className={`${wide ? "w-14" : "w-12"} shrink-0 text-center text-xs num py-1`} style={{ color: "var(--text-secondary)" }}>{fmtH(running.minutes, false)}h</span>
+              <span className={`${wide ? "w-14" : "w-11"} shrink-0 text-center text-xs num py-1`} style={{ color: "var(--text-secondary)" }}>{fmtH(running.minutes, false)}h</span>
             ) : (
               <input ref={entryDur} placeholder="dur" autoComplete="off"
                 title="Duration, e.g. 1:30 — fill it, or an end time, to log a finished activity"
-                className={`${wide ? "w-14" : "w-12"} shrink-0 px-1.5 py-1 rounded text-xs num`}
+                className={`${wide ? "w-14" : "w-11"} shrink-0 px-1.5 py-1 rounded text-xs num`}
                 style={{ backgroundColor: "var(--bg)", color: "var(--text)", border: "1px solid var(--border)" }} />
             )}
-            <input ref={entryText} placeholder="what are you doing… (Company/Sub: works inline)" defaultValue={running ? running.text : ""}
+            <input ref={entryText} placeholder={wide ? "what are you doing… (Company/Sub: works inline)" : "activity…"}
+              title="What you are doing — Company/Sub: at the start files it" defaultValue={running ? running.text : ""}
               autoComplete="off" autoCorrect="off" spellCheck={false}
               onKeyDown={(ev) => { if (ev.key === "Enter") { if (running) adjustRunningText(); else submitEntry(); } }}
               onBlur={running ? adjustRunningText : undefined}
-              className={`px-2 py-1 rounded text-xs font-medium ${wide ? "flex-1 min-w-0" : "order-last basis-full"}`}
+              className="flex-1 min-w-0 px-2 py-1 rounded text-xs font-medium"
               style={{ backgroundColor: "var(--bg)", color: "var(--text)", border: "1px solid var(--border)" }} />
             {running ? (
-              <button onClick={stopEntry} className={`inline-flex items-center gap-1 px-2.5 py-1 rounded bg-theme-tertiary text-theme text-xs font-medium hover:bg-[var(--border-strong)] shrink-0 ${wide ? "" : "ml-auto"}`}><Icon name="timer-stop" size={14} /> Stop</button>
+              <button onClick={stopEntry} aria-label="Stop" title="Stop the timer"
+                className="inline-flex items-center justify-center w-7 h-7 rounded bg-theme-tertiary text-theme hover:bg-[var(--border-strong)] shrink-0"><Icon name="timer-stop" size={14} /></button>
             ) : (
               <button onClick={submitEntry} title="Start now — or, with an end time or duration filled, log it as done"
-                className={`inline-flex items-center gap-1 px-2.5 py-1 rounded bg-[var(--accent)] text-on-accent text-xs font-medium hover:opacity-90 shrink-0 ${wide ? "" : "ml-auto"}`}><Icon name="timer-start" size={14} /> Start</button>
+                aria-label="Start"
+                className="inline-flex items-center justify-center w-7 h-7 rounded bg-[var(--accent)] text-on-accent hover:opacity-90 shrink-0"><Icon name="timer-start" size={14} /></button>
             )}
           </div>
         </div>
