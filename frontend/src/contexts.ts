@@ -24,12 +24,12 @@ export const CTX_TOKEN_RE = /\s*@(pin|epic|[a-z])\b(?!\w)/gi;
 export const GROUP_CTX_TAG_RE = /^([^:@[\]]{2,29}?)@([a-z])(\s*:)/i;
 
 const EDGE_COLORS: Record<string, string> = {
-  work: "#3b82f6",      // blue
-  volunteer: "#a855f7", // purple
-  personal: "#22c55e",  // green
+  work: "var(--group-3)",      // sky
+  volunteer: "var(--group-2)", // violet
+  personal: "var(--group-1)",  // moss
 };
 // Palette for custom contexts, assigned deterministically by name
-const CUSTOM_PALETTE = ["#f59e0b", "#ec4899", "#14b8a6", "#8b5cf6", "#ef4444", "#84cc16"];
+const CUSTOM_PALETTE = ["var(--viz-4)", "var(--viz-5)", "var(--viz-7)", "var(--viz-8)", "var(--viz-6)", "var(--viz-1)"];
 
 export function ctxEdgeColor(name: CtxName): string {
   if (EDGE_COLORS[name]) return EDGE_COLORS[name];
@@ -38,12 +38,10 @@ export function ctxEdgeColor(name: CtxName): string {
   return CUSTOM_PALETTE[h % CUSTOM_PALETTE.length];
 }
 
-/** Chip highlight classes per context (custom contexts share amber) */
+/** Chip highlight classes per context: one selected state for all */
 export function ctxChipClass(name: CtxName): string {
-  if (name === "work") return "bg-blue-100 text-blue-700";
-  if (name === "volunteer") return "bg-purple-100 text-purple-700";
-  if (name === "personal") return "bg-green-100 text-green-700";
-  return "bg-amber-100 text-amber-700";
+  void name;
+  return "bg-theme-active text-theme-active";
 }
 
 /** The @token that assigns a context, from the tag table (e.g. work → "@w") */

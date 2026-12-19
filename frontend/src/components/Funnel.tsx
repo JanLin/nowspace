@@ -10,11 +10,11 @@ import type { BucketTask, BucketStage, DiscardReason, RecurrenceTemplate } from 
 import { stripBucketMeta, stripCtxTokens } from "../contexts";
 
 export const STAGE_META: Record<BucketStage, { label: string; chip: string; hint: string }> = {
-  captured: { label: "Captured", chip: "bg-gray-100 text-gray-600", hint: "Inbox — unjudged, not schedulable" },
-  binding: { label: "Shaping", chip: "bg-purple-100 text-purple-700", hint: "Being shaped into something bounded" },
-  ready: { label: "Ready", chip: "bg-emerald-100 text-emerald-700", hint: "Bounded — has a next action and a size" },
-  dormant: { label: "Dormant", chip: "bg-sky-100 text-sky-700", hint: "Parked on purpose, silent until its wake date" },
-  discarded: { label: "Discarded", chip: "bg-gray-100 text-gray-400", hint: "Dropped, with the reason recorded" },
+  captured: { label: "Captured", chip: "bg-theme-tertiary text-theme-secondary", hint: "Inbox — unjudged, not schedulable" },
+  binding: { label: "Shaping", chip: "bg-[var(--amber-bg)] text-[var(--amber-text)]", hint: "Being shaped into something bounded" },
+  ready: { label: "Ready", chip: "bg-theme-active text-theme-active", hint: "Bounded — has a next action and a size" },
+  dormant: { label: "Dormant", chip: "bg-theme-secondary text-theme-tertiary border border-theme-strong", hint: "Parked on purpose, silent until its wake date" },
+  discarded: { label: "Discarded", chip: "bg-theme-tertiary text-theme-disabled", hint: "Dropped, with the reason recorded" },
 };
 
 export const DISCARD_LABELS: Record<DiscardReason, string> = {
@@ -118,13 +118,13 @@ export function ReadyDialog({ task, onResolve, onCancel }: {
         {steps.map((s, i) => (
           <p key={`n${i}`} className="text-xs pl-2 flex items-center gap-1" style={{ color: "var(--text-secondary)" }}>
             · {s}
-            <button onClick={() => setSteps((p) => p.filter((_, j) => j !== i))} className="text-red-400 text-[10px]">×</button>
+            <button onClick={() => setSteps((p) => p.filter((_, j) => j !== i))} className="text-[var(--red-text)] text-[10px]">×</button>
           </p>
         ))}
         <div className="flex gap-1">
           <input ref={stepRef} type="text" autoComplete="off" placeholder="e.g. email Anna for the venue list"
             onKeyDown={(e) => { if (e.key === "Enter" && !e.nativeEvent.isComposing) addStep(); }}
-            className="flex-1 text-xs px-2 py-1 rounded outline-none focus:ring-1 focus:ring-emerald-400"
+            className="flex-1 text-xs px-2 py-1 rounded outline-none focus:ring-1 focus:ring-[var(--accent)]"
             style={{ background: "var(--bg)", border: "1px solid var(--border)", color: "var(--text)" }} />
           <button onClick={addStep} className={btnGhost} style={ghostStyle}>＋</button>
         </div>
@@ -135,7 +135,7 @@ export function ReadyDialog({ task, onResolve, onCancel }: {
         <div className="flex gap-1">
           {ESTIMATES.map(([e, name]) => (
             <button key={e} onClick={() => setEstimate(e)} title={name}
-              className={`px-2.5 py-1 rounded text-xs font-mono font-bold ${estimate === e ? "bg-emerald-100 text-emerald-700" : ""}`}
+              className={`px-2.5 py-1 rounded text-xs font-mono font-bold ${estimate === e ? "bg-theme-active text-theme-active" : ""}`}
               style={estimate !== e ? ghostStyle : undefined}>
               {e}
             </button>
@@ -148,7 +148,7 @@ export function ReadyDialog({ task, onResolve, onCancel }: {
         <button
           disabled={!estimate}
           onClick={() => estimate && onResolve({ kind: "ready", estimate, steps })}
-          className={`${btnPrimary} disabled:opacity-40`} style={{ background: "#059669" }}>
+          className={`${btnPrimary} disabled:opacity-40`} style={{ background: "var(--accent)" }}>
           Mark Ready
         </button>
       </div>
@@ -178,7 +178,7 @@ export function DormantDialog({ task, onResolve, onCancel }: {
       <div className="flex items-center gap-1.5 flex-wrap">
         {[["+2w", 14], ["+1m", 30], ["+3m", 90]].map(([label, d]) => (
           <button key={label as string} onClick={() => setWake(plus(d as number))}
-            className={`px-2 py-1 rounded text-xs ${wake === plus(d as number) ? "bg-sky-100 text-sky-700 font-medium" : ""}`}
+            className={`px-2 py-1 rounded text-xs ${wake === plus(d as number) ? "bg-theme-active text-theme-active font-medium" : ""}`}
             style={wake !== plus(d as number) ? ghostStyle : undefined}>
             {label as string}
           </button>
@@ -190,7 +190,7 @@ export function DormantDialog({ task, onResolve, onCancel }: {
       <div className="flex justify-end gap-2">
         <button onClick={onCancel} className={btnGhost} style={ghostStyle}>Cancel</button>
         <button disabled={!wake} onClick={() => onResolve({ kind: "dormant", wake_date: wake })}
-          className={`${btnPrimary} disabled:opacity-40`} style={{ background: "#0284c7" }}>
+          className={`${btnPrimary} disabled:opacity-40`} style={{ background: "var(--accent)" }}>
           Sleep until {wake}
         </button>
       </div>
@@ -293,21 +293,21 @@ export function BindDialog({ task, onResolve, onCancel }: {
           <input ref={qRef} type="text" autoComplete="off"
             placeholder="e.g. What would make this worth doing at all?"
             onKeyDown={(e) => { if (e.key === "Enter" && !e.nativeEvent.isComposing) submitQuestion(); }}
-            className="w-full text-xs px-2 py-1.5 rounded outline-none focus:ring-1 focus:ring-purple-400"
+            className="w-full text-xs px-2 py-1.5 rounded outline-none focus:ring-1 focus:ring-[var(--accent)]"
             style={{ background: "var(--bg)", border: "1px solid var(--border)", color: "var(--text)" }} />
-          {qErr && <p className="text-[10px] text-red-500">{qErr}</p>}
+          {qErr && <p className="text-[10px] text-[var(--red-text)]">{qErr}</p>}
           <div className="flex items-center gap-1 text-[10px]" style={{ color: "var(--text-secondary)" }}>
             <button onClick={() => setMode("solve")}
-              className={`px-2 py-0.5 rounded ${mode === "solve" ? "bg-purple-100 text-purple-700 font-medium" : ""}`}
+              className={`px-2 py-0.5 rounded ${mode === "solve" ? "bg-theme-active text-theme-active font-medium" : ""}`}
               style={mode !== "solve" ? ghostStyle : undefined}>solve</button>
             <button onClick={() => setMode("rehearse")}
-              className={`px-2 py-0.5 rounded ${mode === "rehearse" ? "bg-purple-100 text-purple-700 font-medium" : ""}`}
+              className={`px-2 py-0.5 rounded ${mode === "rehearse" ? "bg-theme-active text-theme-active font-medium" : ""}`}
               style={mode !== "rehearse" ? ghostStyle : undefined}>rehearse</button>
             <span>— rehearse = retrieval practice on things you already know</span>
           </div>
           <div className="flex justify-end gap-2">
             <button onClick={onCancel} className={btnGhost} style={ghostStyle}>Cancel</button>
-            <button onClick={submitQuestion} className={btnPrimary} style={{ background: "#7c3aed" }}>Shape it</button>
+            <button onClick={submitQuestion} className={btnPrimary} style={{ background: "var(--accent)" }}>Shape it</button>
           </div>
         </div>
       )}
@@ -346,11 +346,11 @@ export function EvictionDialog({ bindingItems, limit, incoming, onEvict, onCance
               {task.question && <p className="text-[11px] italic" style={{ color: "var(--text-secondary)" }}>{task.question}</p>}
               <div className="flex gap-1.5">
                 <button onClick={() => setResolving({ idx: originalIdx, kind: "ready" })}
-                  className="px-2 py-0.5 rounded text-[10px] font-medium bg-emerald-100 text-emerald-700">→ Ready</button>
+                  className="px-2 py-0.5 rounded text-[10px] font-medium bg-theme-active text-theme-active">→ Ready</button>
                 <button onClick={() => setResolving({ idx: originalIdx, kind: "dormant" })}
-                  className="px-2 py-0.5 rounded text-[10px] font-medium bg-sky-100 text-sky-700">→ Dormant</button>
+                  className="px-2 py-0.5 rounded text-[10px] font-medium bg-theme-active text-theme-active">→ Dormant</button>
                 <button onClick={() => setResolving({ idx: originalIdx, kind: "discarded" })}
-                  className="px-2 py-0.5 rounded text-[10px] font-medium bg-gray-100 text-gray-500">→ Discard</button>
+                  className="px-2 py-0.5 rounded text-[10px] font-medium bg-theme-tertiary text-theme-secondary">→ Discard</button>
               </div>
             </div>
           ))}
@@ -400,7 +400,7 @@ export function FunnelStatsModal({ onClose }: { onClose: () => void }) {
           These measure the system, not you. Slips and age-in-ready are separate figures on purpose.
         </p>
       </div>
-      {err && <p className="text-xs text-red-500">{err}</p>}
+      {err && <p className="text-xs text-[var(--red-text)]">{err}</p>}
       {stats && (
         <div className="space-y-3 text-xs" style={{ color: "var(--text-secondary)" }}>
           <div>
@@ -542,14 +542,14 @@ export function WeeklyReview({ tasks, limit, weekFocus, onApply, onFinish, onClo
     <div className="flex gap-1.5 flex-wrap">
       {opts?.allowBind && (
         <button onClick={() => setDialog({ idx, kind: "bind" })}
-          className="px-2 py-0.5 rounded text-[10px] font-medium bg-purple-100 text-purple-700">→ Shaping</button>
+          className="px-2 py-0.5 rounded text-[10px] font-medium bg-theme-active text-theme-active">→ Shaping</button>
       )}
       <button onClick={() => setDialog({ idx, kind: "ready" })}
-        className="px-2 py-0.5 rounded text-[10px] font-medium bg-emerald-100 text-emerald-700">→ Ready</button>
+        className="px-2 py-0.5 rounded text-[10px] font-medium bg-theme-active text-theme-active">→ Ready</button>
       <button onClick={() => setDialog({ idx, kind: "dormant" })}
-        className="px-2 py-0.5 rounded text-[10px] font-medium bg-sky-100 text-sky-700">→ Dormant</button>
+        className="px-2 py-0.5 rounded text-[10px] font-medium bg-theme-active text-theme-active">→ Dormant</button>
       <button onClick={() => setDialog({ idx, kind: "discard" })}
-        className="px-2 py-0.5 rounded text-[10px] font-medium bg-gray-100 text-gray-500">→ Discard</button>
+        className="px-2 py-0.5 rounded text-[10px] font-medium bg-theme-tertiary text-theme-secondary">→ Discard</button>
       {t.question && <span className="text-[10px] italic self-center" style={{ color: "var(--text-tertiary)" }}>{t.question}</span>}
     </div>
   );
@@ -593,26 +593,26 @@ export function WeeklyReview({ tasks, limit, weekFocus, onApply, onFinish, onClo
               const forced = (t.slip_count || 0) >= 3 && stageOf(t) === "ready";
               return (
                 <div key={idx} className="px-3 py-2 rounded-lg space-y-1.5"
-                  style={{ background: "var(--bg-secondary)", border: forced ? "1px solid #f59e0b" : "1px solid var(--border)" }}>
+                  style={{ background: "var(--bg-secondary)", border: forced ? "1px solid var(--amber-text)" : "1px solid var(--border)" }}>
                   <p className="text-xs font-medium">
                     {labelOf(t)} <span className="font-normal" style={{ color: "var(--text-tertiary)" }}>· slipped ×{t.slip_count}</span>
                   </p>
                   {forced ? (
                     <div className="space-y-1">
-                      <p className="text-[11px] font-medium" style={{ color: "#b45309" }}>
+                      <p className="text-[11px] font-medium" style={{ color: "var(--amber-text)" }}>
                         Three weeks running. Too big, or not actually important?
                       </p>
                       <div className="flex gap-1.5">
                         <button onClick={() => setDialog({ idx, kind: "bind" })}
-                          className="px-2 py-0.5 rounded text-[10px] font-medium bg-purple-100 text-purple-700">
+                          className="px-2 py-0.5 rounded text-[10px] font-medium bg-theme-active text-theme-active">
                           Too big — re-scope it in Shaping
                         </button>
                         <button onClick={() => setDialog({ idx, kind: "dormant" })}
-                          className="px-2 py-0.5 rounded text-[10px] font-medium bg-sky-100 text-sky-700">
+                          className="px-2 py-0.5 rounded text-[10px] font-medium bg-theme-active text-theme-active">
                           Not important — park it
                         </button>
                         <button onClick={() => setDialog({ idx, kind: "discard" })}
-                          className="px-2 py-0.5 rounded text-[10px] font-medium bg-gray-100 text-gray-500">
+                          className="px-2 py-0.5 rounded text-[10px] font-medium bg-theme-tertiary text-theme-secondary">
                           Not important — drop it
                         </button>
                       </div>
@@ -663,7 +663,7 @@ export function WeeklyReview({ tasks, limit, weekFocus, onApply, onFinish, onClo
               <p className="text-xs" style={{ color: "var(--text-secondary)" }}>Nothing captured to promote. That's fine.</p>
             ) : !pickingFor ? (
               <div className="flex gap-2">
-                <button onClick={() => setPickingFor(true)} className={btnPrimary} style={{ background: "#7c3aed" }}>
+                <button onClick={() => setPickingFor(true)} className={btnPrimary} style={{ background: "var(--accent)" }}>
                   Promote something
                 </button>
                 <button onClick={next} className={btnGhost} style={ghostStyle}>Leave slots empty</button>
@@ -699,7 +699,7 @@ export function WeeklyReview({ tasks, limit, weekFocus, onApply, onFinish, onClo
               <div className="flex gap-1.5 flex-wrap">
                 <button
                   onClick={() => { onApply(idx, { ...t, stage: "captured", wake_date: "" }); next(); }}
-                  className="px-2 py-0.5 rounded text-[10px] font-medium bg-gray-100 text-gray-600">→ Back to Captured</button>
+                  className="px-2 py-0.5 rounded text-[10px] font-medium bg-theme-tertiary text-theme-secondary">→ Back to Captured</button>
               </div>
               {stageActions(idx, t, { allowBind: true })}
             </div>
@@ -722,13 +722,13 @@ export function WeeklyReview({ tasks, limit, weekFocus, onApply, onFinish, onClo
                 {t.repeat}{t.last_done ? ` · last done ${t.last_done}` : " · never done yet"}.
                 Accepting creates one Ready task{t.next_action ? <> — first action: “{t.next_action}”</> : null}.
               </p>
-              {recError && <p className="text-[10px] text-red-500">{recError}</p>}
+              {recError && <p className="text-[10px] text-[var(--red-text)]">{recError}</p>}
               <div className="flex gap-1.5 flex-wrap">
                 <button onClick={() => recAction(id, () => api.recurrenceAccept(id))}
-                  className="px-2 py-0.5 rounded text-[10px] font-medium bg-emerald-100 text-emerald-700">
+                  className="px-2 py-0.5 rounded text-[10px] font-medium bg-theme-active text-theme-active">
                   Accept — create the task</button>
                 <button onClick={() => recAction(id, () => api.recurrenceDefer(id))}
-                  className="px-2 py-0.5 rounded text-[10px] font-medium bg-gray-100 text-gray-600"
+                  className="px-2 py-0.5 rounded text-[10px] font-medium bg-theme-tertiary text-theme-secondary"
                   title="Waits for the next review. The miss is noted on the template, not on you.">
                   Not this week</button>
               </div>
@@ -760,7 +760,7 @@ export function WeeklyReview({ tasks, limit, weekFocus, onApply, onFinish, onClo
             <input type="text" value={focus} onChange={(e) => setFocus(e.target.value)}
               autoComplete="off" placeholder="e.g. Ship the funnel, everything else waits"
               onKeyDown={(e) => { if (e.key === "Enter" && !e.nativeEvent.isComposing) next(); }}
-              className="w-full text-xs px-2 py-1.5 rounded outline-none focus:ring-1 focus:ring-blue-400"
+              className="w-full text-xs px-2 py-1.5 rounded outline-none focus:ring-1 focus:ring-[var(--accent)]"
               style={{ background: "var(--bg)", border: "1px solid var(--border)", color: "var(--text)" }} />
             <div className="flex justify-end gap-2">
               <button onClick={back} className={btnGhost} style={ghostStyle}>Back</button>
@@ -825,7 +825,7 @@ function TemplateQuestion({ template: t, error, onCadence, onTooBig, onDemote, o
   const [size, setSize] = useState(t.size);
   const [domain, setDomain] = useState("body");
 
-  const input = "text-xs px-2 py-1 rounded outline-none focus:ring-1 focus:ring-blue-400";
+  const input = "text-xs px-2 py-1 rounded outline-none focus:ring-1 focus:ring-[var(--accent)]";
   const inputStyle = { background: "var(--bg)", border: "1px solid var(--border)", color: "var(--text)" } as const;
   const opt = "px-2 py-0.5 rounded text-[10px] font-medium";
 
@@ -835,17 +835,17 @@ function TemplateQuestion({ template: t, error, onCadence, onTooBig, onDemote, o
       <p className="text-xs" style={{ color: "var(--text-secondary)" }}>
         This keeps not happening. Wrong cadence, too big, or not a task at all?
       </p>
-      {error && <p className="text-[10px] text-red-500">{error}</p>}
+      {error && <p className="text-[10px] text-[var(--red-text)]">{error}</p>}
       <div className="flex gap-1.5 flex-wrap">
         <button onClick={() => setMode(mode === "cadence" ? null : "cadence")}
-          className={`${opt} bg-blue-100 text-blue-700`}>Wrong cadence</button>
+          className={`${opt} bg-theme-active text-theme-active`}>Wrong cadence</button>
         <button onClick={() => setMode(mode === "toobig" ? null : "toobig")}
-          className={`${opt} bg-purple-100 text-purple-700`}>Too big</button>
+          className={`${opt} bg-theme-active text-theme-active`}>Too big</button>
         <button onClick={() => setMode(mode === "demote" ? null : "demote")}
-          className={`${opt} bg-emerald-100 text-emerald-700`}
+          className={`${opt} bg-theme-active text-theme-active`}
           title="Not a task — it's a pattern. Retires the template and creates a habit carrying the note.">
           It's a habit</button>
-        <button onClick={onRetire} className={`${opt} bg-gray-100 text-gray-500`}
+        <button onClick={onRetire} className={`${opt} bg-theme-tertiary text-theme-secondary`}
           title="The obligation is over. Completed copies stay done, in place.">Retire</button>
       </div>
       {mode === "cadence" && (
@@ -854,7 +854,7 @@ function TemplateQuestion({ template: t, error, onCadence, onTooBig, onDemote, o
             className={`${input} w-48`} style={inputStyle}
             placeholder='e.g. "monthly on 25", "every 8w"' />
           <button onClick={() => onCadence(repeat)} disabled={!repeat.trim()}
-            className={`${opt} bg-blue-100 text-blue-700 disabled:opacity-50`}>
+            className={`${opt} bg-theme-active text-theme-active disabled:opacity-50`}>
             Adjust — a correction, not a defeat</button>
         </div>
       )}
@@ -868,7 +868,7 @@ function TemplateQuestion({ template: t, error, onCadence, onTooBig, onDemote, o
               {ESTIMATES.map(([v, label]) => <option key={v} value={v}>{label}</option>)}
             </select>
             <button onClick={() => onTooBig(nextAction, size)}
-              className={`${opt} bg-purple-100 text-purple-700`}>Scope it down</button>
+              className={`${opt} bg-theme-active text-theme-active`}>Scope it down</button>
           </div>
         </div>
       )}
@@ -880,7 +880,7 @@ function TemplateQuestion({ template: t, error, onCadence, onTooBig, onDemote, o
             <option value="soul">🌱 Soul</option>
             <option value="sleep">🌱 Sleep</option>
           </select>
-          <button onClick={() => onDemote(domain)} className={`${opt} bg-emerald-100 text-emerald-700`}
+          <button onClick={() => onDemote(domain)} className={`${opt} bg-theme-active text-theme-active`}
             title="Missing a pattern only breaks the pattern — nothing will be owed anymore">
             Make it a habit</button>
         </div>

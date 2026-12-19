@@ -6,7 +6,7 @@
 export default function TaskCheck({ done, size = 14 }: { done: boolean; size?: number }) {
   return done ? (
     <span
-      className="inline-flex items-center justify-center rounded-full bg-green-500 text-white font-bold select-none"
+      className="inline-flex items-center justify-center rounded-full bg-[var(--accent)] text-on-accent font-bold select-none"
       style={{ width: size, height: size, fontSize: size * 0.62, lineHeight: 1 }}
     >
       ✓

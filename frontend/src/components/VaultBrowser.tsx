@@ -70,7 +70,7 @@ function MoveButton({ path, name, onMove }: {
     <button
       onClick={() => onMove(path, name)}
       title={`Move the selected notes into ${name} — dated, newest first, with a link left in their place`}
-      className="text-[11px] leading-none shrink-0 px-1 rounded hover:bg-amber-50"
+      className="text-[11px] leading-none shrink-0 px-1 rounded hover:bg-[var(--amber-bg)]"
       style={{ color: "var(--text-tertiary)" }}
     >
       {"\u2702"}
@@ -421,7 +421,7 @@ export default function VaultBrowser({ onClose, stateRef, onOpenNote, onInsertLi
         <h3 className="text-sm font-semibold" style={{ color: "var(--text)" }}>
           {"\uD83D\uDCC1"} Vault
         </h3>
-        <button onClick={onClose} className="text-gray-400 hover:text-gray-600 text-lg">&times;</button>
+        <button onClick={onClose} className="text-theme-tertiary hover:text-theme-secondary text-lg">&times;</button>
       </div>
 
       {/* Search + create. Both act on the folder that's open, so a note or a
@@ -433,7 +433,7 @@ export default function VaultBrowser({ onClose, stateRef, onOpenNote, onInsertLi
           onKeyDown={(e) => { if (e.key === "Escape") runSearch(""); }}
           placeholder="Search notes by name…"
           autoComplete="off"
-          className="w-full text-xs px-2 py-1 rounded outline-none focus:ring-1 focus:ring-blue-400"
+          className="w-full text-xs px-2 py-1 rounded outline-none focus:ring-1 focus:ring-[var(--accent)]"
           style={{ background: "var(--bg)", color: "var(--text)", border: "1px solid var(--border)" }}
         />
         {creating ? (
@@ -454,7 +454,7 @@ export default function VaultBrowser({ onClose, stateRef, onOpenNote, onInsertLi
                   if (e.key === "Escape") { setCreating(null); setNewName(""); setCreateError(""); }
                 }}
                 placeholder={creating === "folder" ? "Folder name…" : "Note name…"}
-                className="flex-1 min-w-0 text-xs px-2 py-1 rounded outline-none focus:ring-1 focus:ring-blue-400"
+                className="flex-1 min-w-0 text-xs px-2 py-1 rounded outline-none focus:ring-1 focus:ring-[var(--accent)]"
                 style={{ background: "var(--bg)", color: "var(--text)", border: "1px solid var(--border)" }}
               />
               <button onClick={submitCreate} disabled={!newName.trim() || busy}
@@ -467,7 +467,7 @@ export default function VaultBrowser({ onClose, stateRef, onOpenNote, onInsertLi
                 ✕
               </button>
             </div>
-            {createError && <div className="text-[10px] text-red-500">{createError}</div>}
+            {createError && <div className="text-[10px] text-[var(--red-text)]">{createError}</div>}
           </div>
         ) : (
           <div className="flex gap-1 flex-wrap">
@@ -487,7 +487,7 @@ export default function VaultBrowser({ onClose, stateRef, onOpenNote, onInsertLi
         /* Search results replace the tree until the box is cleared */
         <div className="flex-1 min-h-0 overflow-y-auto px-3 py-2">
           <div className="flex items-center justify-between mb-1">
-            <h4 className="text-[10px] font-semibold text-gray-400 uppercase tracking-wide">
+            <h4 className="text-[10px] font-semibold text-theme-tertiary uppercase tracking-wide">
               {searching ? "Searching…" : `${hits.length} match${hits.length === 1 ? "" : "es"}`}
             </h4>
             <button onClick={() => runSearch("")} className="text-[10px]" style={{ color: "var(--text-tertiary)" }}>Clear</button>
@@ -503,7 +503,7 @@ export default function VaultBrowser({ onClose, stateRef, onOpenNote, onInsertLi
             <div key={h.path} className="group/hit flex items-center gap-1">
               {onInsertLink && (
                 <button onClick={() => onInsertLink(h.name)} title={`Add a [[link]] to ${h.name} into the note you're writing`}
-                  className="text-[11px] leading-none px-1 rounded font-bold shrink-0 self-start mt-1 hover:text-blue-600 hover:bg-blue-50"
+                  className="text-[11px] leading-none px-1 rounded font-bold shrink-0 self-start mt-1 hover:text-theme-active hover:bg-theme-active"
                   style={{ color: "var(--text-tertiary)" }}>
                   +
                 </button>
@@ -511,14 +511,14 @@ export default function VaultBrowser({ onClose, stateRef, onOpenNote, onInsertLi
               <span className="self-start mt-1"><MoveButton path={h.path} name={h.name} onMove={onMoveSelection} /></span>
               <div className="flex-1 min-w-0">
                 <button onClick={() => openNote(h.path, h.name)}
-                  className="w-full text-left text-[11px] pt-1 px-1 rounded hover:bg-blue-50 transition-colors truncate"
+                  className="w-full text-left text-[11px] pt-1 px-1 rounded hover:bg-theme-active transition-colors truncate"
                   style={{ color: "var(--text)" }} title={`Open ${h.name}`}>
                   {h.name}
                 </button>
                 {/* The folder line is its own target: sometimes the point of
                     the search is to get to where the note lives, not to read it */}
                 <button onClick={() => { runSearch(""); setCurrentFolder(folder); }}
-                  className="w-full text-left text-[9px] pb-1 px-1 rounded hover:bg-blue-50 hover:underline transition-colors truncate"
+                  className="w-full text-left text-[9px] pb-1 px-1 rounded hover:bg-theme-active hover:underline transition-colors truncate"
                   style={{ color: "var(--text-tertiary)" }} title={`Open folder ${folder || "vault root"}`}>
                   {folder || "vault root"}
                 </button>
@@ -534,14 +534,14 @@ export default function VaultBrowser({ onClose, stateRef, onOpenNote, onInsertLi
             the folders you live in stay one tap away without a second tree. */}
         {Object.keys(referenceLinks).length > 0 && (
           <div className="px-3 pt-2 pb-1">
-            <h4 className="text-[10px] font-semibold text-gray-400 uppercase tracking-wide mb-1">{"★"} Reference groups</h4>
+            <h4 className="text-[10px] font-semibold text-theme-tertiary uppercase tracking-wide mb-1">{"★"} Reference groups</h4>
             <div className="flex flex-wrap gap-1">
               {Object.entries(referenceLinks).map(([name, path]) => (
                 <button
                   key={name}
                   onClick={() => { runSearch(""); setCurrentFolder(path); }}
                   className={`px-1.5 py-0.5 rounded text-[10px] font-medium transition-colors ${
-                    currentFolder === path ? "bg-blue-100 text-blue-700" : ""
+                    currentFolder === path ? "bg-theme-active text-theme-active" : ""
                   }`}
                   style={currentFolder !== path ? { background: "var(--bg-tertiary)", color: "var(--text-secondary)" } : undefined}
                   title={path}
@@ -556,7 +556,7 @@ export default function VaultBrowser({ onClose, stateRef, onOpenNote, onInsertLi
         {/* Pinned notes */}
         {pinnedNotes.length > 0 && (
           <div className="px-3 pt-2 pb-1">
-            <h4 className="text-[10px] font-semibold text-gray-400 uppercase tracking-wide mb-1">{"\u2605"} Pinned</h4>
+            <h4 className="text-[10px] font-semibold text-theme-tertiary uppercase tracking-wide mb-1">{"\u2605"} Pinned</h4>
             <div className="space-y-0.5">
               {pinnedNotes.map(path => {
                 const name = path.includes("/") ? path.split("/").pop()!.replace(/\.md$/, "") : path.replace(/\.md$/, "");
@@ -564,21 +564,21 @@ export default function VaultBrowser({ onClose, stateRef, onOpenNote, onInsertLi
                   <div key={path} className="group/pin flex items-center gap-1">
                     {onInsertLink && (
                       <button onClick={() => onInsertLink(name)} title={`Add a [[link]] to ${name} into the note you're writing`}
-                        className="text-[11px] leading-none px-1 rounded font-bold shrink-0 text-gray-400 hover:text-blue-600 hover:bg-blue-50">
+                        className="text-[11px] leading-none px-1 rounded font-bold shrink-0 text-theme-tertiary hover:text-theme-active hover:bg-theme-active">
                         +
                       </button>
                     )}
                     <MoveButton path={path} name={name} onMove={onMoveSelection} />
                     <button
                       onClick={() => openNote(path, name)}
-                      className="flex-1 text-left text-[11px] py-0.5 px-1 rounded hover:bg-blue-50 truncate transition-colors"
+                      className="flex-1 text-left text-[11px] py-0.5 px-1 rounded hover:bg-theme-active truncate transition-colors"
                       style={{ color: "var(--text)" }}
                     >
                       {name}
                     </button>
                     <button
                       onClick={() => togglePin(path)}
-                      className="text-yellow-400 hover:text-yellow-600 text-[10px] opacity-0 group-hover/pin:opacity-100 shrink-0"
+                      className="text-[var(--amber-text)] hover:text-[var(--amber-text)] text-[10px] opacity-0 group-hover/pin:opacity-100 shrink-0"
                       title="Unpin"
                     >
                       {"\u2605"}
@@ -593,31 +593,31 @@ export default function VaultBrowser({ onClose, stateRef, onOpenNote, onInsertLi
         {/* Recent notes */}
         {recents.length > 0 && (
           <div className="px-3 pt-2 pb-1 border-t" style={{ borderColor: pinnedNotes.length > 0 ? "var(--border)" : "transparent" }}>
-            <h4 className="text-[10px] font-semibold text-gray-400 uppercase tracking-wide mb-1">Recent</h4>
+            <h4 className="text-[10px] font-semibold text-theme-tertiary uppercase tracking-wide mb-1">Recent</h4>
             <div className="space-y-0.5">
               {recents.slice(0, 5).map(r => (
                 <div key={r.path} className="group/recent flex items-center gap-1">
                   {onInsertLink && (
                     <button onClick={() => onInsertLink(r.name)} title={`Add a [[link]] to ${r.name} into the note you're writing`}
-                      className="text-[11px] leading-none px-1 rounded font-bold shrink-0 text-gray-400 hover:text-blue-600 hover:bg-blue-50">
+                      className="text-[11px] leading-none px-1 rounded font-bold shrink-0 text-theme-tertiary hover:text-theme-active hover:bg-theme-active">
                       +
                     </button>
                   )}
                   <MoveButton path={r.path} name={r.name} onMove={onMoveSelection} />
                   <button
                     onClick={() => openNote(r.path, r.name)}
-                    className="flex-1 text-left text-[11px] py-0.5 px-1 rounded hover:bg-blue-50 truncate transition-colors"
+                    className="flex-1 text-left text-[11px] py-0.5 px-1 rounded hover:bg-theme-active truncate transition-colors"
                     style={{ color: "var(--text)" }}
                   >
                     {r.name}
                   </button>
-                  <span className="text-[9px] text-gray-400 shrink-0">
+                  <span className="text-[9px] text-theme-tertiary shrink-0">
                     {relativeTime(new Date(r.timestamp).toISOString())}
                   </span>
                   {!isPinned(r.path) && (
                     <button
                       onClick={() => togglePin(r.path)}
-                      className="text-gray-300 hover:text-yellow-400 text-[10px] opacity-0 group-hover/recent:opacity-100 shrink-0"
+                      className="text-theme-disabled hover:text-[var(--amber-text)] text-[10px] opacity-0 group-hover/recent:opacity-100 shrink-0"
                       title="Pin"
                     >
                       {"\u2606"}
@@ -631,15 +631,15 @@ export default function VaultBrowser({ onClose, stateRef, onOpenNote, onInsertLi
 
         {/* Breadcrumb */}
         <div className="px-3 pt-2 pb-1 border-t" style={{ borderColor: "var(--border)" }}>
-          <div className="flex items-center gap-1 text-[10px] text-gray-400 flex-wrap">
-            <button onClick={() => setCurrentFolder("")} className="hover:text-blue-500 transition-colors font-medium">
+          <div className="flex items-center gap-1 text-[10px] text-theme-tertiary flex-wrap">
+            <button onClick={() => setCurrentFolder("")} className="hover:text-theme-active transition-colors font-medium">
               Vault
             </button>
             {crumbs.map((b, i) => (
               <React.Fragment key={b.path}>
                 <span>/</span>
                 {i < crumbs.length - 1 ? (
-                  <button onClick={() => setCurrentFolder(b.path)} className="hover:text-blue-500 transition-colors">
+                  <button onClick={() => setCurrentFolder(b.path)} className="hover:text-theme-active transition-colors">
                     {b.name}
                   </button>
                 ) : (
@@ -653,9 +653,9 @@ export default function VaultBrowser({ onClose, stateRef, onOpenNote, onInsertLi
         {/* File list */}
         <div className="px-2 pb-2">
           {loading ? (
-            <p className="text-xs text-gray-400 text-center py-4">Loading...</p>
+            <p className="text-xs text-theme-tertiary text-center py-4">Loading...</p>
           ) : files.length === 0 ? (
-            <p className="text-xs text-gray-400 text-center py-4">Empty folder</p>
+            <p className="text-xs text-theme-tertiary text-center py-4">Empty folder</p>
           ) : (
             <div className="space-y-0">
               {/* Folders first, then files */}
@@ -711,22 +711,22 @@ export default function VaultBrowser({ onClose, stateRef, onOpenNote, onInsertLi
 
       {/* Delete confirmation dialog */}
       {confirmDelete && (
-        <div className="absolute inset-0 bg-black/20 flex items-center justify-center z-50">
-          <div className="bg-white rounded-lg shadow-lg p-4 mx-4 max-w-xs">
+        <div className="absolute inset-0 bg-[var(--overlay)] flex items-center justify-center z-50">
+          <div className="bg-card rounded-lg shadow-lg p-4 mx-4 max-w-xs">
             <p className="text-xs font-medium mb-1" style={{ color: "var(--text)" }}>Delete file?</p>
-            <p className="text-[10px] text-gray-500 mb-3 break-all">
+            <p className="text-[10px] text-theme-secondary mb-3 break-all">
               {confirmDelete.split("/").pop()?.replace(/\.md$/, "")}
             </p>
             <div className="flex gap-2 justify-end">
               <button
                 onClick={() => setConfirmDelete(null)}
-                className="px-3 py-1 text-[10px] rounded border border-gray-200 hover:bg-gray-50"
+                className="px-3 py-1 text-[10px] rounded border border-theme-strong hover:bg-theme-secondary"
               >
                 Cancel
               </button>
               <button
                 onClick={() => deleteFile(confirmDelete)}
-                className="px-3 py-1 text-[10px] rounded bg-red-500 text-white hover:bg-red-600"
+                className="px-3 py-1 text-[10px] rounded bg-[var(--red-text)] text-[var(--bg)] hover:opacity-90"
               >
                 Delete
               </button>
@@ -774,7 +774,7 @@ function FolderRow({ file, refName, isDropTarget, expandedFolders, subFilesMap, 
     <div>
       <div
         className={`group/folder flex items-center gap-1 py-1 px-1 rounded text-[11px] cursor-pointer transition-colors ${
-          isDropTarget ? "bg-blue-100 border border-blue-400" : "hover:bg-gray-100 border border-transparent"
+          isDropTarget ? "bg-theme-active border border-[var(--accent)]" : "hover:bg-theme-tertiary border border-transparent"
         }`}
         draggable
         onClick={() => onNavigateTo(file.path)}
@@ -785,7 +785,7 @@ function FolderRow({ file, refName, isDropTarget, expandedFolders, subFilesMap, 
         title={`Open ${file.name}`}
       >
         <button onClick={(e) => { e.stopPropagation(); onToggleExpand(file.path); }}
-          className="text-[9px] text-gray-400 w-3 shrink-0" title="Peek inside">
+          className="text-[9px] text-theme-tertiary w-3 shrink-0" title="Peek inside">
           {isExpanded ? "\u25BC" : "\u25B6"}
         </button>
         <span className="flex-1 truncate font-medium" style={{ color: "var(--text)" }}>
@@ -795,8 +795,8 @@ function FolderRow({ file, refName, isDropTarget, expandedFolders, subFilesMap, 
           onClick={(e) => { e.stopPropagation(); onStarClick(file.path); }}
           className={`text-[9px] shrink-0 transition-colors ${
             refName
-              ? "text-yellow-500 hover:text-yellow-600"
-              : "text-gray-300 opacity-0 group-hover/folder:opacity-100 hover:text-yellow-400"
+              ? "text-[var(--amber-text)] hover:text-[var(--amber-text)]"
+              : "text-theme-disabled opacity-0 group-hover/folder:opacity-100 hover:text-[var(--amber-text)]"
           }`}
           title={refName ? `Reference: ${refName} (click to remove)` : "Set as reference"}
         >
@@ -816,18 +816,18 @@ function FolderRow({ file, refName, isDropTarget, expandedFolders, subFilesMap, 
               if (e.key === "Escape") onRefNameCancel();
             }}
             placeholder="Reference name..."
-            className="flex-1 text-[10px] px-1.5 py-0.5 border border-blue-300 rounded focus:outline-none focus:border-blue-500"
+            className="flex-1 text-[10px] px-1.5 py-0.5 border border-[var(--accent)]/40 rounded focus:outline-none focus:border-[var(--accent)]"
             style={{ color: "var(--text)" }}
           />
           <button
             onClick={() => onRefNameSubmit(file.path, refNameInput.name)}
-            className="text-[9px] text-blue-500 hover:text-blue-700 font-medium"
+            className="text-[9px] text-theme-active hover:text-theme-active font-medium"
           >
             Save
           </button>
           <button
             onClick={onRefNameCancel}
-            className="text-[9px] text-gray-400 hover:text-gray-600"
+            className="text-[9px] text-theme-tertiary hover:text-theme-secondary"
           >
             Cancel
           </button>
@@ -877,14 +877,14 @@ interface SubTreeProps {
 
 function SubTree({ files, expandedFolders, subFilesMap, onNavigateTo, onToggleExpand, onOpenFile, isPinned, onTogglePin, onDragOver, onDragLeave, onDrop, onInsertLink, onMoveSelection }: SubTreeProps) {
   return (
-    <div className="ml-3 border-l border-gray-200 pl-1">
+    <div className="ml-3 border-l border-theme-strong pl-1">
       {files.length === 0 && (
-        <p className="text-[9px] text-gray-400 py-1 pl-2">Empty</p>
+        <p className="text-[9px] text-theme-tertiary py-1 pl-2">Empty</p>
       )}
       {files.filter(f => f.type === "folder").map(f => (
         <div key={f.path}>
           <div
-            className="flex items-center gap-1 py-0.5 px-1 text-[10px] cursor-pointer hover:bg-gray-100 rounded"
+            className="flex items-center gap-1 py-0.5 px-1 text-[10px] cursor-pointer hover:bg-theme-tertiary rounded"
             onClick={() => onNavigateTo(f.path)}
             onDragOver={e => onDragOver(e, f.path)}
             onDragLeave={onDragLeave}
@@ -892,7 +892,7 @@ function SubTree({ files, expandedFolders, subFilesMap, onNavigateTo, onToggleEx
             title={`Open ${f.name}`}
           >
             <button onClick={(e) => { e.stopPropagation(); onToggleExpand(f.path); }}
-              className="text-[8px] text-gray-400 w-3 shrink-0" title="Peek inside">
+              className="text-[8px] text-theme-tertiary w-3 shrink-0" title="Peek inside">
               {expandedFolders.has(f.path) ? "\u25BC" : "\u25B6"}
             </button>
             <span>{"\uD83D\uDCC2"}</span>
@@ -918,11 +918,11 @@ function SubTree({ files, expandedFolders, subFilesMap, onNavigateTo, onToggleEx
         </div>
       ))}
       {files.filter(f => f.type === "file").map(f => (
-        <div key={f.path} className="group/subfile flex items-center gap-1 py-0.5 px-1 text-[10px] rounded hover:bg-gray-50">
+        <div key={f.path} className="group/subfile flex items-center gap-1 py-0.5 px-1 text-[10px] rounded hover:bg-theme-secondary">
           {onInsertLink && (
             <button onClick={() => onInsertLink(f.name.replace(/\.md$/, ""))}
               title={`Add a [[link]] to ${f.name.replace(/\.md$/, "")} into the note you're writing`}
-              className="text-[11px] leading-none px-1 rounded font-bold shrink-0 text-gray-400 hover:text-blue-600 hover:bg-blue-50">
+              className="text-[11px] leading-none px-1 rounded font-bold shrink-0 text-theme-tertiary hover:text-theme-active hover:bg-theme-active">
               +
             </button>
           )}
@@ -934,11 +934,11 @@ function SubTree({ files, expandedFolders, subFilesMap, onNavigateTo, onToggleEx
           >
             {f.name}
           </button>
-          <span className="text-[8px] text-gray-400 shrink-0">{relativeTime(f.modified)}</span>
+          <span className="text-[8px] text-theme-tertiary shrink-0">{relativeTime(f.modified)}</span>
           <button
             onClick={() => onTogglePin(f.path)}
             className={`text-[9px] shrink-0 opacity-0 group-hover/subfile:opacity-100 transition-opacity ${
-              isPinned(f.path) ? "text-yellow-500" : "text-gray-300 hover:text-yellow-400"
+              isPinned(f.path) ? "text-[var(--amber-text)]" : "text-theme-disabled hover:text-[var(--amber-text)]"
             }`}
             title={isPinned(f.path) ? "Unpin" : "Pin"}
           >
@@ -970,7 +970,7 @@ function FileRow({ file, isPinned, onOpen, onDragStart, onDelete, onTogglePin, i
   return (
     <div
       className={`group/file flex items-center gap-1 py-1 px-1 rounded text-[11px] transition-colors ${
-        isDragging ? "opacity-40" : "hover:bg-gray-50"
+        isDragging ? "opacity-40" : "hover:bg-theme-secondary"
       }`}
       draggable
       onDragStart={e => onDragStart(e, file.path)}
@@ -981,14 +981,14 @@ function FileRow({ file, isPinned, onOpen, onDragStart, onDelete, onTogglePin, i
           still opening the note. */}
       {onInsertLink && (
         <button onClick={onInsertLink} title="Add a [[link]] to this note into the note you're writing"
-          className="text-[11px] leading-none shrink-0 px-1 rounded font-bold text-gray-400 hover:text-blue-600 hover:bg-blue-50">
+          className="text-[11px] leading-none shrink-0 px-1 rounded font-bold text-theme-tertiary hover:text-theme-active hover:bg-theme-active">
           +
         </button>
       )}
       {onMoveSelection && (
         <button onClick={onMoveSelection}
           title="Move the selected notes into this note — dated, newest first, with a link left in their place"
-          className="text-[11px] leading-none shrink-0 px-1 rounded hover:bg-amber-50"
+          className="text-[11px] leading-none shrink-0 px-1 rounded hover:bg-[var(--amber-bg)]"
           style={{ color: "var(--text-tertiary)" }}>
           {"\u2702"}
         </button>
@@ -1000,17 +1000,17 @@ function FileRow({ file, isPinned, onOpen, onDragStart, onDelete, onTogglePin, i
       >
         {file.name}
       </button>
-      <span className="text-[9px] text-gray-400 shrink-0">{relativeTime(file.modified)}</span>
+      <span className="text-[9px] text-theme-tertiary shrink-0">{relativeTime(file.modified)}</span>
       {onScanAPs && (
         <button onClick={onScanAPs} title="Scan this note for action points"
-          className="text-[10px] shrink-0 opacity-0 group-hover/file:opacity-100 transition-opacity text-gray-400 hover:text-amber-500">
+          className="text-[10px] shrink-0 opacity-0 group-hover/file:opacity-100 transition-opacity text-theme-tertiary hover:text-[var(--amber-text)]">
           🔍
         </button>
       )}
       <button
         onClick={onTogglePin}
         className={`text-[10px] shrink-0 opacity-0 group-hover/file:opacity-100 transition-opacity ${
-          isPinned ? "text-yellow-500 opacity-100" : "text-gray-300 hover:text-yellow-400"
+          isPinned ? "text-[var(--amber-text)] opacity-100" : "text-theme-disabled hover:text-[var(--amber-text)]"
         }`}
         title={isPinned ? "Unpin" : "Pin"}
       >
@@ -1018,7 +1018,7 @@ function FileRow({ file, isPinned, onOpen, onDragStart, onDelete, onTogglePin, i
       </button>
       <button
         onClick={onDelete}
-        className="text-gray-300 hover:text-red-500 text-[10px] opacity-0 group-hover/file:opacity-100 transition-opacity shrink-0"
+        className="text-theme-disabled hover:text-[var(--red-text)] text-[10px] opacity-0 group-hover/file:opacity-100 transition-opacity shrink-0"
         title="Delete"
       >
         {"\uD83D\uDDD1"}

@@ -17,17 +17,17 @@ const DAY_INITIALS = ["M", "T", "W", "T", "F", "S", "S"];
 /** The one green on the strip: a week's target reached. It only ever
  *  fills a chip — the border and the text stay the habit's own domain
  *  colour, which is what tells one group of habits from another. */
-const MET_GREEN = "#10b981";
+const MET_GREEN = "var(--accent)";
 
 export const HABIT_DOMAIN: Record<string, { icon: string; color: string }> = {
-  body: { icon: "💪", color: "#f97316" },
-  mind: { icon: "🧠", color: "#0ea5e9" },
-  soul: { icon: "🌿", color: "#10b981" },
-  sleep: { icon: "😴", color: "#6366f1" },
+  body: { icon: "💪", color: "var(--text-secondary)" },
+  mind: { icon: "🧠", color: "var(--text-secondary)" },
+  soul: { icon: "🌿", color: "var(--text-secondary)" },
+  sleep: { icon: "😴", color: "var(--text-secondary)" },
 };
 
 export function habitDomainStyle(domain: string) {
-  return HABIT_DOMAIN[domain] || { icon: "🌱", color: "#9ca3af" };
+  return HABIT_DOMAIN[domain] || { icon: "🌱", color: "var(--text-secondary)" };
 }
 
 /** The note that explains how — reference material, nothing more. Shown
@@ -281,10 +281,10 @@ export default function HabitStrip({
                     className="w-10 px-1 py-0.5 rounded font-mono border" style={{ backgroundColor: "var(--bg)", color: "var(--text)", borderColor: "var(--border)" }} />
                   <span>min</span>
                 </div>
-                {timeErr && <div className="text-[9px] text-red-500">{timeErr}</div>}
+                {timeErr && <div className="text-[9px] text-[var(--red-text)]">{timeErr}</div>}
                 <div className="flex gap-1">
                   <button onClick={() => confirmTimed(true)}
-                    className="flex-1 px-2 py-1 rounded bg-blue-600 text-white text-[10px] font-medium hover:bg-blue-700">
+                    className="flex-1 px-2 py-1 rounded bg-[var(--accent)] text-on-accent text-[10px] font-medium hover:opacity-90">
                     ✓ Done + log time
                   </button>
                   <button onClick={() => confirmTimed(false)}

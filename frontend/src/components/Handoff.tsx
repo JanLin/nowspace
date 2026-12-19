@@ -13,9 +13,9 @@ import { ModalShell, labelOf } from "./Funnel";
 const ARTIFACTS = ["diagnosis", "patch", "options", "critique", "draft"] as const;
 
 const LANE_STYLE: Record<string, string> = {
-  drafting: "rgb(148 163 184 / 0.35)",
-  in_flight: "rgb(59 130 246 / 0.45)",
-  returned: "rgb(16 185 129 / 0.45)",
+  drafting: "var(--border-strong)",
+  in_flight: "color-mix(in srgb, var(--accent) 45%, transparent)",
+  returned: "var(--accent)",
 };
 
 const btn = "px-2 py-0.5 rounded text-[10px] font-medium";
@@ -66,7 +66,7 @@ export function DispatchComposer({ task, area, onDone, onCancel }: {
         <div className="flex gap-1 flex-wrap">
           {ARTIFACTS.map((a) => (
             <button key={a} onClick={() => setArtifact(a)}
-              className={`${btn} ${artifact === a ? "bg-blue-100 text-blue-700" : ""}`}
+              className={`${btn} ${artifact === a ? "bg-theme-active text-theme-active" : ""}`}
               style={artifact !== a ? ghostStyle : undefined}>{a}</button>
           ))}
         </div>
@@ -78,14 +78,14 @@ export function DispatchComposer({ task, area, onDone, onCancel }: {
           <p key={i} className="text-[11px] font-mono pl-1 flex items-center gap-1" style={{ color: "var(--text-secondary)" }}>
             {n}
             <button onClick={() => { setNotes((p) => p.filter((_, j) => j !== i)); setFailures(null); }}
-              className="text-red-400">×</button>
+              className="text-[var(--red-text)]">×</button>
           </p>
         ))}
         <div className="flex gap-1">
           <input ref={noteRef} type="text" autoComplete="off" spellCheck={false}
             placeholder="2-Areas/…/note.md"
             onKeyDown={(e) => { if (e.key === "Enter" && !e.nativeEvent.isComposing) addNote(); }}
-            className="flex-1 text-[11px] font-mono px-2 py-1 rounded outline-none focus:ring-1 focus:ring-blue-400"
+            className="flex-1 text-[11px] font-mono px-2 py-1 rounded outline-none focus:ring-1 focus:ring-[var(--accent)]"
             style={{ background: "var(--bg)", border: "1px solid var(--border)", color: "var(--text)" }} />
           <button onClick={addNote} className={btn} style={ghostStyle}>＋</button>
         </div>
@@ -96,13 +96,13 @@ export function DispatchComposer({ task, area, onDone, onCancel }: {
 
       {failures && (
         <div className="px-2.5 py-2 rounded-lg space-y-0.5 text-[11px]"
-          style={{ background: "rgb(239 68 68 / 0.08)", border: "1px solid rgb(239 68 68 / 0.35)", color: "var(--text)" }}>
+          style={{ background: "var(--red-bg)", border: "1px solid color-mix(in srgb, var(--red-text) 35%, transparent)", color: "var(--text)" }}>
           <p className="font-medium">Handoff unavailable — the material named here leaves the area:</p>
           {failures.map((f, i) => <p key={i}>· {f}</p>)}
           <p style={{ color: "var(--text-tertiary)" }}>Split the note, or drop the attachment. There is no override.</p>
         </div>
       )}
-      {err && <p className="text-xs text-red-500">{err}</p>}
+      {err && <p className="text-xs text-[var(--red-text)]">{err}</p>}
 
       <div className="flex justify-end gap-2">
         <button onClick={onCancel} className="px-3 py-1.5 rounded-lg text-xs font-medium" style={ghostStyle}>Cancel</button>
@@ -183,7 +183,7 @@ export default function HandoffSurface({ onClose, onOpenNote }: {
           <div className="flex gap-1 flex-wrap">
             {d.state === "drafting" && (
               <button onClick={() => patch(d, { state: "in_flight" })}
-                className={`${btn} bg-blue-100 text-blue-700`}
+                className={`${btn} bg-theme-active text-theme-active`}
                 title="Re-checks conformance first — files change">Send → in flight</button>
             )}
             {d.state === "in_flight" && (
@@ -191,12 +191,12 @@ export default function HandoffSurface({ onClose, onOpenNote }: {
                 <button onClick={() => patch(d, { exchange_count: d.exchange_count + 1 })}
                   className={btn} style={ghostStyle} title="Count an exchange with the agent (diagnostics only)">+1 exchange</button>
                 <button onClick={() => patch(d, { state: "returned" })}
-                  className={`${btn} bg-emerald-100 text-emerald-700`}>Mark returned</button>
+                  className={`${btn} bg-theme-active text-theme-active`}>Mark returned</button>
               </>
             )}
             {d.state === "returned" && (
               <button onClick={() => patch(d, { state: "closed" })}
-                className={`${btn} bg-emerald-100 text-emerald-700`}>Close</button>
+                className={`${btn} bg-theme-active text-theme-active`}>Close</button>
             )}
             {d.state === "drafting" && (
               <button onClick={() => patch(d, { state: "closed" })} className={btn} style={ghostStyle}>Discard draft</button>
@@ -226,7 +226,7 @@ export default function HandoffSurface({ onClose, onOpenNote }: {
         )}
       </div>
 
-      {err && <p className="text-xs text-red-500">{err}</p>}
+      {err && <p className="text-xs text-[var(--red-text)]">{err}</p>}
       {areas.length === 0 && (
         <p className="text-xs" style={{ color: "var(--text-secondary)" }}>
           No areas with an agent binding yet. Configure them in Settings → Agent areas —
@@ -254,7 +254,7 @@ export default function HandoffSurface({ onClose, onOpenNote }: {
             <p style={{ color: "var(--text-tertiary)" }}>{r.area} · {r.modified}{r.dispatch_id && ` · ${r.dispatch_id}`}</p>
             <div className="flex gap-1 flex-wrap">
               <button onClick={() => onOpenNote(r.path, r.name)} className={btn} style={ghostStyle}>Read</button>
-              <button onClick={() => setCapturing(r)} className={`${btn} bg-emerald-100 text-emerald-700`}
+              <button onClick={() => setCapturing(r)} className={`${btn} bg-theme-active text-theme-active`}
                 title="Creates Captured items — never Ready, never Shaping, never edits anything">Capture…</button>
               <button onClick={() => resolveReturn(r, "discard")} className={btn} style={ghostStyle}>Discard</button>
             </div>
@@ -273,7 +273,7 @@ export default function HandoffSurface({ onClose, onOpenNote }: {
           </div>
           <textarea ref={captureRef} rows={4} autoComplete="off"
             placeholder={"Group: follow up on…"}
-            className="w-full text-xs px-2 py-1.5 rounded outline-none focus:ring-1 focus:ring-emerald-400"
+            className="w-full text-xs px-2 py-1.5 rounded outline-none focus:ring-1 focus:ring-[var(--accent)]"
             style={{ background: "var(--bg)", border: "1px solid var(--border)", color: "var(--text)" }} />
           <div className="flex justify-end gap-2">
             <button onClick={() => setCapturing(null)} className="px-3 py-1.5 rounded-lg text-xs font-medium" style={ghostStyle}>Cancel</button>
@@ -281,7 +281,7 @@ export default function HandoffSurface({ onClose, onOpenNote }: {
               const texts = (captureRef.current?.value || "").split("\n").map((s) => s.trim()).filter(Boolean);
               if (texts.length) resolveReturn(capturing, "capture", texts);
             }}
-              className="px-3 py-1.5 rounded-lg text-xs font-medium text-white" style={{ background: "#059669" }}>
+              className="px-3 py-1.5 rounded-lg text-xs font-medium text-on-accent" style={{ background: "var(--accent)" }}>
               Capture & clear
             </button>
           </div>

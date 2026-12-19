@@ -5,13 +5,14 @@ import { useAppMode } from "./appMode";
 
 export type ClusterKind = "tag" | "view" | "filter";
 
-// Toolbar cluster styling — the same label means the same color on every
-// tab: Tag = blue (context chips), View = violet (layout/period switches),
-// Filter = amber (what's shown). Low-alpha tints stay pastel in both themes.
+// Toolbar cluster styling: one neutral outline for every group (Nowspace
+// visual guidelines, 19 Dec 2026: "no tinted outlines on the filter groups").
+// The label inside each cluster says what it is; colour no longer does.
+const NEUTRAL_CLUSTER: CSSProperties = { border: "1px solid var(--border-strong)" };
 export const CLUSTER: Record<ClusterKind, CSSProperties> = {
-  tag: { border: "1px solid hsl(215 45% 55% / 0.35)", backgroundColor: "hsl(215 60% 55% / 0.08)" },
-  view: { border: "1px solid hsl(270 40% 60% / 0.35)", backgroundColor: "hsl(270 55% 60% / 0.08)" },
-  filter: { border: "1px solid hsl(40 55% 50% / 0.35)", backgroundColor: "hsl(40 65% 55% / 0.08)" },
+  tag: NEUTRAL_CLUSTER,
+  view: NEUTRAL_CLUSTER,
+  filter: NEUTRAL_CLUSTER,
 };
 
 export const CLUSTER_LABEL = "text-[9px] uppercase tracking-wider select-none";

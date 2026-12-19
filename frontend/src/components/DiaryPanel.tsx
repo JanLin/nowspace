@@ -101,7 +101,7 @@ export default function DiaryPanel({ date, folder }: { date: string; folder: str
           onBlur={save}
           placeholder="Write today's diary…"
           autoFocus
-          className="w-full md:min-h-[50vh] max-md:flex-1 max-md:min-h-0 text-sm p-2.5 rounded resize-y outline-none focus:ring-1 focus:ring-purple-400 leading-relaxed"
+          className="w-full md:min-h-[50vh] max-md:flex-1 max-md:min-h-0 text-sm p-2.5 rounded resize-y outline-none focus:ring-1 focus:ring-[var(--accent)] leading-relaxed"
           style={{ backgroundColor: "var(--bg)", color: "var(--text)", border: "1px solid var(--border)" }}
         />
       )}

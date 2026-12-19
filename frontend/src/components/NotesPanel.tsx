@@ -326,7 +326,7 @@ function Scratchpad({ dayName, weekOffset, readOnly, onOpenNote, insertRef, move
     });
   }, [focused]);
 
-  if (loading) return <div className="text-[10px] text-gray-400 text-center py-4">Loading notes...</div>;
+  if (loading) return <div className="text-[10px] text-theme-tertiary text-center py-4">Loading notes...</div>;
 
   return (
     <div
@@ -344,8 +344,8 @@ function Scratchpad({ dayName, weekOffset, readOnly, onOpenNote, insertRef, move
       }}
     >
       {/* Save indicator */}
-      {saving && <span className="absolute top-0 right-0 text-[9px] text-gray-400">Saving...</span>}
-      {!saving && content !== lastSaved && <span className="absolute top-0 right-0 text-[9px] text-orange-400">Unsaved</span>}
+      {saving && <span className="absolute top-0 right-0 text-[9px] text-theme-tertiary">Saving...</span>}
+      {!saving && content !== lastSaved && <span className="absolute top-0 right-0 text-[9px] text-[var(--amber-text)]">Unsaved</span>}
 
       {focused ? (
         // Uncontrolled — see AutoFocusInput for the Samsung IME rationale:
@@ -367,7 +367,7 @@ function Scratchpad({ dayName, weekOffset, readOnly, onOpenNote, insertRef, move
           onBlur={handleBlur}
           readOnly={readOnly}
           placeholder="Add notes..."
-          className="w-full text-sm leading-[21px] px-2 py-2 border rounded-lg outline-none focus:ring-1 focus:ring-blue-400 resize-none min-h-[45vh]"
+          className="w-full text-sm leading-[21px] px-2 py-2 border rounded-lg outline-none focus:ring-1 focus:ring-[var(--accent)] resize-none min-h-[45vh]"
           style={{ height: "auto", backgroundColor: "var(--bg)", color: "var(--text)",
                    borderColor: "var(--border-strong)" }}
         />
@@ -415,7 +415,7 @@ function Scratchpad({ dayName, weekOffset, readOnly, onOpenNote, insertRef, move
           }}
           style={{ backgroundColor: "var(--bg)", color: "var(--text)", borderColor: "var(--border-strong)" }}
           className={`w-full text-sm px-2 py-2 border rounded-lg min-h-[45vh] transition-colors scratchpad-preview ${
-            readOnly ? "cursor-default" : "cursor-text hover:border-blue-300"
+            readOnly ? "cursor-default" : "cursor-text hover:border-[var(--accent)]/40"
           }`}
         >
           {content ? (
@@ -440,7 +440,7 @@ function Scratchpad({ dayName, weekOffset, readOnly, onOpenNote, insertRef, move
               <WikiLinkHandler onOpenNote={onOpenNote} />
             </>
           ) : (
-            <span className="text-gray-300">Add notes...</span>
+            <span className="text-theme-disabled">Add notes...</span>
           )}
           {/* Hidden textarea for focus management (uncontrolled like the
               real one — its value is never shown) */}
@@ -637,13 +637,13 @@ function APHarvest({ dayName, weekOffset, manualFile }: {
   return (
     <div className="mt-2">
       <button onClick={() => setOpen(!open)}
-        className="w-full flex items-center gap-1.5 px-2 py-1.5 rounded-lg text-[11px] bg-amber-50 text-amber-700 hover:bg-amber-100 transition-colors border border-amber-200">
+        className="w-full flex items-center gap-1.5 px-2 py-1.5 rounded-lg text-[11px] bg-[var(--amber-bg)] text-[var(--amber-text)] hover:bg-[var(--amber-bg)] transition-colors border border-[var(--amber-border)]">
         <span>⚡</span>
         <span className="flex-1 text-left">{total} action point{total !== 1 ? "s" : ""} in linked notes</span>
         <span className="text-[9px]">{open ? "▾" : "▸"}</span>
       </button>
       {open && (
-        <div className="mt-1 border border-amber-200 rounded-lg p-2 space-y-1.5"
+        <div className="mt-1 border border-[var(--amber-border)] rounded-lg p-2 space-y-1.5"
           style={{ backgroundColor: "var(--card)" }}>
           <div className="flex items-center gap-2 text-[10px]" style={{ color: "var(--text-tertiary)" }}>
             <span className="flex-1">{selected.size} of {total} picked</span>
@@ -654,8 +654,8 @@ function APHarvest({ dayName, weekOffset, manualFile }: {
             const sections = [...new Set(f.aps.map((a) => a.section))];
             return (
             <div key={f.path}>
-              <div className="text-[10px] font-medium text-gray-500 mb-0.5">
-                📄 {f.name}{f.group && <span className="ml-1 text-gray-400">→ {f.group}</span>}
+              <div className="text-[10px] font-medium text-theme-secondary mb-0.5">
+                📄 {f.name}{f.group && <span className="ml-1 text-theme-tertiary">→ {f.group}</span>}
               </div>
               {sections.map((sec) => {
                 const secKey = `${f.path}|${sec}`;
@@ -665,7 +665,7 @@ function APHarvest({ dayName, weekOffset, manualFile }: {
                 return (
                   <div key={secKey} className="mb-0.5">
                     {sec && (
-                      <div className="flex items-center gap-1.5 text-[10px] text-gray-400">
+                      <div className="flex items-center gap-1.5 text-[10px] text-theme-tertiary">
                         <input type="checkbox"
                           checked={secSelected === secAPs.length}
                           onChange={(e) => {
@@ -682,7 +682,7 @@ function APHarvest({ dayName, weekOffset, manualFile }: {
                             if (next.has(secKey)) next.delete(secKey); else next.add(secKey);
                             return next;
                           })}
-                          className="flex-1 text-left hover:text-gray-600 truncate">
+                          className="flex-1 text-left hover:text-theme-secondary truncate">
                           {isExpanded ? "▾" : "▸"} {sec} <span className="opacity-70">({secSelected}/{secAPs.length})</span>
                         </button>
                       </div>
@@ -708,14 +708,14 @@ function APHarvest({ dayName, weekOffset, manualFile }: {
               <button key={short} onClick={() => book(i)} disabled={busy || selected.size === 0}
                 title={`Put the ${selected.size} picked on ${AP_DAYS[i].replace(/^./, (c) => c.toUpperCase())} of this week — marks AP→ in the note`}
                 className={`px-1.5 py-1 rounded text-[10px] font-medium border transition-colors disabled:opacity-40 hover:opacity-80 ${
-                  AP_DAYS[i] === dayName ? "bg-amber-500 text-white border-amber-500" : ""}`}
+                  AP_DAYS[i] === dayName ? "bg-[var(--amber-text)] text-[var(--bg)] border-[var(--amber-text)]" : ""}`}
                 style={AP_DAYS[i] === dayName ? undefined : { color: "var(--text-secondary)", borderColor: "var(--border)" }}>
                 {short}
               </button>
             ))}
             <button onClick={harvest} disabled={busy || selected.size === 0}
               title={`Put the ${selected.size} picked in the bucket — marks AP→ in the note, so they are never offered twice`}
-              className="px-2 py-1 bg-amber-500 text-white rounded text-[11px] disabled:opacity-50 hover:bg-amber-600 transition-colors">
+              className="px-2 py-1 bg-[var(--amber-text)] text-[var(--bg)] rounded text-[11px] disabled:opacity-50 hover:opacity-90 transition-colors">
               {busy ? "…" : "🪣"}
             </button>
             <button

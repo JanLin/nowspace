@@ -361,9 +361,9 @@ export default function Settings({
         <div
           className="px-4 py-3 rounded-lg text-sm font-medium flex items-center gap-2"
           style={{
-            backgroundColor: message.type === "ok" ? "var(--accent-bg)" : "#fef2f2",
-            color: message.type === "ok" ? "var(--accent)" : "#dc2626",
-            border: `1px solid ${message.type === "ok" ? "var(--accent)" : "#fca5a5"}`,
+            backgroundColor: message.type === "ok" ? "var(--accent-bg)" : "var(--red-bg)",
+            color: message.type === "ok" ? "var(--accent)" : "var(--red-text)",
+            border: `1px solid ${message.type === "ok" ? "var(--accent)" : "var(--red-text)"}`,
           }}
         >
           <span>{message.type === "ok" ? "✓" : "✗"}</span>
@@ -400,7 +400,7 @@ export default function Settings({
               }}
               title={hint}
               className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors ${
-                appMode === id ? "bg-blue-100 text-blue-700" : ""
+                appMode === id ? "bg-theme-active text-theme-active" : ""
               }`}
               style={appMode !== id ? { background: "var(--bg-tertiary)", color: "var(--text-secondary)" } : undefined}
             >
@@ -492,7 +492,7 @@ export default function Settings({
                   key={id}
                   onClick={() => onThemeChange(id)}
                   className={`px-2.5 py-1.5 rounded-lg text-xs font-medium transition-colors ${
-                    theme === id ? "bg-blue-100 text-blue-700" : ""
+                    theme === id ? "bg-theme-active text-theme-active" : ""
                   }`}
                   style={theme !== id ? { background: "var(--bg-tertiary)", color: "var(--text-secondary)" } : undefined}
                 >
@@ -585,8 +585,8 @@ export default function Settings({
               border: `2px solid ${
                 displayStatus
                   ? displayStatus.exists
-                    ? displayStatus.has_para ? "var(--accent)" : "#f59e0b"
-                    : "#ef4444"
+                    ? displayStatus.has_para ? "var(--accent)" : "var(--amber-text)"
+                    : "var(--red-text)"
                   : "var(--border)"
               }`,
               outline: "none",
@@ -638,19 +638,19 @@ export default function Settings({
             className="rounded-lg p-3 mb-3 text-sm"
             style={{
               backgroundColor: displayStatus.exists
-                ? displayStatus.has_para ? "var(--accent-bg)" : "#fffbeb"
-                : "#fef2f2",
+                ? displayStatus.has_para ? "var(--accent-bg)" : "var(--amber-bg)"
+                : "var(--red-bg)",
               border: `1px solid ${
                 displayStatus.exists
-                  ? displayStatus.has_para ? "var(--accent)" : "#f59e0b"
-                  : "#fca5a5"
+                  ? displayStatus.has_para ? "var(--accent)" : "var(--amber-text)"
+                  : "var(--red-text)"
               }`,
             }}
           >
             {displayStatus.exists ? (
               <>
                 <div className="flex items-center gap-2 font-medium" style={{
-                  color: displayStatus.has_para ? "var(--accent)" : "#b45309"
+                  color: displayStatus.has_para ? "var(--accent)" : "var(--amber-text)"
                 }}>
                   <span>{displayStatus.has_para ? "✓" : "⚠"}</span>
                   <span>
@@ -689,11 +689,11 @@ export default function Settings({
               </>
             ) : (
               <div>
-                <div className="flex items-center gap-2 font-medium" style={{ color: "#dc2626" }}>
+                <div className="flex items-center gap-2 font-medium" style={{ color: "var(--red-text)" }}>
                   <span>✗</span>
                   <span>Directory not found</span>
                 </div>
-                <p className="mt-1 text-xs" style={{ color: "#9a3412" }}>
+                <p className="mt-1 text-xs" style={{ color: "var(--red-text)" }}>
                   Click "Create & Save" to create the vault with PARA folder structure (0-Inbox, 1-Projects, 2-Areas, 3-Resources, 4-Archive).
                 </p>
               </div>
@@ -821,7 +821,7 @@ export default function Settings({
             onChange={(e) => { setDiaryFolder(e.target.value); setDiaryFolderSaved(false); }}
             onKeyDown={(e) => { if (e.key === "Enter") { api.saveDiaryFolder(diaryFolder.trim()).then(() => setDiaryFolderSaved(true)).catch(() => flash("err", "Failed to save diary folder")); } }}
             placeholder="2-Areas/Personal/Diary"
-            className="flex-1 min-w-0 text-sm px-3 py-2 rounded-lg font-mono outline-none focus:ring-1 focus:ring-blue-400"
+            className="flex-1 min-w-0 text-sm px-3 py-2 rounded-lg font-mono outline-none focus:ring-1 focus:ring-[var(--accent)]"
             style={{ backgroundColor: "var(--bg)", color: "var(--text)", border: "1px solid var(--border)" }}
           />
           <button
@@ -865,7 +865,7 @@ export default function Settings({
             <input
               type="time" value={funnelCutoff}
               onChange={(e) => { setFunnelCutoff(e.target.value); setFunnelSaved(false); }}
-              className="text-sm px-2 py-1.5 rounded-lg outline-none focus:ring-1 focus:ring-blue-400"
+              className="text-sm px-2 py-1.5 rounded-lg outline-none focus:ring-1 focus:ring-[var(--accent)]"
               style={{ backgroundColor: "var(--bg)", color: "var(--text)", border: "1px solid var(--border)" }}
             />
           </label>
@@ -944,12 +944,12 @@ export default function Settings({
                     setAreasSaved(false);
                     setAgentAreas((prev) => prev.map((x, j) => (j === i ? { ...x, [field]: e.target.value } : x)));
                   }}
-                  className="text-xs px-2 py-1.5 rounded-lg font-mono outline-none focus:ring-1 focus:ring-blue-400"
-                  style={{ backgroundColor: "var(--bg)", color: "var(--text)", border: a.valid === false ? "1px solid #ef4444" : "1px solid var(--border)" }}
+                  className="text-xs px-2 py-1.5 rounded-lg font-mono outline-none focus:ring-1 focus:ring-[var(--accent)]"
+                  style={{ backgroundColor: "var(--bg)", color: "var(--text)", border: a.valid === false ? "1px solid var(--red-text)" : "1px solid var(--border)" }}
                 />
               ))}
               <button onClick={() => { setAgentAreas((prev) => prev.filter((_, j) => j !== i)); setAreasSaved(false); }}
-                className="text-xs text-red-400 hover:text-red-600 justify-self-start">remove</button>
+                className="text-xs text-[var(--red-text)] hover:text-[var(--red-text)] justify-self-start">remove</button>
             </div>
           ))}
           <div className="flex items-center gap-2">
@@ -1066,7 +1066,7 @@ export default function Settings({
                   <button
                     onClick={() => deleteLink(key)}
                     className="px-2 py-1 rounded text-xs transition-colors"
-                    style={{ color: "#ef4444" }}
+                    style={{ color: "var(--red-text)" }}
                     title="Remove"
                   >
                     ✕

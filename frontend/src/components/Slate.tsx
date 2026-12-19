@@ -92,7 +92,7 @@ export default function Slate({ active, onOpenNote }: {
         <input ref={inputRef} type="text" autoComplete="off" autoCorrect="off" spellCheck={false}
           placeholder={data.evening ? "Anything on your mind? Put it down here and let it go." : "Capture a thought…"}
           onKeyDown={(e) => { if (e.key === "Enter" && !e.nativeEvent.isComposing) capture(); }}
-          className="w-full text-sm px-3 py-2 rounded-lg outline-none focus:ring-1 focus:ring-blue-400"
+          className="w-full text-sm px-3 py-2 rounded-lg outline-none focus:ring-1 focus:ring-[var(--accent)]"
           style={{ background: "var(--bg-secondary)", color: "var(--text)", border: "1px solid var(--border)" }} />
         {captured.length > 0 && (
           <p className="text-[10px] text-center" style={{ color: "var(--text-tertiary)" }}>

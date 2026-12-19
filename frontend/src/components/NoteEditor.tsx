@@ -49,11 +49,11 @@ function WikiSuggestions({
         <button
           key={r.path}
           onMouseDown={(e) => { e.preventDefault(); onSelect(r.name); }}
-          className="w-full text-left px-2 py-1 text-xs rounded hover:bg-blue-50 hover:text-blue-700 truncate"
+          className="w-full text-left px-2 py-1 text-xs rounded hover:bg-theme-active hover:text-theme-active truncate"
           style={{ color: "var(--text)" }}
         >
           {r.name}
-          <span className="text-[10px] text-gray-400 ml-1">
+          <span className="text-[10px] text-theme-tertiary ml-1">
             {r.path.split("/").slice(0, -1).join("/")}
           </span>
         </button>
@@ -816,7 +816,7 @@ export default function NoteEditor({ initialPath, initialName, onClose, embedded
           key={match.index}
           href="#"
           data-wiki-link={name}
-          className="inline-flex items-center gap-0.5 px-1.5 py-0 bg-blue-50 text-blue-700 rounded text-xs font-medium hover:bg-blue-100 transition-colors cursor-pointer"
+          className="inline-flex items-center gap-0.5 px-1.5 py-0 bg-theme-active text-theme-active rounded text-xs font-medium hover:bg-theme-active transition-colors cursor-pointer"
         >
           {display}
         </a>
@@ -833,7 +833,7 @@ export default function NoteEditor({ initialPath, initialName, onClose, embedded
 
   return (
     <div
-      className={embedded ? "flex justify-center" : "fixed inset-0 z-50 flex items-stretch justify-center bg-black/30"}
+      className={embedded ? "flex justify-center" : "fixed inset-0 z-50 flex items-stretch justify-center bg-[var(--overlay)]"}
       onClick={embedded ? undefined : onClose}
     >
       <div
@@ -873,7 +873,7 @@ export default function NoteEditor({ initialPath, initialName, onClose, embedded
                       style={isLast ? { color: "var(--text)" } : undefined}>{part}</span>
                   ) : (
                     <button onClick={() => onOpenFolder(folder)} title={`Show ${folder} in the vault panel`}
-                      className="truncate hover:text-blue-600 hover:underline transition-colors">
+                      className="truncate hover:text-theme-active hover:underline transition-colors">
                       {part}
                     </button>
                   )}
@@ -886,7 +886,7 @@ export default function NoteEditor({ initialPath, initialName, onClose, embedded
           <div className="flex items-center gap-2 shrink-0">
             {openAPs.length > 0 && (
               <button onClick={() => (showAPs ? setShowAPs(false) : openAPPanel())}
-                className="flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] bg-amber-50 text-amber-700 hover:bg-amber-100 border border-amber-200 transition-colors"
+                className="flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] bg-[var(--amber-bg)] text-[var(--amber-text)] hover:bg-[var(--amber-bg)] border border-[var(--amber-border)] transition-colors"
                 title="Open action points — harvest them into the bucket">
                 <span>⚡</span>
                 <span>{openAPs.length} AP{openAPs.length !== 1 ? "s" : ""}</span>
@@ -895,16 +895,16 @@ export default function NoteEditor({ initialPath, initialName, onClose, embedded
             {narrow && (
               <button onClick={() => setMobilePreview((p) => !p)}
                 className={`px-1.5 py-0.5 rounded text-[10px] font-medium border transition-colors ${
-                  mobilePreview ? "bg-blue-50 text-blue-700 border-blue-200" : ""
+                  mobilePreview ? "bg-theme-active text-theme-active border-[var(--accent)]/40" : ""
                 }`}
                 title={mobilePreview ? "Back to editing" : "Preview the rendered note"}>
                 {mobilePreview ? "✎ Edit" : "👁 Preview"}
               </button>
             )}
-            {saving && <span className="text-[10px] text-blue-500">Saving...</span>}
-            {hasUnsaved && !saving && <span className="text-[10px] text-amber-500">Unsaved</span>}
-            {!hasUnsaved && !saving && !loading && <span className="text-[10px] text-green-500">Saved</span>}
-            <a href={obsidianUri(currentPath)} className="text-[10px] hover:text-blue-600"
+            {saving && <span className="text-[10px] text-theme-active">Saving...</span>}
+            {hasUnsaved && !saving && <span className="text-[10px] text-[var(--amber-text)]">Unsaved</span>}
+            {!hasUnsaved && !saving && !loading && <span className="text-[10px] text-theme-active">Saved</span>}
+            <a href={obsidianUri(currentPath)} className="text-[10px] hover:text-theme-active"
               style={{ color: "var(--text-tertiary)" }} title="Open in Obsidian">
               Obsidian &rarr;
             </a>
@@ -915,8 +915,8 @@ export default function NoteEditor({ initialPath, initialName, onClose, embedded
 
         {/* Action-point harvest panel */}
         {showAPs && openAPs.length > 0 && (
-          <div className="px-4 py-2 border-b border-amber-200 bg-amber-50/60 max-h-52 overflow-y-auto">
-            <div className="flex items-center gap-2 text-[10px] text-amber-800/70 pb-1">
+          <div className="px-4 py-2 border-b border-[var(--amber-border)] bg-[var(--amber-bg)]/60 max-h-52 overflow-y-auto">
+            <div className="flex items-center gap-2 text-[10px] text-[var(--amber-text)]/70 pb-1">
               <span className="flex-1">{apSelected.size} of {openAPs.length} picked</span>
               <button onClick={() => setApSelected(new Set(openAPs.map((a) => a.line)))}
                 className="hover:underline">All</button>
@@ -925,24 +925,24 @@ export default function NoteEditor({ initialPath, initialName, onClose, embedded
             </div>
             {[...new Set(openAPs.map((a) => a.section))].map((sec) => (
               <div key={sec || "(top)"} className="mb-1">
-                {sec && <div className="text-[10px] font-medium text-amber-800/70 mb-0.5">{sec}</div>}
+                {sec && <div className="text-[10px] font-medium text-[var(--amber-text)]/70 mb-0.5">{sec}</div>}
                 {openAPs.filter((a) => a.section === sec).map((a) => (
-                  <label key={a.line} className="flex items-start gap-1.5 py-0.5 px-1 rounded hover:bg-amber-100/60 cursor-pointer">
+                  <label key={a.line} className="flex items-start gap-1.5 py-0.5 px-1 rounded hover:bg-[var(--amber-bg)]/60 cursor-pointer">
                     <input type="checkbox" checked={apSelected.has(a.line)}
                       onChange={() => setApSelected((prev) => {
                         const next = new Set(prev);
                         if (next.has(a.line)) next.delete(a.line); else next.add(a.line);
                         return next;
                       })}
-                      className="mt-0.5 accent-amber-600" />
-                    <span className="text-[11px] text-gray-700 leading-snug">{a.text}</span>
+                      className="mt-0.5 accent-[var(--amber-text)]" />
+                    <span className="text-[11px] text-theme leading-snug">{a.text}</span>
                   </label>
                 ))}
               </div>
             ))}
             <div className="flex items-center gap-2 pt-1">
               <button onClick={harvestAPs} disabled={apBusy || apSelected.size === 0}
-                className="px-2 py-1 rounded text-[11px] font-medium bg-amber-600 text-white hover:bg-amber-700 disabled:opacity-40 transition-colors">
+                className="px-2 py-1 rounded text-[11px] font-medium bg-[var(--amber-text)] text-[var(--bg)] hover:opacity-90 disabled:opacity-40 transition-colors">
                 {apBusy ? "Adding..." : `→ Add ${apSelected.size} to bucket`}
               </button>
               <button
@@ -952,19 +952,19 @@ export default function NoteEditor({ initialPath, initialName, onClose, embedded
                 title="Not current any more — mark them AP ✗ in the note so they stop being offered"
                 className={`px-2 py-1 rounded text-[11px] font-medium border transition-colors disabled:opacity-40 ${
                   apConfirmDrop
-                    ? "bg-gray-600 text-white border-gray-600"
-                    : "border-amber-300 text-amber-800/80 hover:bg-amber-100"
+                    ? "bg-[var(--red-text)] text-[var(--bg)] border-[var(--red-text)]"
+                    : "border-[var(--amber-border)] text-[var(--amber-text)]/80 hover:bg-[var(--amber-bg)]"
                 }`}>
                 {apConfirmDrop ? `Drop ${apSelected.size}?` : "✗ Not current"}
               </button>
-              <span className="text-[9px] text-amber-700/60">AP→ harvested · AP ✗ dropped</span>
+              <span className="text-[9px] text-[var(--amber-text)]/60">AP→ harvested · AP ✗ dropped</span>
             </div>
           </div>
         )}
 
         {/* Error */}
         {error && (
-          <div className="px-4 py-1 bg-red-50 text-red-600 text-xs flex items-center gap-2">
+          <div className="px-4 py-1 bg-[var(--red-bg)] text-[var(--red-text)] text-xs flex items-center gap-2">
             <span>{error}</span>
           </div>
         )}
@@ -973,46 +973,46 @@ export default function NoteEditor({ initialPath, initialName, onClose, embedded
         {conflict && (() => {
           const rows = lineDiff(content, conflict.disk);
           return (
-            <div className="px-4 py-2 bg-amber-50 border-y border-amber-200 space-y-2">
+            <div className="px-4 py-2 bg-[var(--amber-bg)] border-y border-[var(--amber-border)] space-y-2">
               <div className="flex items-center gap-2 flex-wrap">
-                <span className="text-xs font-semibold text-amber-800">
+                <span className="text-xs font-semibold text-[var(--amber-text)]">
                   ⚠ This note changed on disk while you were editing.
                 </span>
-                <span className="text-[10px] text-amber-700">
-                  <span className="px-1 rounded bg-green-100 text-green-800">green = only in your version</span>{" "}
-                  <span className="px-1 rounded bg-red-100 text-red-700">red = only on disk</span>
+                <span className="text-[10px] text-[var(--amber-text)]">
+                  <span className="px-1 rounded bg-theme-active text-theme-active">green = only in your version</span>{" "}
+                  <span className="px-1 rounded bg-[var(--red-bg)] text-[var(--red-text)]">red = only on disk</span>
                 </span>
               </div>
               {rows ? (
-                <div className="max-h-56 overflow-auto rounded border border-amber-200 bg-white font-mono text-[11px] leading-snug">
+                <div className="max-h-56 overflow-auto rounded border border-[var(--amber-border)] bg-card font-mono text-[11px] leading-snug">
                   {rows.map((r, i) => (
                     <div key={i} className={`px-2 whitespace-pre-wrap ${
-                      r.type === "mine" ? "bg-green-50 text-green-900" :
-                      r.type === "disk" ? "bg-red-50 text-red-800 line-through decoration-red-300" : "text-gray-500"
+                      r.type === "mine" ? "bg-theme-active text-theme-active" :
+                      r.type === "disk" ? "bg-[var(--red-bg)] text-[var(--red-text)] line-through decoration-[var(--red-text)]" : "text-theme-secondary"
                     }`}>
                       {r.type === "mine" ? "+ " : r.type === "disk" ? "− " : "  "}{r.text || " "}
                     </div>
                   ))}
                 </div>
               ) : (
-                <div className="max-h-56 overflow-auto rounded border border-amber-200 bg-white p-2 text-[11px] font-mono whitespace-pre-wrap text-gray-600">
+                <div className="max-h-56 overflow-auto rounded border border-[var(--amber-border)] bg-card p-2 text-[11px] font-mono whitespace-pre-wrap text-theme-secondary">
                   {conflict.disk}
                 </div>
               )}
               <div className="flex items-center gap-2">
                 <button onClick={resolveKeepMine}
-                  className="px-2.5 py-1 rounded bg-green-600 text-white text-[11px] font-medium hover:bg-green-700">
+                  className="px-2.5 py-1 rounded bg-[var(--accent)] text-on-accent text-[11px] font-medium hover:opacity-90">
                   Keep mine
                 </button>
                 <button onClick={resolveTakeDisk}
-                  className="px-2.5 py-1 rounded bg-white border border-amber-300 text-amber-800 text-[11px] font-medium hover:bg-amber-100">
+                  className="px-2.5 py-1 rounded bg-card border border-[var(--amber-border)] text-[var(--amber-text)] text-[11px] font-medium hover:bg-[var(--amber-bg)]">
                   Take disk version
                 </button>
                 <button onClick={resolveKeepBoth}
-                  className="px-2.5 py-1 rounded bg-white border border-amber-300 text-amber-800 text-[11px] font-medium hover:bg-amber-100">
+                  className="px-2.5 py-1 rounded bg-card border border-[var(--amber-border)] text-[var(--amber-text)] text-[11px] font-medium hover:bg-[var(--amber-bg)]">
                   Keep both
                 </button>
-                <span className="text-[10px] text-amber-700">Your text stays in the editor until you choose.</span>
+                <span className="text-[10px] text-[var(--amber-text)]">Your text stays in the editor until you choose.</span>
               </div>
             </div>
           );

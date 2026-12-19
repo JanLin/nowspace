@@ -432,7 +432,7 @@ export default function App() {
           match, so say it up front instead of failing at the first save. */}
       {schemaSkew && (
         <div className="px-3 py-1.5 text-center text-xs font-medium flex items-center justify-center gap-2"
-          style={{ backgroundColor: "rgb(245 158 11 / 0.15)", color: "#b45309", borderBottom: "1px solid rgb(245 158 11 / 0.4)" }}>
+          style={{ backgroundColor: "var(--amber-bg)", color: "var(--amber-text)", borderBottom: "1px solid var(--amber-border)" }}>
           {schemaSkew === "client-old" ? (
             <>
               ⚠️ This Nowspace app is older than its server — bucket edits will be
@@ -472,7 +472,7 @@ export default function App() {
               onClick={() => setVaultOpen((v) => !v)}
             >
               <div className={`w-11 h-11 rounded-xl flex items-center justify-center text-lg shadow-md border-2 transition-colors ${
-                vaultOpen ? "bg-blue-200 border-blue-500" : "bg-white border-gray-200 hover:border-blue-300"
+                vaultOpen ? "bg-theme-active-solid border-[var(--accent)]" : "bg-card border-theme-strong hover:border-[var(--accent)]/40"
               }`}>📁</div>
             </div>
           </div>
@@ -481,9 +481,9 @@ export default function App() {
             <div className="max-w-6xl mx-auto flex items-center gap-2 text-[10px]" style={{ color: "var(--text-tertiary)" }}>
               {noteStatus && activeNote ? (
                 <span className={`px-2 py-0.5 rounded font-medium ${
-                  noteStatus.saving ? "bg-blue-100 text-blue-700"
-                    : noteStatus.unsaved ? "bg-amber-100 text-amber-700"
-                    : "bg-green-100 text-green-700"
+                  noteStatus.saving ? "bg-theme-active text-theme-active"
+                    : noteStatus.unsaved ? "bg-[var(--amber-bg)] text-[var(--amber-text)]"
+                    : "bg-theme-active text-theme-active"
                 }`}>
                   {noteStatus.saving ? "Saving…" : noteStatus.unsaved ? "Unsaved" : "✓ Saved"}
                 </span>
@@ -510,7 +510,7 @@ export default function App() {
                 </span>
                 <button
                   onClick={() => { localStorage.setItem("nowspace-skipped-update", updateVersion); setUpdateVersion(null); }}
-                  className="px-2 py-0.5 rounded-full bg-white/20 hover:bg-white/30 font-semibold"
+                  className="px-2 py-0.5 rounded-full bg-[var(--on-accent)]/15 hover:bg-[var(--on-accent)]/25 font-semibold"
                   title="Don't show again for this version"
                 >
                   Skip this version
@@ -519,7 +519,7 @@ export default function App() {
             ) : (
               <>
                 <span>Nowspace v{updateVersion} is ready</span>
-                <button onClick={() => window.location.reload()} className="px-2 py-0.5 rounded-full bg-white/20 hover:bg-white/30 font-semibold">
+                <button onClick={() => window.location.reload()} className="px-2 py-0.5 rounded-full bg-[var(--on-accent)]/15 hover:bg-[var(--on-accent)]/25 font-semibold">
                   Restart
                 </button>
               </>

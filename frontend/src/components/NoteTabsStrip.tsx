@@ -63,8 +63,8 @@ export default function NoteTabsStrip({
             onClick={() => onSelect(tab.path)}
             title={tab.path}
             className={`group/tab shrink-0 flex items-center gap-1 pl-2 pr-1 py-1 rounded-t text-xs cursor-pointer select-none border-b-2 transition-colors ${
-              active ? "border-blue-500" : "border-transparent hover:bg-white/5"
-            } ${dropPath === tab.path ? "bg-blue-100/20" : ""}`}
+              active ? "border-[var(--accent)]" : "border-transparent hover:bg-theme-hover"
+            } ${dropPath === tab.path ? "bg-[var(--bg-active)]/20" : ""}`}
             style={{ color: active ? "var(--text)" : "var(--text-secondary)" }}
           >
             <span className="max-w-[12rem] truncate">{tab.name}</span>
@@ -93,7 +93,7 @@ export default function NoteTabsStrip({
         <span className="shrink-0 flex items-center gap-1">
           <button
             onClick={() => { setConfirmClear(false); onClearAll(); }}
-            className="text-[10px] px-1.5 py-0.5 rounded bg-red-100 text-red-700 whitespace-nowrap"
+            className="text-[10px] px-1.5 py-0.5 rounded bg-[var(--red-bg)] text-[var(--red-text)] whitespace-nowrap"
             title="Close every note, pinned ones included"
           >
             Clear {tabs.length}?

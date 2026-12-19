@@ -711,7 +711,7 @@ export default function TimeTab({ active = true }: { active?: boolean }) {
 
   return (
     <div className="space-y-4 pb-12">
-      {error && <div className="p-2 bg-red-50 text-red-700 rounded text-xs">{error}</div>}
+      {error && <div className="p-2 bg-[var(--red-bg)] text-[var(--red-text)] rounded text-xs">{error}</div>}
 
       <div ref={headRef} className="sticky -top-2 sm:-top-4 z-30 space-y-2 pb-2 -mx-2 px-2 sm:-mx-4 sm:px-4 border-b"
         style={{ backgroundColor: "var(--bg)", borderColor: "var(--border)" }}>
@@ -733,9 +733,9 @@ export default function TimeTab({ active = true }: { active?: boolean }) {
           </div>
           {mode !== "custom" ? (
             <>
-              <button onClick={() => periodNav(-1)} className="px-1.5 rounded hover:bg-gray-100 text-gray-500">«</button>
+              <button onClick={() => periodNav(-1)} className="px-1.5 rounded hover:bg-theme-tertiary text-theme-secondary">«</button>
               <span className="text-sm font-semibold" style={{ color: "var(--text)" }}>{periodLabel}</span>
-              <button onClick={() => periodNav(1)} className="px-1.5 rounded hover:bg-gray-100 text-gray-500">»</button>
+              <button onClick={() => periodNav(1)} className="px-1.5 rounded hover:bg-theme-tertiary text-theme-secondary">»</button>
             </>
           ) : (
             <>
@@ -765,7 +765,7 @@ export default function TimeTab({ active = true }: { active?: boolean }) {
             );
           })}
             <button onClick={() => { setCtxSelState([]); saveCtxSelection([]); }}
-              className={`px-2 py-0.5 rounded text-xs font-medium ${ctxSel.length === 0 ? "bg-gray-200 text-gray-700" : ""}`}
+              className={`px-2 py-0.5 rounded text-xs font-medium ${ctxSel.length === 0 ? "bg-[var(--border-strong)] text-theme" : ""}`}
               style={ctxSel.length !== 0 ? { backgroundColor: "var(--bg-tertiary)", color: "var(--text-secondary)" } : undefined}>
               All
             </button>
@@ -790,7 +790,7 @@ export default function TimeTab({ active = true }: { active?: boolean }) {
             aria-pressed={showChart}
             className="ml-auto shrink-0 inline-flex items-center gap-1 rounded-lg px-1.5 py-1 transition-colors"
             style={showChart
-              ? { border: "1px solid hsl(160 45% 45% / 0.45)", backgroundColor: "hsl(160 55% 45% / 0.10)" }
+              ? { border: "1px solid var(--accent)", backgroundColor: "var(--bg-active)", color: "var(--text-active)" }
               : { border: "1px solid var(--border)" }}
             title={showChart ? "Hide the distribution — give the log the whole width" : "Show the distribution beside the log"}>
             <span aria-hidden className="text-[11px] leading-none"
@@ -804,7 +804,7 @@ export default function TimeTab({ active = true }: { active?: boolean }) {
         <div key={running ? `run-${running.start}|${running.text}` : "idle"}
           className="rounded-lg p-3" style={{ backgroundColor: "var(--bg-secondary)", border: "1px solid var(--border)" }}>
           <div className="flex items-center gap-1.5 flex-wrap">
-            {running && <span className="w-2 h-2 rounded-full bg-green-500 animate-pulse shrink-0" />}
+            {running && <span className="w-2 h-2 rounded-full bg-[var(--accent)] animate-pulse shrink-0" />}
             <input ref={entryDate} type="date" defaultValue={running ? running.date : toISODate(new Date())} disabled={!!running}
               className="px-1.5 py-1 rounded text-xs disabled:opacity-40"
               style={{ backgroundColor: "var(--bg)", color: "var(--text)", border: "1px solid var(--border)" }} />
@@ -831,9 +831,9 @@ export default function TimeTab({ active = true }: { active?: boolean }) {
               className="flex-1 min-w-[10rem] px-2 py-1 rounded text-xs font-medium"
               style={{ backgroundColor: "var(--bg)", color: "var(--text)", border: "1px solid var(--border)" }} />
             {running ? (
-              <button onClick={stopEntry} className="px-2.5 py-1 rounded bg-red-100 text-red-700 text-xs font-medium hover:bg-red-200 shrink-0">■ Stop</button>
+              <button onClick={stopEntry} className="px-2.5 py-1 rounded bg-[var(--red-bg)] text-[var(--red-text)] text-xs font-medium hover:bg-[var(--red-bg)] shrink-0">■ Stop</button>
             ) : (
-              <button onClick={submitEntry} className="px-2.5 py-1 rounded bg-green-600 text-white text-xs font-medium hover:bg-green-700 shrink-0">▶ Start</button>
+              <button onClick={submitEntry} className="px-2.5 py-1 rounded bg-[var(--accent)] text-on-accent text-xs font-medium hover:opacity-90 shrink-0">▶ Start</button>
             )}
           </div>
           {!running && (
@@ -869,7 +869,7 @@ export default function TimeTab({ active = true }: { active?: boolean }) {
                     // it, where the picker is how you take it off again.
                     const subs = [...(subsByCompany.get(company.toLowerCase()) || [])].sort();
                     return (
-                      <div key={key} className="group flex items-center gap-2 px-2 py-1 rounded text-xs hover:bg-gray-50"
+                      <div key={key} className="group flex items-center gap-2 px-2 py-1 rounded text-xs hover:bg-theme-secondary"
                         style={{ boxShadow: `inset 2px 0 0 ${ctxEdgeColor(area)}` }}>
                         <span className="font-mono shrink-0 flex items-center gap-0.5" style={{ color: "var(--text-secondary)" }}>
                           <InlineEdit value={e.start} display={e.start} title="Click to edit start time"
@@ -929,9 +929,9 @@ export default function TimeTab({ active = true }: { active?: boolean }) {
                             className="absolute inset-0 w-4 h-4 opacity-0 cursor-pointer" />
                         </span>
                         <button onClick={() => startEntry(e.text)} title="Continue this activity now"
-                          className="opacity-0 group-hover:opacity-60 hover:!opacity-100 text-green-600">▶</button>
+                          className="opacity-0 group-hover:opacity-60 hover:!opacity-100 text-theme-active">▶</button>
                         <button onClick={() => deleteEntry(e)} title="Delete entry"
-                          className="opacity-0 group-hover:opacity-60 hover:!opacity-100 text-red-400">✕</button>
+                          className="opacity-0 group-hover:opacity-60 hover:!opacity-100 text-[var(--red-text)]">✕</button>
                       </div>
                     );
                   })}
@@ -958,7 +958,7 @@ export default function TimeTab({ active = true }: { active?: boolean }) {
                 round to 15 min
               </label>
               {invoice && invoice.rows.length > 0 && (
-                <button onClick={copyInvoice} className="px-2 py-0.5 rounded bg-blue-600 text-white text-[10px] font-medium hover:bg-blue-700">
+                <button onClick={copyInvoice} className="px-2 py-0.5 rounded bg-[var(--accent)] text-on-accent text-[10px] font-medium hover:opacity-90">
                   {copied ? "Copied ✓" : "Copy as markdown"}
                 </button>
               )}

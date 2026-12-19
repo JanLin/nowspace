@@ -106,7 +106,7 @@ export default function WeekPicker({
       onClick={(e) => { e.stopPropagation(); step(months); }}
       disabled={disabled}
       title={title}
-      className="px-1.5 py-0.5 rounded text-xs hover:bg-blue-100 hover:text-blue-700 disabled:opacity-20 disabled:hover:bg-transparent transition-colors"
+      className="px-1.5 py-0.5 rounded text-xs hover:bg-theme-active hover:text-theme-active disabled:opacity-20 disabled:hover:bg-transparent transition-colors"
       style={{ color: "var(--text-secondary)" }}
     >
       {label}
@@ -163,7 +163,7 @@ export default function WeekPicker({
                     : `Week ${week} — keep ${["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"][selectedDayIdx]}`
                 }
                 className={`text-[11px] font-medium rounded py-0.5 transition-colors ${
-                  isViewed ? "bg-blue-600 text-white" : weekOpen ? "hover:bg-blue-100 hover:text-blue-700" : ""
+                  isViewed ? "bg-[var(--accent)] text-on-accent" : weekOpen ? "hover:bg-theme-active hover:text-theme-active" : ""
                 }`}
                 style={!isViewed ? { color: weekOpen ? "var(--text-secondary)" : "var(--text-tertiary, var(--text-secondary))", opacity: weekOpen ? 1 : 0.3 } : undefined}
               >
@@ -184,9 +184,9 @@ export default function WeekPicker({
                     disabled={!open}
                     title={open ? d.toDateString() : `${d.toDateString()} — nothing to open`}
                     className={`text-[11px] rounded py-0.5 transition-colors ${
-                      isHere ? "bg-blue-600 text-white font-medium"
-                        : isToday ? "bg-blue-50 text-blue-600 font-medium"
-                        : open ? "hover:bg-blue-100 hover:text-blue-700" : ""
+                      isHere ? "bg-[var(--accent)] text-on-accent font-medium"
+                        : isToday ? "bg-theme-active text-theme-active font-medium"
+                        : open ? "hover:bg-theme-active hover:text-theme-active" : ""
                     }`}
                     style={!isHere && !isToday
                       ? { color: "var(--text)", opacity: !open ? 0.2 : outside ? 0.45 : 1 }

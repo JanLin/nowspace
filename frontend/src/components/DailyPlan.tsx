@@ -4,10 +4,10 @@ import { weekSources, externalRef } from "../surfaces";
 import TaskCheck from "./TaskCheck";
 
 const PRIORITY_BADGE: Record<string, string> = {
-  A: "bg-red-100 text-red-700",
-  B: "bg-amber-100 text-amber-700",
-  C: "bg-green-100 text-green-700",
-  D: "bg-gray-100 text-gray-500",
+  A: "bg-[var(--pri-a-bg)] text-[var(--pri-a-text)]",
+  B: "bg-[var(--pri-b-bg)] text-[var(--pri-b-text)]",
+  C: "bg-[var(--pri-c-bg)] text-[var(--pri-c-text)]",
+  D: "bg-[var(--pri-d-bg)] text-[var(--pri-d-text)] ring-1 ring-inset ring-[var(--pri-d-border)]",
 };
 
 const PRIORITIES = ["A", "B", "C", "D"] as const;
@@ -171,7 +171,7 @@ function AddTaskInput({
       }}
       onBlur={submit}
       placeholder="New task... (prefix: for group)"
-      className="w-full text-sm px-2 py-1.5 border border-blue-300 rounded-lg bg-white outline-none focus:ring-1 focus:ring-blue-400"
+      className="w-full text-sm px-2 py-1.5 border border-[var(--accent)]/40 rounded-lg bg-card outline-none focus:ring-1 focus:ring-[var(--accent)]"
     />
   );
 }
@@ -500,18 +500,18 @@ export default function DailyPlan({
   return (
     <div className="space-y-3">
       <div className="flex items-center justify-between">
-        <h2 className="text-lg font-semibold text-gray-900">Daily Plan</h2>
+        <h2 className="text-lg font-semibold text-theme">Daily Plan</h2>
         <button
           onClick={fetchPlan}
           disabled={loading}
-          className="px-4 py-2 bg-gray-900 text-white rounded-lg text-sm font-medium hover:bg-gray-800 disabled:opacity-50 transition-colors"
+          className="px-4 py-2 bg-[var(--accent)] text-on-accent rounded-lg text-sm font-medium hover:opacity-90 disabled:opacity-50 transition-colors"
         >
           {loading ? "Loading..." : "Refresh"}
         </button>
       </div>
 
       {error && (
-        <div className="p-3 bg-red-50 text-red-700 rounded-lg text-sm">
+        <div className="p-3 bg-[var(--red-bg)] text-[var(--red-text)] rounded-lg text-sm">
           {error}
         </div>
       )}
@@ -520,7 +520,7 @@ export default function DailyPlan({
       <div className="flex items-center gap-2">
         <button
           onClick={() => navigateDay(-1)}
-          className="px-2 py-1 text-gray-400 hover:text-gray-700 text-lg font-medium transition-colors"
+          className="px-2 py-1 text-theme-tertiary hover:text-theme text-lg font-medium transition-colors"
           title="Previous day"
         >
           ‹
@@ -536,15 +536,15 @@ export default function DailyPlan({
                 onClick={() => selectDay(d)}
                 className={`flex flex-col items-center px-2 py-1 rounded text-xs font-medium transition-colors min-w-[40px] ${
                   isSelected
-                    ? "bg-blue-600 text-white"
+                    ? "bg-[var(--accent)] text-on-accent"
                     : isToday
-                      ? "bg-blue-100 text-blue-700 hover:bg-blue-200"
-                      : "text-gray-500 hover:bg-gray-100"
+                      ? "bg-theme-active text-theme-active hover:bg-theme-active-solid"
+                      : "text-theme-secondary hover:bg-theme-tertiary"
                 }`}
                 title={d.toLocaleDateString("en-US", { weekday: "long", month: "short", day: "numeric" })}
               >
                 <span>{DAY_LABELS[i]}</span>
-                <span className={`text-[10px] ${isSelected ? "text-blue-100" : "text-gray-400"}`}>
+                <span className={`text-[10px] ${isSelected ? "text-on-accent" : "text-theme-tertiary"}`}>
                   {d.getDate()}
                 </span>
               </button>
@@ -553,7 +553,7 @@ export default function DailyPlan({
         </div>
         <button
           onClick={() => navigateDay(1)}
-          className="px-2 py-1 text-gray-400 hover:text-gray-700 text-lg font-medium transition-colors"
+          className="px-2 py-1 text-theme-tertiary hover:text-theme text-lg font-medium transition-colors"
           title="Next day"
         >
           ›
@@ -562,9 +562,9 @@ export default function DailyPlan({
 
       {plan && (
         <>
-          <div className="flex items-center gap-3 text-sm text-gray-500">
+          <div className="flex items-center gap-3 text-sm text-theme-secondary">
             <span>{plan.date}</span>
-            <span className="px-2 py-0.5 bg-gray-100 rounded text-xs font-medium">
+            <span className="px-2 py-0.5 bg-theme-tertiary rounded text-xs font-medium">
               {plan.day_type}
             </span>
             <span className="flex-1">{plan.summary}</span>
@@ -572,8 +572,8 @@ export default function DailyPlan({
               onClick={() => setGroupView(!groupView)}
               className={`px-2 py-0.5 rounded text-xs font-medium transition-colors ${
                 groupView
-                  ? "bg-blue-100 text-blue-700"
-                  : "bg-gray-100 text-gray-500 hover:bg-gray-200"
+                  ? "bg-theme-active text-theme-active"
+                  : "bg-theme-tertiary text-theme-secondary hover:bg-[var(--border-strong)]"
               }`}
               title={groupView ? "Switch to flat list" : "Group by prefix (e.g. Rotary:)"}
             >
@@ -600,14 +600,14 @@ export default function DailyPlan({
                         ? "opacity-50"
                         : `cursor-grab active:cursor-grabbing ${
                             dragOverIdx === planIdx
-                              ? "border-t-2 border-blue-400"
+                              ? "border-t-2 border-[var(--accent)]"
                               : "border-t-2 border-transparent"
                           } hover:bg-theme-hover`
                     }`}
                   >
                     <button
                       onClick={(e) => { e.stopPropagation(); toggleDone(planIdx, completedIdx); }}
-                      className={`shrink-0 inline-flex items-center justify-center hover:opacity-70 ${task.done ? "text-green-400" : "text-gray-400 hover:text-green-500"}`}
+                      className={`shrink-0 inline-flex items-center justify-center hover:opacity-70 ${task.done ? "text-theme-active" : "text-theme-tertiary hover:text-theme-active"}`}
                       title={task.done ? "Mark undone" : "Mark done"}
                     >
                       <TaskCheck done={task.done} size={15} />
@@ -627,7 +627,7 @@ export default function DailyPlan({
                             {task.priority || "C"}{seqNumbers.get(mi) ?? ""}
                           </button>
                           {priorityMenuIdx === planIdx && (
-                            <div className="absolute left-0 top-full mt-1 flex gap-0.5 z-10 bg-white rounded shadow-md p-1">
+                            <div className="absolute left-0 top-full mt-1 flex gap-0.5 z-10 bg-card rounded shadow-md p-1">
                               {PRIORITIES.filter((p) => p !== task.priority).map((p) => (
                                 <button
                                   key={p}
@@ -642,10 +642,10 @@ export default function DailyPlan({
                         </>
                       )}
                     </div>
-                    <span className="text-gray-400 text-xs w-24 shrink-0 truncate">
+                    <span className="text-theme-tertiary text-xs w-24 shrink-0 truncate">
                       {categoryLabel(task.source_file)}
                     </span>
-                    <span className={task.done ? "text-gray-400 line-through" : "text-gray-900"}>
+                    <span className={task.done ? "text-theme-tertiary line-through" : "text-theme"}>
                       {task.text}
                     </span>
                     {task.pillars?.length > 0 && (
@@ -654,13 +654,13 @@ export default function DailyPlan({
                       </span>
                     )}
                     {task.tags.length > 0 && (
-                      <span className="text-xs text-gray-400 shrink-0">
+                      <span className="text-xs text-theme-tertiary shrink-0">
                         {task.tags.map((t) => `#${t}`).join(" ")}
                       </span>
                     )}
                     <button
                       onClick={(e) => { e.stopPropagation(); deleteTask(planIdx, completedIdx); }}
-                      className="shrink-0 text-gray-400 hover:text-red-500 opacity-0 group-hover/task:opacity-100 transition-opacity"
+                      className="shrink-0 text-theme-tertiary hover:text-[var(--red-text)] opacity-0 group-hover/task:opacity-100 transition-opacity"
                       title="Delete task"
                     >
                       &times;
@@ -679,7 +679,7 @@ export default function DailyPlan({
             })}
             <button
               onClick={() => setAddingAt(plan.tasks.length - 1)}
-              className="w-full text-xs text-gray-300 hover:text-blue-400 py-1 transition-colors text-left px-2"
+              className="w-full text-xs text-theme-disabled hover:text-theme-active py-1 transition-colors text-left px-2"
             >
               + Add task
             </button>
@@ -706,17 +706,17 @@ export default function DailyPlan({
                   onDrop={group.name ? (e) => { e.stopPropagation(); handleGroupDrop(group.name); } : undefined}
                   onDragEnd={handleGroupDragEnd}
                   className={group.name && dropGroupTarget === group.name
-                    ? "border-t-2 border-blue-400 rounded"
+                    ? "border-t-2 border-[var(--accent)] rounded"
                     : group.name ? "border-t-2 border-transparent" : ""}
                 >
                   {group.name && (
                     <div className="flex items-center gap-2 py-1.5 px-2 cursor-grab active:cursor-grabbing">
-                      <span className="text-gray-300 text-xs">&#x2630;</span>
-                      <span className="text-sm font-semibold text-gray-700">{group.name}</span>
-                      <span className="text-xs text-gray-400">({group.tasks.length})</span>
+                      <span className="text-theme-disabled text-xs">&#x2630;</span>
+                      <span className="text-sm font-semibold text-theme">{group.name}</span>
+                      <span className="text-xs text-theme-tertiary">({group.tasks.length})</span>
                     </div>
                   )}
-                  <div className={`space-y-0.5 ${group.name ? "ml-4 border-l-2 border-gray-100 pl-2" : ""}`}>
+                  <div className={`space-y-0.5 ${group.name ? "ml-4 border-l-2 border-theme pl-2" : ""}`}>
                     {group.tasks.map((entry) => {
                       const { task, mergedIdx: mi, planIdx, completedIdx, label } = entry;
                       return (
@@ -733,14 +733,14 @@ export default function DailyPlan({
                                 ? "opacity-50"
                                 : `cursor-grab active:cursor-grabbing ${
                                     dragOverIdx === planIdx
-                                      ? "border-t-2 border-blue-400"
+                                      ? "border-t-2 border-[var(--accent)]"
                                       : "border-t-2 border-transparent"
                                   } hover:bg-theme-hover`
                             }`}
                           >
                             <button
                               onClick={(e) => { e.stopPropagation(); toggleDone(planIdx, completedIdx); }}
-                              className={`shrink-0 inline-flex items-center justify-center hover:opacity-70 ${task.done ? "text-green-400" : "text-gray-400 hover:text-green-500"}`}
+                              className={`shrink-0 inline-flex items-center justify-center hover:opacity-70 ${task.done ? "text-theme-active" : "text-theme-tertiary hover:text-theme-active"}`}
                               title={task.done ? "Mark undone" : "Mark done"}
                             >
                               <TaskCheck done={task.done} size={15} />
@@ -760,7 +760,7 @@ export default function DailyPlan({
                                     {task.priority || "C"}{seqNumbers.get(mi) ?? ""}
                                   </button>
                                   {priorityMenuIdx === planIdx && (
-                                    <div className="absolute left-0 top-full mt-1 flex gap-0.5 z-10 bg-white rounded shadow-md p-1">
+                                    <div className="absolute left-0 top-full mt-1 flex gap-0.5 z-10 bg-card rounded shadow-md p-1">
                                       {PRIORITIES.filter((p) => p !== task.priority).map((p) => (
                                         <button
                                           key={p}
@@ -775,7 +775,7 @@ export default function DailyPlan({
                                 </>
                               )}
                             </div>
-                            <span className={task.done ? "text-gray-400 line-through" : "text-gray-900"}>
+                            <span className={task.done ? "text-theme-tertiary line-through" : "text-theme"}>
                               {label}
                             </span>
                             {task.pillars?.length > 0 && (
@@ -785,7 +785,7 @@ export default function DailyPlan({
                             )}
                             <button
                               onClick={(e) => { e.stopPropagation(); deleteTask(planIdx, completedIdx); }}
-                              className="shrink-0 text-gray-400 hover:text-red-500 opacity-0 group-hover/task:opacity-100 transition-opacity"
+                              className="shrink-0 text-theme-tertiary hover:text-[var(--red-text)] opacity-0 group-hover/task:opacity-100 transition-opacity"
                               title="Delete task"
                             >
                               &times;
@@ -816,7 +816,7 @@ export default function DailyPlan({
             <div className="pt-1">
               <button
                 onClick={() => setShowCompleted(!showCompleted)}
-                className="text-xs text-gray-400 hover:text-gray-600 transition-colors"
+                className="text-xs text-theme-tertiary hover:text-theme-secondary transition-colors"
               >
                 {showCompleted ? "Hide" : "Show"} {completedCount} completed
               </button>
@@ -827,7 +827,7 @@ export default function DailyPlan({
             <div className="pt-1">
               <button
                 onClick={() => setShowCarryover(!showCarryover)}
-                className="text-xs text-amber-500 hover:text-amber-700 transition-colors"
+                className="text-xs text-[var(--amber-text)] hover:text-[var(--amber-text)] transition-colors"
               >
                 {showCarryover ? "Hide" : "Show"} {carryoverCount} uncompleted from previous days
               </button>
@@ -840,20 +840,20 @@ export default function DailyPlan({
                       draggable
                       onDragStart={() => handleDragStart(i, "carryover")}
                       onDragEnd={handleDragEnd}
-                      className="flex items-center gap-2 py-1 px-2 rounded text-sm cursor-grab active:cursor-grabbing select-none hover:bg-amber-50"
+                      className="flex items-center gap-2 py-1 px-2 rounded text-sm cursor-grab active:cursor-grabbing select-none hover:bg-[var(--amber-bg)]"
                     >
-                      <span className="text-amber-300 cursor-grab shrink-0">
+                      <span className="text-[var(--amber-text)] cursor-grab shrink-0">
                         &#x2630;
                       </span>
-                      <span className="text-gray-400 text-xs w-24 shrink-0 truncate">
+                      <span className="text-theme-tertiary text-xs w-24 shrink-0 truncate">
                         {categoryLabel(task.source_file)}
                       </span>
-                      <span className="text-gray-500">
+                      <span className="text-theme-secondary">
                         {task.text}
                       </span>
                     </div>
                   ))}
-                  <p className="text-xs text-gray-400 mt-1 px-2">
+                  <p className="text-xs text-theme-tertiary mt-1 px-2">
                     Drag tasks up to add them to today's plan
                   </p>
                 </div>
@@ -865,7 +865,7 @@ export default function DailyPlan({
             <div className="pt-1">
               <button
                 onClick={() => setShowBucket(!showBucket)}
-                className="text-xs text-gray-400 hover:text-gray-600 transition-colors"
+                className="text-xs text-theme-tertiary hover:text-theme-secondary transition-colors"
               >
                 {showBucket ? "Hide" : "Show"} {bucketTasks.length} bucket list (another day)
               </button>
@@ -888,7 +888,7 @@ export default function DailyPlan({
                             D
                           </button>
                           {priorityMenuIdx === i && (
-                            <div className="absolute left-0 top-full mt-1 flex gap-0.5 z-10 bg-white rounded shadow-md p-1">
+                            <div className="absolute left-0 top-full mt-1 flex gap-0.5 z-10 bg-card rounded shadow-md p-1">
                               {PRIORITIES.filter((p) => p !== "D").map((p) => (
                                 <button
                                   key={p}
@@ -901,10 +901,10 @@ export default function DailyPlan({
                             </div>
                           )}
                         </div>
-                        <span className="text-gray-400 text-xs w-24 shrink-0 truncate">
+                        <span className="text-theme-tertiary text-xs w-24 shrink-0 truncate">
                           {categoryLabel(task.source_file)}
                         </span>
-                        <span className="text-gray-400">{task.text}</span>
+                        <span className="text-theme-tertiary">{task.text}</span>
                       </div>
                     );
                   })}
@@ -918,13 +918,13 @@ export default function DailyPlan({
               <button
                 onClick={approvePlan}
                 disabled={approving}
-                className="flex-1 py-2.5 bg-green-600 text-white rounded-lg text-sm font-medium hover:bg-green-700 disabled:opacity-50 transition-colors"
+                className="flex-1 py-2.5 bg-[var(--accent)] text-on-accent rounded-lg text-sm font-medium hover:opacity-90 disabled:opacity-50 transition-colors"
               >
                 {approving ? "Approving..." : "Approve Plan"}
               </button>
               <button
                 onClick={fetchPlan}
-                className="px-4 py-2.5 border border-gray-300 text-gray-700 rounded-lg text-sm font-medium hover:bg-gray-50 transition-colors"
+                className="px-4 py-2.5 border border-theme-strong text-theme rounded-lg text-sm font-medium hover:bg-theme-secondary transition-colors"
               >
                 Regenerate
               </button>
@@ -932,7 +932,7 @@ export default function DailyPlan({
           )}
 
           {approved && (
-            <div className="p-3 bg-green-50 text-green-700 rounded-lg text-sm font-medium">
+            <div className="p-3 bg-theme-active text-theme-active rounded-lg text-sm font-medium">
               Plan approved — head to Coaching for your daily question.
             </div>
           )}
@@ -942,8 +942,8 @@ export default function DailyPlan({
               onClick={copyPlan}
               className={`flex-1 py-2 text-xs transition-colors ${
                 copied
-                  ? "text-green-600 font-medium"
-                  : "text-gray-400 hover:text-gray-600"
+                  ? "text-theme-active font-medium"
+                  : "text-theme-tertiary hover:text-theme-secondary"
               }`}
             >
               {copied ? "\u2713 Copied to clipboard!" : "Copy to clipboard"}
@@ -953,10 +953,10 @@ export default function DailyPlan({
               disabled={saving}
               className={`flex-1 py-2 text-xs transition-colors ${
                 saved
-                  ? "text-green-600 font-medium"
+                  ? "text-theme-active font-medium"
                   : saving
-                    ? "text-gray-300"
-                    : "text-gray-400 hover:text-gray-600"
+                    ? "text-theme-disabled"
+                    : "text-theme-tertiary hover:text-theme-secondary"
               }`}
             >
               {saved ? "\u2713 Saved to Obsidian!" : saving ? "Saving..." : "Save to Obsidian"}
@@ -966,7 +966,7 @@ export default function DailyPlan({
       )}
 
       {!plan && !loading && (
-        <div className="py-12 text-center text-gray-400">
+        <div className="py-12 text-center text-theme-tertiary">
           <p className="text-lg">No plan yet</p>
           <p className="text-sm mt-1">
             Select a day above and click Refresh to load tasks

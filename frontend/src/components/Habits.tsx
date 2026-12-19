@@ -253,7 +253,7 @@ export default function Habits({ onOpenNote }: { onOpenNote?: (path: string, nam
         <p className="text-xs" style={{ color: "var(--text-tertiary)" }}>
           Creates <span className="font-mono">Plan Week Habits.md</span> in your vault — edit it here or in Obsidian.
         </p>
-        {error && <p className="text-xs text-red-500">{error}</p>}
+        {error && <p className="text-xs text-[var(--red-text)]">{error}</p>}
       </div>
     );
   }
@@ -284,7 +284,7 @@ export default function Habits({ onOpenNote }: { onOpenNote?: (path: string, nam
             </button>
           </div>
         </div>
-        {error && <p className="text-xs text-red-500">{error}</p>}
+        {error && <p className="text-xs text-[var(--red-text)]">{error}</p>}
 
         {editDomains.map((d) => {
           const { icon } = habitDomainStyle(d);
@@ -322,7 +322,7 @@ export default function Habits({ onOpenNote }: { onOpenNote?: (path: string, nam
                       <span className="flex gap-0.5" title="Times per week">
                         {[1, 2, 3, 4, 5, 6, 7].map((n) => (
                           <button key={n} type="button" onClick={() => update({ target: n })}
-                            className={`w-6 py-1 rounded text-xs font-medium transition-colors ${r.target === n ? "bg-blue-600 text-white" : ""}`}
+                            className={`w-6 py-1 rounded text-xs font-medium transition-colors ${r.target === n ? "bg-[var(--accent)] text-on-accent" : ""}`}
                             style={r.target === n ? undefined : { background: "var(--bg-tertiary)", color: "var(--text-secondary)" }}
                             title={`${n}× a week`}>
                             {n}
@@ -435,7 +435,7 @@ export default function Habits({ onOpenNote }: { onOpenNote?: (path: string, nam
           </button>
         </div>
       </div>
-      {error && <p className="text-xs text-red-500">{error}</p>}
+      {error && <p className="text-xs text-[var(--red-text)]">{error}</p>}
 
       {domains.map((d) => {
         const { icon, color } = habitDomainStyle(d);
@@ -454,7 +454,7 @@ export default function Habits({ onOpenNote }: { onOpenNote?: (path: string, nam
                     <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
                       <span className="text-sm font-medium" style={{ color: "var(--text)" }}>{h.name}</span>
                       {h.established && (
-                        <span className="text-[9px] px-1.5 py-0.5 rounded-full bg-green-100 text-green-700 font-medium">
+                        <span className="text-[9px] px-1.5 py-0.5 rounded-full bg-theme-active text-theme-active font-medium">
                           established ✓
                         </span>
                       )}
