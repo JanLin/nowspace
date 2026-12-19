@@ -1,6 +1,7 @@
-import React from "react";
+import { useEffect, useRef, useState } from "react";
 import { surfaces, surfaceEnabled } from "../surfaces";
 import { useAddonSettings } from "../appMode";
+import type { Theme } from "../useTheme";
 import { Icon, type IconName } from "./Icon";
 
 /** A registered surface's id widens this, so it is a string rather than the
@@ -8,100 +9,241 @@ import { Icon, type IconName } from "./Icon";
  *  itself switches on. */
 type View = string;
 
-/** Where the built-ins sit, so a registered surface can ask for a place
- *  between two of them (25 → after Bucket, before Notes). Settings stays at
- *  the end; an extension asking for 100 still lands before it, because the
- *  sort is stable and Settings is appended last. */
-// Time sits next to Plan: it is reached as often as the week is, and it
-// was four tabs away. Custom surfaces order around these.
 /** A registered surface declares its icon as a string (an emoji, today). Until
  *  the extension contract carries an icon name, the known surfaces are mapped
  *  here to a line icon; an unknown surface keeps the string it declared. */
 const SURFACE_ICON: Record<string, IconName> = { relay: "relay" };
-const ICON_NAMES = new Set<string>(["plan", "bucket", "notes", "habits", "time", "settings", "relay"]);
+const ICON_NAMES = new Set<string>(["plan", "bucket", "notes", "habits", "time", "relay"]);
 const isIconName = (s: string): s is IconName => ICON_NAMES.has(s);
 
-const BUILT_IN_ORDER = { week: 10, time: 15, bucket: 20, notes: 30, habits: 40, settings: 90 } as const;
+/** Where the built-in views sit, so a registered surface can ask for a place
+ *  between two of them (25 → after Bucket, before Notes). The order the guide
+ *  fixes is Plan, Time, Bucket, Relay, Notes, Habits. Search and Settings
+ *  are utilities, not places, and sit outside the bar. */
+const BUILT_IN_ORDER = { week: 10, time: 15, bucket: 20, notes: 30, habits: 40 } as const;
+
+/** Below this the header is the phone header: the compass, five views,
+ *  Search and More. The same 768px the rest of the layout uses. */
+const PHONE_MAX = 767;
+
+function useIsPhone() {
+  const q = `(max-width: ${PHONE_MAX}px)`;
+  const [phone, setPhone] = useState(() => window.matchMedia(q).matches);
+  useEffect(() => {
+    const mq = window.matchMedia(q);
+    const on = () => setPhone(mq.matches);
+    mq.addEventListener("change", on);
+    return () => mq.removeEventListener("change", on);
+  }, [q]);
+  return phone;
+}
+
+const THEME_LABEL: Record<Theme, string> = { system: "System", light: "Light", dark: "Dark" };
+const NEXT_THEME: Record<Theme, Theme> = { system: "light", light: "dark", dark: "system" };
+
+type Tab = { id: View; icon: IconName | string; name: string; order: number };
+
+function TabIcon({ icon, size }: { icon: IconName | string; size: number }) {
+  return isIconName(icon)
+    ? <Icon name={icon} size={size} />
+    : <span className="text-base leading-none" aria-hidden>{icon}</span>;
+}
 
 export default function Nav({
   current,
   onChange,
   hideCoach = false,
   onSearch,
+  onSettings,
+  theme,
+  dark,
+  onThemeChange,
 }: {
   current: View;
   onChange: (v: View) => void;
   hideCoach?: boolean;
-  /** Search sits inside the bar, just before Settings — the header's right
-      edge had run out of room on a 360px phone. */
   onSearch?: () => void;
+  onSettings: () => void;
+  theme: Theme;
+  /** What the theme comes to right now: the switch shows the moon when dark
+   *  is on and the sun when light is. */
+  dark: boolean;
+  onThemeChange: (t: Theme) => void;
 }) {
   const addonSettings = useAddonSettings();
+  const phone = useIsPhone();
 
-  const builtIn: { id: View; icon: IconName | string; name: string; order: number }[] = [
+  const builtIn: Tab[] = [
     { id: "week", icon: "plan", name: "Plan", order: BUILT_IN_ORDER.week },
+    { id: "time", icon: "time", name: "Time", order: BUILT_IN_ORDER.time },
     { id: "bucket", icon: "bucket", name: "Bucket", order: BUILT_IN_ORDER.bucket },
     // The Slate has no tab — it opens from the Nowspace logo (App.tsx),
     // keeping the ambient surface out of the working navigation.
     { id: "notes", icon: "notes", name: "Notes", order: BUILT_IN_ORDER.notes },
     { id: "habits", icon: "habits", name: "Habits", order: BUILT_IN_ORDER.habits },
-    { id: "time", icon: "time", name: "Time", order: BUILT_IN_ORDER.time },
     // Coach + Dashboard are parked (hidden even with an API key configured);
-    // re-enable by restoring their entries here and the panels in App.tsx:
-    // { id: "coaching", icon: "🧭", name: "Coach", order: 60 },
-    // { id: "dashboard", icon: "📊", name: "Dashboard", order: 70 },
-    { id: "settings", icon: "settings", name: "Settings", order: BUILT_IN_ORDER.settings },
+    // re-enable by restoring their entries here and the panels in App.tsx.
   ];
 
   // Registered surfaces whose switch is on. Empty in the baseline, which is
   // why every one of these lines is a no-op until an extension is installed.
-  const extra = surfaces()
+  const extra: Tab[] = surfaces()
     .filter((s) => surfaceEnabled(s, addonSettings))
     .map((s) => ({ id: s.id as View, icon: SURFACE_ICON[s.id] ?? s.icon, name: s.name, order: s.order ?? 80 }));
 
-  const tabs = [...builtIn, ...extra].sort((a, b) => a.order - b.order);
+  const tabs = [...builtIn, ...extra]
+    .sort((a, b) => a.order - b.order)
+    .filter((tab) => !(hideCoach && (tab.id === "coaching" || tab.id === "dashboard")));
 
+  return phone
+    ? <PhoneNav tabs={tabs} current={current} onChange={onChange} onSearch={onSearch}
+        onSettings={onSettings} theme={theme} onThemeChange={onThemeChange} />
+    : <DesktopNav tabs={tabs} current={current} onChange={onChange} onSearch={onSearch}
+        onSettings={onSettings} theme={theme} dark={dark} onThemeChange={onThemeChange} />;
+}
+
+/* ── Desktop: one bar of views, utilities on the right ─────────── */
+
+function DesktopNav({ tabs, current, onChange, onSearch, onSettings, theme, dark, onThemeChange }: {
+  tabs: Tab[]; current: View; onChange: (v: View) => void; onSearch?: () => void;
+  onSettings: () => void; theme: Theme; dark: boolean; onThemeChange: (t: Theme) => void;
+}) {
+  const utility = "h-8 px-2.5 rounded-md inline-flex items-center justify-center transition-colors";
+  const idle = "text-theme-secondary hover:text-theme hover:bg-theme-tertiary";
+  const on = "text-theme-active bg-theme-active";
   return (
-    <nav className="flex flex-1 gap-1 p-1 rounded-lg" style={{ backgroundColor: "var(--bg-secondary)" }}>
-      {tabs.filter((tab) => !(hideCoach && (tab.id === "coaching" || tab.id === "dashboard"))).map((tab) => (
-        <React.Fragment key={`slot-${tab.id}`}>
-        {tab.id === "settings" && onSearch && (
-          <button
-            onClick={onSearch}
-            title="Search tasks — Plan week + Bucket (⌘K)"
-            aria-label="Search tasks"
-            className="flex-1 py-1 sm:py-2 px-1 sm:px-2 rounded-md leading-none transition-colors text-theme-secondary hover:text-theme"
-          >
-            <span className="flex flex-col items-center gap-0.5">
-              <Icon name="search" size={18} />
-              <span className="nav-label text-[9px] leading-none sm:hidden" style={{ color: "var(--text-secondary)" }}>Search</span>
-            </span>
+    <>
+      <nav className="flex flex-1 gap-1 p-1 rounded-lg" aria-label="Views" style={{ backgroundColor: "var(--bg-secondary)" }}>
+        {tabs.map((tab) => {
+          const active = current === tab.id;
+          return (
+            <button
+              key={tab.id}
+              data-tour={tab.id}
+              onClick={() => onChange(tab.id)}
+              aria-label={tab.name}
+              title={tab.name}
+              aria-current={active ? "page" : undefined}
+              className={`flex-1 min-w-0 h-8 px-2 rounded-md inline-flex items-center justify-center gap-[7px] text-[13px] leading-none transition-colors ${
+                active ? "text-theme-active font-semibold" : "font-medium text-theme-secondary hover:text-theme"
+              }`}
+              style={active ? { backgroundColor: "var(--bg-active)", boxShadow: "inset 0 0 0 2px var(--accent)" } : undefined}
+            >
+              <TabIcon icon={tab.icon} size={18} />
+              <span className="nav-label truncate">{tab.name}</span>
+            </button>
+          );
+        })}
+      </nav>
+      <div className="flex items-center gap-1 shrink-0">
+        {onSearch && (
+          <button onClick={onSearch} className={`${utility} ${idle}`}
+            title="Search tasks — Plan week + Bucket (⌘K)" aria-label="Search tasks">
+            <Icon name="search" size={18} />
           </button>
         )}
-        <button
-          data-tour={tab.id}
-          onClick={() => onChange(tab.id)}
-          title={tab.name}
-          aria-label={tab.name}
-          aria-current={current === tab.id ? "page" : undefined}
-          className={`flex-1 py-1 sm:py-2 px-1 sm:px-2 rounded-md leading-none transition-colors ${
-            current === tab.id ? "text-theme-active" : "text-theme-secondary hover:text-theme"
-          }`}
-          style={
-            current === tab.id
-              ? { backgroundColor: "var(--accent-bg)", boxShadow: "inset 0 0 0 2px var(--accent)" }
-              : undefined
-          }
-        >
-          <span className="flex flex-col items-center gap-0.5">
-            {isIconName(tab.icon)
-              ? <Icon name={tab.icon} size={18} />
-              : <span className="text-base leading-none">{tab.icon}</span>}
-            <span className="nav-label text-[9px] leading-none sm:hidden" style={{ color: "var(--text-secondary)" }}>{tab.name}</span>
-          </span>
+        <button onClick={onSettings} data-tour="settings"
+          className={`${utility} ${current === "settings" ? on : idle}`}
+          aria-current={current === "settings" ? "page" : undefined}
+          title="Settings" aria-label="Settings">
+          <Icon name="settings" size={18} />
         </button>
-        </React.Fragment>
-      ))}
+        <button onClick={() => onThemeChange(dark ? "light" : "dark")}
+          className={`${utility} ${idle}`}
+          title={`${dark ? "Dark" : "Light"} is on${theme === "system" ? ", following the device" : ""} — switch to ${dark ? "light" : "dark"}. Settings can follow the device again.`}
+          aria-label={dark ? "Switch to light theme" : "Switch to dark theme"}>
+          <Icon name={dark ? "theme-dark" : "theme-light"} size={18} />
+        </button>
+      </div>
+    </>
+  );
+}
+
+/* ── Phone: five views, Search and More ───────────────────────── */
+
+/** Views that live in More on a phone rather than in the bar. Habits stays
+ *  one tap away on the Plan view through its chip. */
+const IN_MORE = new Set(["habits"]);
+
+function PhoneNav({ tabs, current, onChange, onSearch, onSettings, theme, onThemeChange }: {
+  tabs: Tab[]; current: View; onChange: (v: View) => void; onSearch?: () => void;
+  onSettings: () => void; theme: Theme; onThemeChange: (t: Theme) => void;
+}) {
+  const [moreOpen, setMoreOpen] = useState(false);
+  const moreRef = useRef<HTMLDivElement>(null);
+  const barTabs = tabs.filter((t) => !IN_MORE.has(t.id));
+  const moreTabs = tabs.filter((t) => IN_MORE.has(t.id));
+  const moreActive = current === "settings" || moreTabs.some((t) => t.id === current);
+
+  useEffect(() => {
+    if (!moreOpen) return;
+    const outside = (e: PointerEvent) => {
+      if (moreRef.current && !moreRef.current.contains(e.target as Node)) setMoreOpen(false);
+    };
+    const esc = (e: KeyboardEvent) => { if (e.key === "Escape") setMoreOpen(false); };
+    document.addEventListener("pointerdown", outside);
+    document.addEventListener("keydown", esc);
+    return () => { document.removeEventListener("pointerdown", outside); document.removeEventListener("keydown", esc); };
+  }, [moreOpen]);
+
+  const item = (active: boolean) =>
+    `flex-1 min-w-[46px] min-h-[44px] px-0.5 rounded-md flex flex-col items-center justify-center gap-0.5 leading-none transition-colors ${
+      active ? "text-theme-active" : "text-theme-secondary hover:text-theme"
+    }`;
+  const ring = { backgroundColor: "var(--bg-active)", boxShadow: "inset 0 0 0 2px var(--accent)" };
+  const row = "w-full min-h-[44px] px-3 flex items-center gap-2.5 text-sm text-left transition-colors hover:bg-theme-tertiary";
+
+  return (
+    <nav className="flex flex-1 gap-0.5 p-0.5 rounded-lg min-w-0" aria-label="Views" style={{ backgroundColor: "var(--bg-secondary)" }}>
+      {barTabs.map((tab) => {
+        const active = current === tab.id;
+        return (
+          <button key={tab.id} data-tour={tab.id} onClick={() => onChange(tab.id)}
+            aria-current={active ? "page" : undefined} aria-label={tab.name}
+            className={item(active)} style={active ? ring : undefined}>
+            <TabIcon icon={tab.icon} size={18} />
+            <span className="nav-label text-[9px]">{tab.name}</span>
+          </button>
+        );
+      })}
+      {onSearch && (
+        <button onClick={onSearch} className={item(false)} aria-label="Search tasks" title="Search tasks">
+          <Icon name="search" size={18} />
+          <span className="nav-label text-[9px]">Search</span>
+        </button>
+      )}
+      <div className="relative flex flex-1 min-w-[46px]" ref={moreRef}>
+        <button data-tour="more" onClick={() => setMoreOpen((o) => !o)}
+          aria-haspopup="menu" aria-expanded={moreOpen} aria-label="More"
+          className={item(moreActive)} style={moreActive ? ring : undefined}>
+          <Icon name="more" size={18} />
+          <span className="nav-label text-[9px]">More</span>
+        </button>
+        {moreOpen && (
+          <div role="menu" className="absolute right-0 top-full mt-1 z-50 w-48 py-1 rounded-lg shadow-lg overflow-hidden"
+            style={{ backgroundColor: "var(--bg-secondary)", border: "1px solid var(--border-strong)" }}>
+            {moreTabs.map((tab) => (
+              <button key={tab.id} role="menuitem" data-tour={tab.id}
+                onClick={() => { onChange(tab.id); setMoreOpen(false); }}
+                className={`${row} ${current === tab.id ? "text-theme-active" : "text-theme"}`}>
+                <TabIcon icon={tab.icon} size={18} />{tab.name}
+              </button>
+            ))}
+            <button role="menuitem" data-tour="settings" onClick={() => { onSettings(); setMoreOpen(false); }}
+              className={`${row} ${current === "settings" ? "text-theme-active" : "text-theme"}`}>
+              <Icon name="settings" size={18} />Settings
+            </button>
+            {/* Theme cycles System, Light, Dark and says where it is now.
+                The menu stays open, so the change can be seen and undone. */}
+            <button role="menuitem" onClick={() => onThemeChange(NEXT_THEME[theme])}
+              className={`${row} text-theme`} aria-label={`Theme: ${THEME_LABEL[theme]} — change`}>
+              <Icon name={theme === "dark" ? "theme-dark" : "theme-light"} size={18} />
+              <span className="flex-1">Theme</span>
+              <span className="text-xs text-theme-secondary">{THEME_LABEL[theme]}</span>
+            </button>
+          </div>
+        )}
+      </div>
     </nav>
   );
 }

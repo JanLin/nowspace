@@ -57,7 +57,10 @@ export default function Tour({ onClose, onOpenGuide }: { onClose: () => void; on
   useEffect(() => {
     const measure = () => {
       if (!s.target) { setRect(null); return; }
-      const el = document.querySelector(`[data-tour="${s.target}"]`);
+      // On a phone, Habits and Settings sit in the header's More menu: point
+      // at More when the target itself isn't on screen.
+      const el = document.querySelector(`[data-tour="${s.target}"]`)
+        ?? document.querySelector('[data-tour="more"]');
       setRect(el ? el.getBoundingClientRect() : null);
     };
     measure();

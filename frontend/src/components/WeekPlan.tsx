@@ -22,6 +22,7 @@ import {
   stripCtxTokens, stripGroupCtxTag, stripBucketMeta, isPinnedText, isEpicText, resolveContext, ctxFeatureEnabled,
   taskVisibleInCtxSelection, loadCtxSelection, saveCtxSelection, dueHorizon, parseSub,
 } from "../contexts";
+import { PLAN_HOME_EVENT, PLAN_OPEN_EVENT, LAST_MULTIDAY_KEY } from "../planEvents";
 
 /** Whether the habit strip is unfolded. Per device, like the text size —
  *  it is about this screen, not something the vault should carry to every
@@ -1814,6 +1815,26 @@ export default function WeekPlan({ onOpenNote }: { onOpenNote: (path: string, na
     const jsDay = new Date().getDay();
     setSelectedDayIdx(jsDay === 0 ? 6 : jsDay - 1);
   };
+
+  // The header steers the Plan through two events (planEvents.ts): the
+  // compass goes home to today in the Day view; the Plan tab opens the
+  // multi-day view chosen last, Full week until one has been chosen. The
+  // ref keeps the listener on the latest goToToday without re-subscribing.
+  const goHomeRef = useRef<() => void>(() => {});
+  goHomeRef.current = () => { void goToToday(); setViewMode("day"); };
+  useEffect(() => {
+    const home = () => goHomeRef.current();
+    const open = () => {
+      const last = localStorage.getItem(LAST_MULTIDAY_KEY) as ViewMode | null;
+      setViewMode(last && last !== "day" && last in VIEW_COLUMNS ? last : "7day");
+    };
+    window.addEventListener(PLAN_HOME_EVENT, home);
+    window.addEventListener(PLAN_OPEN_EVENT, open);
+    return () => { window.removeEventListener(PLAN_HOME_EVENT, home); window.removeEventListener(PLAN_OPEN_EVENT, open); };
+  }, []);
+  useEffect(() => {
+    if (viewMode !== "day") localStorage.setItem(LAST_MULTIDAY_KEY, viewMode);
+  }, [viewMode]);
 
   // Diary only stays open for the day it was opened on
   useEffect(() => { setDiaryOpen(false); }, [selectedDayIdx, viewMode, weekOffset]);

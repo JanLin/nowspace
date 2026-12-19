@@ -21,6 +21,7 @@ import { surfaces, surfaceEnabled, _registerSurfaceOpener } from "./surfaces";
 import SurfaceBoundary from "./components/SurfaceBoundary";
 import { useUiScaleShortcuts } from "./uiScale";
 import { Icon } from "./components/Icon";
+import { PLAN_HOME_EVENT, PLAN_OPEN_EVENT } from "./planEvents";
 
 // A registered surface's id is a view too, so this is a string. The built-in
 // names are listed for the reader, not enforced by the type.
@@ -259,7 +260,7 @@ export default function App() {
       setView("settings");
     });
   }, [backendUp]);
-  const { theme, setTheme } = useTheme();
+  const { theme, setTheme, dark } = useTheme();
 
   // The Slate opens from the compass logo (no tab — the app's face is the
   // ambient surface). After the evening cutoff a quiet half-moon appears
@@ -412,21 +413,40 @@ export default function App() {
         <div className="mx-auto max-w-6xl flex items-center gap-2 sm:gap-4">
           <header className="shrink-0">
             <button
-              onClick={() => { if (funnelOn) setView(view === "slate" ? "week" : "slate"); else setView("week"); }}
-              className="flex items-center gap-2.5 rounded-md px-0.5 transition-opacity hover:opacity-80"
-              title={!funnelOn ? "Nowspace — back to the plan"
+              onClick={() => {
+                if (funnelOn) { setView(view === "slate" ? "week" : "slate"); return; }
+                // The compass goes home: the Plan, on today, in the Day view.
+                setView("week");
+                window.dispatchEvent(new CustomEvent(PLAN_HOME_EVENT));
+              }}
+              className="flex items-center gap-2.5 h-8 rounded-md px-1 transition-colors hover:bg-theme-tertiary"
+              title={!funnelOn ? "Home: today's plan"
                 : isEvening
                 ? "The evening slate — what you're rehearsing (tap again to leave)"
                 : "The slate — the questions you're carrying (tap again to leave)"}
-              aria-label="Open the slate"
+              aria-label={funnelOn ? "Open the slate" : "Home: today's plan"}
             >
               <img src="/nowspace-mark-on-light.svg" alt="" className="logo-on-light w-[26px] h-[26px]" />
               <img src="/nowspace-mark-on-dark.svg" alt="" className="logo-on-dark w-[26px] h-[26px]" />
-              <h1 className="wordmark hidden sm:block" style={{ color: "var(--text)" }}>Nowspace</h1>
+              <h1 className="wordmark hidden md:block" style={{ color: "var(--text)" }}>Nowspace</h1>
               {funnelOn && isEvening && <span className="text-xs -ml-1" aria-hidden="true">🌒</span>}
             </button>
           </header>
-          <Nav current={view} onChange={setView} hideCoach={!coachEnabled} onSearch={() => setSearchOpen(true)} />
+          <Nav
+            current={view}
+            onChange={(v) => {
+              setView(v);
+              // The Plan tab is for planning ahead: it opens the multi-day
+              // view used last. The compass, not the tab, is "today".
+              if (v === "week") window.dispatchEvent(new CustomEvent(PLAN_OPEN_EVENT));
+            }}
+            hideCoach={!coachEnabled}
+            onSearch={() => setSearchOpen(true)}
+            onSettings={() => setView("settings")}
+            theme={theme}
+            dark={dark}
+            onThemeChange={setTheme}
+          />
         </div>
       </div>
 
