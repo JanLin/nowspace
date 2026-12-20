@@ -104,8 +104,13 @@ export default function App() {
 
   const commitTabs = (tabs: NoteTab[]) => { setNoteTabs(tabs); persistTabs(tabs); };
 
+  // A note that was not open yet, opened by a jump (a link on Plan, Bucket,
+  // the Slate): it opens rendered, to be read, rather than split for editing.
+  const [previewOnOpen, setPreviewOnOpen] = useState<string | null>(null);
+
   const showNote = (path: string, name: string) => {
     setView("notes");
+    if (!noteTabs.some((t) => t.path === path)) setPreviewOnOpen(path);
     setActiveNote(path);
     lastSeen.current.set(path, ++seenTick.current);
     setNoteTabs((prev) => {
@@ -127,6 +132,7 @@ export default function App() {
   };
 
   const selectNote = (path: string) => {
+    setPreviewOnOpen(null);
     setActiveNote(path);
     lastSeen.current.set(path, ++seenTick.current);
   };
@@ -587,6 +593,8 @@ export default function App() {
                     onClose={() => closeNote(activeNote)}
                     onStatus={setNoteStatus}
                     onOpenFolder={showVaultFolder}
+                    startInPreview={previewOnOpen === activeNote}
+                    active={view === "notes"}
                   />
                 ) : (
                   <div className="max-w-lg mx-auto text-center py-16 px-4" style={{ color: "var(--text-secondary)" }}>
