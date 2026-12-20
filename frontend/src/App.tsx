@@ -21,7 +21,7 @@ import { surfaces, surfaceEnabled, _registerSurfaceOpener } from "./surfaces";
 import SurfaceBoundary from "./components/SurfaceBoundary";
 import { useUiScaleShortcuts } from "./uiScale";
 import { Icon } from "./components/Icon";
-import { PLAN_HOME_EVENT, PLAN_OPEN_EVENT } from "./planEvents";
+import { PLAN_HOME_EVENT, PLAN_OPEN_EVENT, PLAN_AT_HOME_EVENT } from "./planEvents";
 
 // A registered surface's id is a view too, so this is a string. The built-in
 // names are listed for the reader, not enforced by the type.
@@ -63,6 +63,16 @@ export default function App() {
     window.addEventListener("popstate", onPop);
     return () => window.removeEventListener("popstate", onPop);
     // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  // The Plan on today, in the Day view, is home, and home is the compass:
+  // it lights instead of the Plan tab. The Plan says when it gets there or
+  // leaves; it starts there, and its first word arrives before this
+  // listener does, so the default is true.
+  const [planHome, setPlanHome] = useState(true);
+  useEffect(() => {
+    const on = (e: Event) => setPlanHome(!!(e as CustomEvent<boolean>).detail);
+    window.addEventListener(PLAN_AT_HOME_EVENT, on);
+    return () => window.removeEventListener(PLAN_AT_HOME_EVENT, on);
   }, []);
   // The navigation seam: an extension may ask to show a view, and the ask
   // is exactly a setView — nothing read, written or refreshed on the way.
@@ -404,6 +414,9 @@ export default function App() {
     );
   }
 
+  /** The compass is lit on its own place: home on the Plan, or the slate. */
+  const compassLit = funnelOn ? view === "slate" : view === "week" && planHome;
+
   return (
     /* Height must be the DYNAMIC viewport, not 100vh. On phones 100vh is the
        large viewport — it excludes the collapsible URL bar — so the shell
@@ -425,7 +438,9 @@ export default function App() {
                 setView("week");
                 window.dispatchEvent(new CustomEvent(PLAN_HOME_EVENT));
               }}
-              className="flex items-center gap-2.5 h-8 rounded-md px-1 transition-colors hover:bg-theme-tertiary"
+              className={`flex items-center gap-2.5 h-8 rounded-md px-1 transition-colors ${compassLit ? "" : "hover:bg-theme-tertiary"}`}
+              style={compassLit ? { backgroundColor: "var(--bg-active)" } : undefined}
+              aria-current={compassLit ? "page" : undefined}
               title={!funnelOn ? "Home: today's plan"
                 : isEvening
                 ? "The evening slate — what you're rehearsing (tap again to leave)"
@@ -439,7 +454,7 @@ export default function App() {
             </button>
           </header>
           <Nav
-            current={view}
+            current={compassLit ? null : view}
             onChange={(v) => {
               setView(v);
               // The Plan tab is for planning ahead: it opens the multi-day

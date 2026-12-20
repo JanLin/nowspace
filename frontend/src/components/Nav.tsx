@@ -62,7 +62,9 @@ export default function Nav({
   dark,
   onThemeChange,
 }: {
-  current: View;
+  /** The view to light, or null for none — the Plan on today belongs to
+   *  the compass, not the Plan tab. */
+  current: View | null;
   onChange: (v: View) => void;
   hideCoach?: boolean;
   onSearch?: () => void;
@@ -108,7 +110,7 @@ export default function Nav({
 /* ── Desktop: one bar of views, utilities on the right ─────────── */
 
 function DesktopNav({ tabs, current, onChange, onSearch, onSettings, theme, dark, onThemeChange }: {
-  tabs: Tab[]; current: View; onChange: (v: View) => void; onSearch?: () => void;
+  tabs: Tab[]; current: View | null; onChange: (v: View) => void; onSearch?: () => void;
   onSettings: () => void; theme: Theme; dark: boolean; onThemeChange: (t: Theme) => void;
 }) {
   const utility = "h-8 px-2.5 rounded-md inline-flex items-center justify-center transition-colors";
@@ -173,7 +175,7 @@ function DesktopNav({ tabs, current, onChange, onSearch, onSettings, theme, dark
 const IN_MORE = new Set(["habits"]);
 
 function PhoneNav({ tabs, current, onChange, onSearch, onSettings, theme, onThemeChange }: {
-  tabs: Tab[]; current: View; onChange: (v: View) => void; onSearch?: () => void;
+  tabs: Tab[]; current: View | null; onChange: (v: View) => void; onSearch?: () => void;
   onSettings: () => void; theme: Theme; onThemeChange: (t: Theme) => void;
 }) {
   const [moreOpen, setMoreOpen] = useState(false);
