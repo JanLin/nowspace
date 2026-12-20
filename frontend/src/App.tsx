@@ -21,6 +21,11 @@ import { surfaces, surfaceEnabled, _registerSurfaceOpener } from "./surfaces";
 import SurfaceBoundary from "./components/SurfaceBoundary";
 import { useUiScaleShortcuts } from "./uiScale";
 import { Icon } from "./components/Icon";
+// Imported, not linked from /public: the build gives each drawing a name
+// made from its content, so a new compass is a new URL and no cache can
+// keep showing the old one.
+import markOnLight from "./assets/nowspace-mark-on-light.svg";
+import markOnDark from "./assets/nowspace-mark-on-dark.svg";
 import { PLAN_HOME_EVENT, PLAN_OPEN_EVENT, PLAN_AT_HOME_EVENT } from "./planEvents";
 
 // A registered surface's id is a view too, so this is a string. The built-in
@@ -401,8 +406,8 @@ export default function App() {
   if (!backendUp) {
     return (
       <div className="h-screen flex flex-col items-center justify-center gap-3" style={{ height: "100dvh", backgroundColor: "var(--bg)", color: "var(--text)" }}>
-        <img src="/nowspace-mark-on-light.svg" alt="Nowspace" className="logo-on-light w-12 h-12 animate-pulse" />
-        <img src="/nowspace-mark-on-dark.svg" alt="Nowspace" className="logo-on-dark w-12 h-12 animate-pulse" />
+        <img src={markOnLight} alt="Nowspace" className="logo-on-light w-12 h-12 animate-pulse" />
+        <img src={markOnDark} alt="Nowspace" className="logo-on-dark w-12 h-12 animate-pulse" />
         <p className="text-sm" style={{ color: "var(--text-secondary)" }}>Starting Nowspace…</p>
         {slowStart && (
           <p className="text-xs max-w-xs text-center" style={{ color: "var(--text-secondary)" }}>
@@ -414,7 +419,9 @@ export default function App() {
     );
   }
 
-  /** The compass is lit on its own place: home on the Plan, or the slate. */
+  /** Home is the compass's own place: the Plan on today, or the slate.
+   *  There no tab is lit, and the compass gets no fill of its own — a tint
+   *  behind it dulls the colours that make it findable. */
   const compassLit = funnelOn ? view === "slate" : view === "week" && planHome;
 
   return (
@@ -438,8 +445,7 @@ export default function App() {
                 setView("week");
                 window.dispatchEvent(new CustomEvent(PLAN_HOME_EVENT));
               }}
-              className={`flex items-center gap-2.5 h-8 rounded-md px-1 transition-colors ${compassLit ? "" : "hover:bg-theme-tertiary"}`}
-              style={compassLit ? { backgroundColor: "var(--bg-active)" } : undefined}
+              className="flex items-center gap-2.5 h-8 rounded-md px-1 transition-colors hover:bg-theme-tertiary"
               aria-current={compassLit ? "page" : undefined}
               title={!funnelOn ? "Home: today's plan"
                 : isEvening
@@ -447,8 +453,8 @@ export default function App() {
                 : "The slate — the questions you're carrying (tap again to leave)"}
               aria-label={funnelOn ? "Open the slate" : "Home: today's plan"}
             >
-              <img src="/nowspace-mark-on-light.svg" alt="" className="logo-on-light w-[26px] h-[26px]" />
-              <img src="/nowspace-mark-on-dark.svg" alt="" className="logo-on-dark w-[26px] h-[26px]" />
+              <img src={markOnLight} alt="" className="logo-on-light w-[26px] h-[26px]" />
+              <img src={markOnDark} alt="" className="logo-on-dark w-[26px] h-[26px]" />
               <h1 className="wordmark hidden md:block" style={{ color: "var(--text)" }}>Nowspace</h1>
               {funnelOn && isEvening && <span className="text-xs -ml-1" aria-hidden="true">🌒</span>}
             </button>

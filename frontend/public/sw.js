@@ -13,7 +13,10 @@
 // Deliberately NOT cached: /version.json and /update-check, so the
 // update pill never reports from cache.
 
-const VERSION = "v1";
+// Bumping this empties the old caches on the next activate. v2: v1 kept
+// unhashed files (/nowspace-mark-*.svg, icons) cache-first, so a changed
+// drawing under the same name never reached anyone.
+const VERSION = "v2";
 const ASSETS = `nowspace-assets-${VERSION}`;
 const DATA = `nowspace-data-${VERSION}`;
 const NEVER_CACHE = ["/version.json", "/update-check"];
@@ -79,10 +82,24 @@ self.addEventListener("fetch", (e) => {
     return;
   }
 
-  // Static assets: hashed filenames never change content — cache-first
-  if (url.pathname.startsWith("/assets/") || url.pathname.startsWith("/help/")
+  // Unhashed static files keep their name when their content changes:
+  // network-first, so a new one lands, with the cached copy for offline.
+  if (!url.pathname.startsWith("/assets/") && (url.pathname.startsWith("/help/")
     || url.pathname.endsWith(".svg") || url.pathname.endsWith(".png")
-    || url.pathname === "/manifest.webmanifest") {
+    || url.pathname === "/manifest.webmanifest")) {
+    e.respondWith(
+      fetch(req)
+        .then((res) => {
+          if (res.ok) { const copy = res.clone(); caches.open(ASSETS).then((c) => c.put(req, copy)); }
+          return res;
+        })
+        .catch(() => caches.match(req))
+    );
+    return;
+  }
+
+  // Hashed assets: the name changes with the content — cache-first
+  if (url.pathname.startsWith("/assets/")) {
     e.respondWith(
       caches.match(req).then((hit) =>
         hit || fetch(req).then((res) => {
