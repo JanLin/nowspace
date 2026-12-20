@@ -26,6 +26,9 @@ import { Icon } from "./components/Icon";
 // keep showing the old one.
 import markOnLight from "./assets/nowspace-mark-on-light.svg";
 import markOnDark from "./assets/nowspace-mark-on-dark.svg";
+// The four-colour rose: shown only at home — today, in the Day view.
+import markColourOnLight from "./assets/nowspace-mark-colour-on-light.svg";
+import markColourOnDark from "./assets/nowspace-mark-colour-on-dark.svg";
 import { PLAN_HOME_EVENT, PLAN_OPEN_EVENT, PLAN_AT_HOME_EVENT } from "./planEvents";
 
 // A registered surface's id is a view too, so this is a string. The built-in
@@ -420,8 +423,8 @@ export default function App() {
   }
 
   /** Home is the compass's own place: the Plan on today, or the slate.
-   *  There no tab is lit, and the compass gets no fill of its own — a tint
-   *  behind it dulls the colours that make it findable. */
+   *  There no tab is lit, and the compass turns from grey to its four
+   *  colours — no fill behind it, which would dull them. */
   const compassLit = funnelOn ? view === "slate" : view === "week" && planHome;
 
   return (
@@ -453,8 +456,14 @@ export default function App() {
                 : "The slate — the questions you're carrying (tap again to leave)"}
               aria-label={funnelOn ? "Open the slate" : "Home: today's plan"}
             >
-              <img src={markOnLight} alt="" className="logo-on-light w-[26px] h-[26px]" />
-              <img src={markOnDark} alt="" className="logo-on-dark w-[26px] h-[26px]" />
+              {/* Grey everywhere else; at home the colour fades in over it.
+                  A small reward for being on today, not a signal to act. */}
+              <span className="relative w-[26px] h-[26px] shrink-0">
+                <img src={markOnLight} alt="" className="logo-on-light absolute inset-0 w-[26px] h-[26px]" />
+                <img src={markOnDark} alt="" className="logo-on-dark absolute inset-0 w-[26px] h-[26px]" />
+                <img src={markColourOnLight} alt="" className={`logo-on-light absolute inset-0 w-[26px] h-[26px] transition-opacity duration-500 ${compassLit ? "opacity-100" : "opacity-0"}`} />
+                <img src={markColourOnDark} alt="" className={`logo-on-dark absolute inset-0 w-[26px] h-[26px] transition-opacity duration-500 ${compassLit ? "opacity-100" : "opacity-0"}`} />
+              </span>
               <h1 className="wordmark hidden md:block" style={{ color: "var(--text)" }}>Nowspace</h1>
               {funnelOn && isEvening && <span className="text-xs -ml-1" aria-hidden="true">🌒</span>}
             </button>
