@@ -110,7 +110,19 @@ export interface NoteEditorProps {
   onStatus?: (s: { saving: boolean; unsaved: boolean; path: string }) => void;
   /** Show this note's folder in the host's vault panel (breadcrumb click) */
   onOpenFolder?: (folder: string) => void;
+  /** Open rendered rather than split: the note was jumped to from a link,
+   *  to be read first. The toolbar switches to editing as usual. */
+  startInPreview?: boolean;
+  /** Whether the host is showing the editor. Hidden, a note can be written
+   *  from elsewhere (Plan's move-to-note, another device); shown again, it
+   *  re-reads the file so what you see is what is on disk. */
+  active?: boolean;
 }
+
+/** Saves still on their way to disk, by path. A note opened again straight
+ *  after it was left waits for its own last save, rather than reading the
+ *  file a moment before that save lands and showing the old text. */
+const inflightSaves = new Map<string, Promise<unknown>>();
 
 /** The editor library's command name → the guide's drawing for it. Hr,
  *  code block and comment have no drawing in the guide and keep the
@@ -126,12 +138,15 @@ const withGuideIcons = (list: ICommand[]): ICommand[] =>
 const TOOLBAR = withGuideIcons(commands.getCommands());
 const TOOLBAR_EXTRA = withGuideIcons(commands.getExtraCommands());
 
-export default function NoteEditor({ initialPath, initialName, onClose, embedded = false, onStatus, onOpenFolder }: NoteEditorProps) {
+export default function NoteEditor({ initialPath, initialName, onClose, embedded = false, onStatus, onOpenFolder, startInPreview = false, active = true }: NoteEditorProps) {
   // Small screens can't afford the split live view — each half ends up too
   // narrow to read. Below the breakpoint the editor is single-pane: write
   // in "edit", flip to "preview" when done (toggle in the header).
   const [narrow, setNarrow] = useState(() => window.innerWidth < 768);
-  const [mobilePreview, setMobilePreview] = useState(false);
+  const [mobilePreview, setMobilePreview] = useState(startInPreview);
+  // Wide: split by default, rendered when the note was jumped to. Read once
+  // at open; the editor's own toolbar changes it after that.
+  const [wideMode, setWideMode] = useState<"live" | "preview">(startInPreview ? "preview" : "live");
   useEffect(() => {
     const onResize = () => setNarrow(window.innerWidth < 768);
     window.addEventListener("resize", onResize);
@@ -257,6 +272,7 @@ export default function NoteEditor({ initialPath, initialName, onClose, embedded
     setHasUnsaved(false);
     setConflict(null);
     try {
+      await inflightSaves.get(path)?.catch(() => {});
       const res = await api.readNote(path);
       setContent(res.content);
       serverContentRef.current = res.content;
@@ -273,6 +289,42 @@ export default function NoteEditor({ initialPath, initialName, onClose, embedded
   useEffect(() => {
     loadFile(currentPath);
   }, [currentPath, loadFile]);
+
+  const currentPathRef = useRef(currentPath);
+  currentPathRef.current = currentPath;
+  const lastModifiedRef = useRef(lastModified);
+  lastModifiedRef.current = lastModified;
+  const unsavedRef = useRef(hasUnsaved);
+  unsavedRef.current = hasUnsaved;
+
+  /* Shown again — the Notes tab comes back into view, or the window gets
+     focus — read the file once more. Nothing typed here is waiting: take
+     what is on disk. Something is: leave it, and the save's own check
+     offers the choice as it always has. */
+  const refreshFromDisk = useCallback(async () => {
+    const path = currentPathRef.current;
+    if (unsavedRef.current || pendingRef.current !== null || conflictRef.current) return;
+    try {
+      await inflightSaves.get(path)?.catch(() => {});
+      const res = await api.readNote(path);
+      if (path !== currentPathRef.current || unsavedRef.current || pendingRef.current !== null) return;
+      if (res.modified === lastModifiedRef.current && res.content === serverContentRef.current) return;
+      setContent(res.content);
+      serverContentRef.current = res.content;
+      setLastModified(res.modified);
+    } catch { /* the next save or open will say so */ }
+  }, []);
+  const wasActive = useRef(active);
+  useEffect(() => {
+    if (active && !wasActive.current) refreshFromDisk();
+    wasActive.current = active;
+  }, [active, refreshFromDisk]);
+  useEffect(() => {
+    const onShow = () => { if (active && document.visibilityState === "visible") refreshFromDisk(); };
+    window.addEventListener("focus", onShow);
+    document.addEventListener("visibilitychange", onShow);
+    return () => { window.removeEventListener("focus", onShow); document.removeEventListener("visibilitychange", onShow); };
+  }, [active, refreshFromDisk]);
 
   // Auto-save with 2s debounce
   const autoSave = useCallback(async (text: string) => {
@@ -341,28 +393,50 @@ export default function NoteEditor({ initialPath, initialName, onClose, embedded
     } catch (e) { setError(e instanceof Error ? e.message : "Failed to save"); }
   };
 
+  // The edit still waiting for its 2 s debounce, if any
+  const pendingRef = useRef<string | null>(null);
+  const autoSaveRef = useRef(autoSave);
+  autoSaveRef.current = autoSave;
+
   const handleChange = (val: string | undefined) => {
     const text = val ?? "";
     setContent(text);
     setHasUnsaved(text !== serverContentRef.current);
+    pendingRef.current = text;
     clearTimeout(saveTimerRef.current);
     saveTimerRef.current = setTimeout(() => {
+      pendingRef.current = null;
       if (text !== serverContentRef.current) {
         autoSave(text);
       }
     }, 2000);
   };
 
-  // Cleanup timer on unmount
-  useEffect(() => {
-    return () => clearTimeout(saveTimerRef.current);
+  /** Write the waiting edit now instead of dropping it. Leaving a note —
+   *  another tab, Back, Forward — used to cancel the timer, so a cut made
+   *  just before was never saved and the note came back with the old text. */
+  const flushPending = useCallback(() => {
+    clearTimeout(saveTimerRef.current);
+    const text = pendingRef.current;
+    pendingRef.current = null;
+    if (text === null || text === serverContentRef.current) return Promise.resolve();
+    const path = currentPathRef.current;
+    const p = autoSaveRef.current(text).finally(() => {
+      if (inflightSaves.get(path) === p) inflightSaves.delete(path);
+    });
+    inflightSaves.set(path, p);
+    return p;
   }, []);
+
+  // Leaving the note (unmount) finishes its save rather than cancelling it
+  useEffect(() => () => { flushPending(); }, [flushPending]);
 
   // Navigate to a linked note
   const navigateTo = useCallback(async (name: string) => {
     // Save current content first if unsaved
     if (hasUnsaved) {
       clearTimeout(saveTimerRef.current);
+      pendingRef.current = null;
       await autoSave(content);
     }
     // Resolve wiki link to path
@@ -378,6 +452,9 @@ export default function NoteEditor({ initialPath, initialName, onClose, embedded
         setHistoryIdx(newHistory.length - 1);
         setCurrentPath(target.path);
         setCurrentName(target.name);
+        // A followed link is for reading first, like a jump from elsewhere
+        setWideMode("preview");
+        setMobilePreview(true);
       }
     } catch { /* ignore */ }
   }, [hasUnsaved, content, autoSave, history, historyIdx]);
@@ -387,6 +464,7 @@ export default function NoteEditor({ initialPath, initialName, onClose, embedded
 
   const goBack = () => {
     if (!canGoBack) return;
+    flushPending();
     const idx = historyIdx - 1;
     setHistoryIdx(idx);
     setCurrentPath(history[idx].path);
@@ -395,6 +473,7 @@ export default function NoteEditor({ initialPath, initialName, onClose, embedded
 
   const goForward = () => {
     if (!canGoForward) return;
+    flushPending();
     const idx = historyIdx + 1;
     setHistoryIdx(idx);
     setCurrentPath(history[idx].path);
@@ -1046,7 +1125,7 @@ export default function NoteEditor({ initialPath, initialName, onClose, embedded
               value={content}
               onChange={handleChange}
               height="100%"
-              preview={narrow ? (mobilePreview ? "preview" : "edit") : "live"}
+              preview={narrow ? (mobilePreview ? "preview" : "edit") : wideMode}
               hideToolbar={narrow && mobilePreview}
               previewOptions={previewOptions}
               visibleDragbar={false}

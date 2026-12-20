@@ -124,7 +124,7 @@ export function register(host: NowspaceHost) {
     id: "relay",            // also the route prefix and the settings key
     icon: "🛰",
     name: "Relay",
-    order: 25,              // 10 Plan · 20 Bucket · 30 Notes · 40 Habits · 50 Time · 90 Settings
+    order: 60,              // 10 Plan · 20 Bucket · 22 Time · 30 Notes · 40 Habits — after them all
     enabledBy: "relay.enabled",
     component: RelayPanel,  // props: { onOpenNote(path, name) }
   });
