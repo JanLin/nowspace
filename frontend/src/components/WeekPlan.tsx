@@ -22,7 +22,7 @@ import {
   stripCtxTokens, stripGroupCtxTag, stripBucketMeta, isPinnedText, isEpicText, resolveContext, ctxFeatureEnabled,
   taskVisibleInCtxSelection, loadCtxSelection, saveCtxSelection, dueHorizon, parseSub,
 } from "../contexts";
-import { PLAN_HOME_EVENT, PLAN_OPEN_EVENT, LAST_MULTIDAY_KEY } from "../planEvents";
+import { PLAN_HOME_EVENT, PLAN_OPEN_EVENT, PLAN_AT_HOME_EVENT, LAST_MULTIDAY_KEY } from "../planEvents";
 
 /** Whether the habit strip is unfolded. Per device, like the text size —
  *  it is about this screen, not something the vault should carry to every
@@ -343,28 +343,44 @@ function AutoFocusInput({
   );
 }
 
-/** Inline edit input — pre-filled with existing text, auto-selects all */
+/** Inline edit input — pre-filled with existing text, auto-selects all.
+ *
+ *  `wrap` makes it a textarea that grows to fit the text: in a multi-day
+ *  column a third of a phone wide, a one-line input shows a few words of
+ *  the task and scrolls the rest out of sight. Enter still saves — a task
+ *  is one line, the wrapping is only so you can read it. */
 function EditInput({
   initialValue,
   onSave,
   onCancel,
   className,
+  wrap = false,
 }: {
   initialValue: string;
   onSave: (text: string) => void;
   onCancel: () => void;
   className?: string;
+  wrap?: boolean;
 }) {
   // Uncontrolled — see AutoFocusInput for the Samsung IME rationale
-  const ref = useRef<HTMLInputElement>(null);
+  const ref = useRef<HTMLInputElement & HTMLTextAreaElement>(null);
+
+  const fit = () => {
+    const el = ref.current;
+    if (!wrap || !el) return;
+    el.style.height = "auto";
+    el.style.height = `${el.scrollHeight}px`;
+  };
 
   useEffect(() => {
+    fit();
     ref.current?.focus();
     ref.current?.select();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const save = () => {
-    const trimmed = (ref.current?.value || "").trim();
+    const trimmed = (ref.current?.value || "").replace(/\s*\n\s*/g, " ").trim();
     if (trimmed && trimmed !== initialValue) {
       onSave(trimmed);
     } else {
@@ -372,25 +388,25 @@ function EditInput({
     }
   };
 
-  return (
-    <input
-      ref={ref}
-      type="text"
-      defaultValue={initialValue}
-      autoComplete="off"
-      autoCorrect="off"
-      spellCheck={false}
-      onKeyDown={(e) => {
-        if (e.key === "Enter" && !e.nativeEvent.isComposing) save();
-        if (e.key === "Escape") onCancel();
-        e.stopPropagation();
-      }}
-      onBlur={save}
-      onClick={(e) => e.stopPropagation()}
-      onMouseDown={(e) => e.stopPropagation()}
-      className={className || "w-full text-sm px-2 py-1 border border-[var(--accent)]/40 rounded bg-card outline-none focus:ring-1 focus:ring-[var(--accent)]"}
-    />
-  );
+  const props = {
+    defaultValue: initialValue,
+    autoComplete: "off",
+    autoCorrect: "off",
+    spellCheck: false,
+    onKeyDown: (e: React.KeyboardEvent) => {
+      if (e.key === "Enter" && !e.nativeEvent.isComposing) { e.preventDefault(); save(); }
+      if (e.key === "Escape") onCancel();
+      e.stopPropagation();
+    },
+    onBlur: save,
+    onClick: (e: React.MouseEvent) => e.stopPropagation(),
+    onMouseDown: (e: React.MouseEvent) => e.stopPropagation(),
+    className: className || "w-full text-sm px-2 py-1 border border-[var(--accent)]/40 rounded bg-card outline-none focus:ring-1 focus:ring-[var(--accent)]",
+  };
+
+  return wrap
+    ? <textarea ref={ref} rows={1} onInput={fit} {...props} style={{ resize: "none", overflow: "hidden" }} />
+    : <input ref={ref} type="text" {...props} />;
 }
 
 export default function WeekPlan({ onOpenNote }: { onOpenNote: (path: string, name: string) => void }) {
@@ -746,7 +762,24 @@ export default function WeekPlan({ onOpenNote }: { onOpenNote: (path: string, na
 
   // Bottom bar visibility
   const [showBottomBar, setShowBottomBar] = useState(true);
+  // Pinned keeps the toolbar and the day's header row in view while the
+  // tasks scroll; unpinned lets them scroll away for room. A phone starts
+  // unpinned — there the two rows are a fifth of the screen.
   const [pinFilters, setPinFilters] = useState(true);
+  /** Set once the pin has been pressed: from then on it is the owner's
+   *  choice, and a change of screen width no longer overrides it. */
+  const pinChosen = useRef(false);
+  /** Where a day header sticks: just under the pinned toolbar. */
+  const [toolbarEl, setToolbarEl] = useState<HTMLDivElement | null>(null);
+  const [stickTop, setStickTop] = useState(0);
+  useEffect(() => {
+    if (!toolbarEl) return;
+    const measure = () => setStickTop(toolbarEl.offsetHeight + (parseFloat(getComputedStyle(toolbarEl).top) || 0));
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(toolbarEl);
+    return () => ro.disconnect();
+  }, [toolbarEl]);
 
   // Goals banner
   const [goalsExpanded, setGoalsExpanded] = useState(false);
@@ -1661,6 +1694,11 @@ export default function WeekPlan({ onOpenNote }: { onOpenNote: (path: string, na
     const jsDay = new Date().getDay();
     return jsDay === 0 ? 6 : jsDay - 1;
   })();
+  // Tell the header whether this is home: today, in the Day view.
+  const atHome = viewMode === "day" && weekOffset === 0 && selectedDayIdx === todayIdx;
+  useEffect(() => {
+    window.dispatchEvent(new CustomEvent(PLAN_AT_HOME_EVENT, { detail: atHome }));
+  }, [atHome]);
 
   const fetchWeek = async (offset?: number) => {
     const ofs = offset ?? weekOffset;
@@ -3417,6 +3455,15 @@ export default function WeekPlan({ onOpenNote }: { onOpenNote: (path: string, na
   /** The grid's own width, measured: side panels and the notes column take
    *  room the window width does not know about. */
   const [gridEl, setGridEl] = useState<HTMLDivElement | null>(null);
+  const [gridWrapEl, setGridWrapEl] = useState<HTMLDivElement | null>(null);
+  const [gridWrapWidth, setGridWrapWidth] = useState(0);
+  useEffect(() => {
+    if (!gridWrapEl) return;
+    const ro = new ResizeObserver(([e]) => setGridWrapWidth(e.contentRect.width));
+    ro.observe(gridWrapEl);
+    return () => ro.disconnect();
+  }, [gridWrapEl]);
+  const gridScrolls = !!gridMinWidth && (!gridWrapWidth || gridWrapWidth < gridMinWidth);
   const [gridWidth, setGridWidth] = useState(0);
   useEffect(() => {
     if (!gridEl) return;
@@ -3513,6 +3560,14 @@ export default function WeekPlan({ onOpenNote }: { onOpenNote: (path: string, na
       if (panel) panel.style.height = "";
     };
   }, [showNotesPanel, stacked, diaryOpen, selectedDayIdx, weekOffset]);
+
+  // Until the pin is pressed, it follows the screen: off on a phone, on
+  // anywhere wider. (Decided here, from the same media query the layout
+  // uses, not at mount — a window that hasn't been laid out yet measures as
+  // nothing, and would pin a phone.)
+  useEffect(() => {
+    if (!pinChosen.current) setPinFilters(!stacked);
+  }, [stacked]);
 
   const writingRoom = stacked && (typing || showNotesPanel);
   const pinned = pinFilters && !writingRoom;
@@ -3803,7 +3858,8 @@ export default function WeekPlan({ onOpenNote }: { onOpenNote: (path: string, na
             editTask(dayIdx, taskIdx, prefix + text);
           }}
           onCancel={() => setEditingTask(null)}
-          className="flex-1 text-[11px] px-1 py-0.5 border border-[var(--accent)]/40 rounded bg-card outline-none focus:ring-1 focus:ring-[var(--accent)]"
+          wrap
+          className="flex-1 min-w-0 w-full text-[11px] leading-tight px-1 py-0.5 border border-[var(--accent)]/40 rounded bg-card outline-none focus:ring-1 focus:ring-[var(--accent)] break-words"
         />
       ) : (
         <span
@@ -4453,7 +4509,8 @@ export default function WeekPlan({ onOpenNote }: { onOpenNote: (path: string, na
         }}>
         {/* Day info bar — the habits chip rides along on it, beside Notes,
             rather than taking a row of its own above it. */}
-        <div ref={dayInfoBar} className="flex items-center flex-wrap gap-x-3 gap-y-1 text-sm" style={{ color: "var(--text-secondary)" }}>
+        <div ref={dayInfoBar} className={`flex items-center flex-wrap gap-x-3 gap-y-1 text-sm ${pinned ? "sticky z-20 py-1" : ""}`}
+          style={{ color: "var(--text-secondary)", ...(pinned ? { top: stickTop, backgroundColor: "var(--bg)" } : {}) }}>
           <span className="font-medium whitespace-nowrap" style={{ color: "var(--text)" }}>
             {/* Strip markdown emphasis too — Obsidian-side edits sometimes
                 bold today's date (##### Fri **17**) and it isn't rendered here */}
@@ -4826,7 +4883,10 @@ export default function WeekPlan({ onOpenNote }: { onOpenNote: (path: string, na
         )}
         {/* A span too wide for the screen scrolls here, at a readable column
             width, rather than crushing its columns or dropping a day. */}
-        <div className="overflow-x-auto"
+        {/* overflow-x-auto makes this a scroll box, and a sticky day header
+            inside one sticks to it rather than to the page — so it is only
+            a scroll box when the span is actually wider than the room. */}
+        <div ref={setGridWrapEl} className={gridScrolls ? "overflow-x-auto" : "overflow-x-clip"}
           onTouchStart={windowed ? onDayTouchStart : undefined}
           onTouchEnd={windowed ? onDayTouchEnd : undefined}>
         <div
@@ -4859,7 +4919,8 @@ export default function WeekPlan({ onOpenNote }: { onOpenNote: (path: string, na
                 {/* Day header */}
                 {/* Date and open-task count over a 2px rule; today's rule is
                     the accent and its date text-active. */}
-                <div className="flex items-center justify-between mb-2 pb-1 border-b-2" style={{ borderColor: isToday ? "var(--accent)" : "var(--border-strong)" }}>
+                <div className={`flex items-center justify-between mb-2 pb-1 border-b-2 ${pinned ? "sticky z-20 -mx-2 px-2 pt-1 -mt-1" : ""}`}
+                  style={{ borderColor: isToday ? "var(--accent)" : "var(--border-strong)", ...(pinned ? { top: stickTop, backgroundColor: "var(--bg-secondary)" } : {}) }}>
                   <button
                     onClick={() => { setSelectedDayIdx(dayIdx); setViewMode("day"); }}
                     className={`text-xs font-bold hover:text-theme-active transition-colors ${isToday ? "text-theme-active" : "text-theme-secondary"}`}
@@ -5086,7 +5147,7 @@ export default function WeekPlan({ onOpenNote }: { onOpenNote: (path: string, na
              the week strip together are a third of the screen, and the line
              you're writing needs to be visible more than they do. It scrolls
              away and comes back when you're done. */
-          <div data-plan-toolbar className={`relative ${pinned ? "sticky -top-2 sm:-top-4 z-30 pb-2 -mx-2 px-2 sm:-mx-4 sm:px-4 border-b" : ""}`} style={pinned ? { backgroundColor: "var(--bg)", borderColor: "var(--border)" } : undefined}>
+          <div ref={setToolbarEl} data-plan-toolbar className={`relative ${pinned ? "sticky -top-2 sm:-top-4 z-30 pb-2 -mx-2 px-2 sm:-mx-4 sm:px-4 border-b" : ""}`} style={pinned ? { backgroundColor: "var(--bg)", borderColor: "var(--border)" } : undefined}>
           {isArchive && (
             <div className="px-3 py-1.5 bg-[var(--amber-bg)] text-[var(--amber-text)] rounded-lg text-xs font-medium flex items-center justify-center gap-2">
               {archiveUnlocked ? (
@@ -5457,7 +5518,7 @@ export default function WeekPlan({ onOpenNote }: { onOpenNote: (path: string, na
               { id: "pin", node: (<>
               {/* Pin/unpin toggle */}
               <button
-                onClick={() => setPinFilters(!pinFilters)}
+                onClick={() => { pinChosen.current = true; setPinFilters(!pinFilters); }}
                 aria-label={pinFilters ? "Unpin toolbar" : "Pin toolbar"}
                 aria-pressed={pinFilters}
                 className={`ml-0.5 w-5 h-5 flex items-center justify-center rounded transition-colors ${

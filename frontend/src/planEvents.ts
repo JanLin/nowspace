@@ -9,3 +9,7 @@ export const PLAN_OPEN_EVENT = "nowspace-plan-open";
 
 /** The last multi-day view chosen, so the Plan tab can return to it. */
 export const LAST_MULTIDAY_KEY = "nowspace-plan-last-multiday";
+
+/** The Plan says whether it is "home" — today, in the Day view — so the
+ *  header can light the compass rather than the Plan tab. detail: boolean. */
+export const PLAN_AT_HOME_EVENT = "nowspace-plan-at-home";
