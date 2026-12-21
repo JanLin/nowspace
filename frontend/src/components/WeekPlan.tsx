@@ -5784,10 +5784,22 @@ export default function WeekPlan({ onOpenNote }: { onOpenNote: (path: string, na
           </div>
           {/* Tomato with timer */}
           <div className="flex flex-col items-center gap-1">
-            <div className="select-none text-theme-active" aria-hidden>
-              <Icon name={pomodoro.state === "breakRunning" ? "pause" : pomodoro.state === "break" || pomodoro.state === "done" ? "task-done" : "time"} size={40} />
-            </div>
-            <div className={`text-2xl num font-bold tabular-nums ${
+            {/* The tomato stays a tomato — the one emoji the re-skin keeps.
+                It is the technique's own symbol, and its slow turn while the
+                timer runs is there to make the timer inviting, not to hurry
+                anyone. It is the face of the card at 80 px; the time under it
+                is small, about the size of the task line. */}
+            {pomodoro.state === "breakRunning" || pomodoro.state === "break" || pomodoro.state === "done" ? (
+              <div className="select-none w-20 h-20 flex items-center justify-center text-theme-active" aria-hidden>
+                <Icon name={pomodoro.state === "breakRunning" ? "pause" : "task-done"} size={48} />
+              </div>
+            ) : (
+              <div className="select-none w-20 h-20 flex items-center justify-center text-[68px] leading-none" aria-hidden
+                style={pomodoro.state === "running" ? { animation: "spin 8s linear infinite" } : undefined}>
+                🍅
+              </div>
+            )}
+            <div className={`text-sm num font-semibold tabular-nums ${
               pomodoro.state === "grace" ? "text-[var(--amber-text)]" :
               pomodoro.state === "breakRunning" ? "text-theme-active" :
               pomodoro.state === "break" || pomodoro.state === "done" ? "text-theme-active" :
