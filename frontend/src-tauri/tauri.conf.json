@@ -38,14 +38,5 @@
     "externalBin": [
       "binaries/nowspace-server"
     ]
-  },
-  "plugins": {
-    "updater": {
-      "endpoints": [
-        "https://github.com/JanLin/nowspace/releases/latest/download/latest.json"
-      ],
-      "dialog": true,
-      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDlBNjUwNDU0RTU3REFDMjQKUldRa3JIM2xWQVJsbW5Qd25xMExnenVlWmtYRkpNK2RyQkN1VEJXWk1CR3VPaXg5ODVwSDZYSDYK"
-    }
   }
 }
