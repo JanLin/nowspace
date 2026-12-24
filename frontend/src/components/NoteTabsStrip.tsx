@@ -4,7 +4,7 @@ import { Icon } from "./Icon";
 
 /** The Notes tab strip: one sub-tab per open note.
  *
- *  Tap a tab to read it, 📌 to keep it (pinned notes are never closed to make
+ *  Tap a tab to read it, double-click to write in it, 📌 to keep it (pinned notes are never closed to make
  *  room), × to close it, drag to reorder. "Clear all" empties the strip
  *  outright — pins included, since that's the point of asking for it. */
 export default function NoteTabsStrip({
@@ -12,6 +12,7 @@ export default function NoteTabsStrip({
   activePath,
   maxOpen,
   onSelect,
+  onEdit,
   onClose,
   onTogglePin,
   onReorder,
@@ -21,6 +22,7 @@ export default function NoteTabsStrip({
   activePath: string | null;
   maxOpen: number;
   onSelect: (path: string) => void;
+  onEdit: (path: string) => void;
   onClose: (path: string) => void;
   onTogglePin: (path: string) => void;
   onReorder: (fromPath: string, toPath: string) => void;
@@ -62,11 +64,12 @@ export default function NoteTabsStrip({
               if (from && from !== tab.path) onReorder(from, tab.path);
             }}
             onClick={() => onSelect(tab.path)}
-            title={tab.path}
+            onDoubleClick={(e) => { if (!(e.target as Element).closest("button")) onEdit(tab.path); }}
+            title={`${tab.path} (double-click to edit)`}
             className={`group/tab shrink-0 flex items-center gap-1 pl-2 pr-1 py-1 rounded-t text-xs cursor-pointer select-none border-b-2 transition-colors ${
               active ? "border-[var(--accent)]" : "border-transparent hover:bg-theme-hover"
             } ${dropPath === tab.path ? "bg-[var(--bg-active)]/20" : ""}`}
-            style={{ color: active ? "var(--text)" : "var(--text-secondary)" }}
+            style={{ color: active ? "var(--text)" : "var(--text-secondary)", touchAction: "manipulation" }}
           >
             <span className="max-w-[12rem] truncate">{tab.name}</span>
             <button

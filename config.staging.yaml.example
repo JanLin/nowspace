@@ -11,8 +11,6 @@
 
 vault_path: ~/nowspace-staging-vault/0-Inbox
 vault_root: ~/nowspace-staging-vault
-memory_path: ./memory/agent_memory.md
-system_prompt_path: ./system_prompt.md
 vault_sections:
   inbox: 0-Inbox
   projects: 1-Projects
@@ -24,13 +22,9 @@ plan:
   bucket_file: Plan Week Bucket.md
 reference_links: {}
 contexts: {}
-api:
-  model: claude-sonnet-4-6
-  max_tokens: 4096
 server:
   host: 127.0.0.1
   port: 8100
   cors_origins:
   - http://localhost:5273
   - http://localhost:8100
-coach_enabled: false

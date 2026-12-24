@@ -5,6 +5,7 @@ import { findOpenAPs, markHarvested, markDropped, defaultSections, canonicalGrou
 import { caretOffsetTop, caretRectFromOverlay, visibleViewportBottom } from "../caretView";
 import { Icon } from "./Icon";
 import { EditorIcon } from "./Icon";
+import { textAt, wordAround } from "./EditInput";
 
 const VAULT_NAME = "Home";
 const WIKI_LINK_RE = /\[\[([^\]|]+)(?:\|([^\]]+))?\]\]/g;
@@ -113,6 +114,9 @@ export interface NoteEditorProps {
   /** Open rendered rather than split: the note was jumped to from a link,
    *  to be read first. The toolbar switches to editing as usual. */
   startInPreview?: boolean;
+  /** Turning true asks for this note to be written in rather than read: a
+   *  double-click on its tab or in the vault list. */
+  editRequested?: boolean;
   /** Whether the host is showing the editor. Hidden, a note can be written
    *  from elsewhere (Plan's move-to-note, another device); shown again, it
    *  re-reads the file so what you see is what is on disk. */
@@ -123,6 +127,28 @@ export interface NoteEditorProps {
  *  after it was left waits for its own last save, rather than reading the
  *  file a moment before that save lands and showing the old text. */
 const inflightSaves = new Map<string, Promise<unknown>>();
+
+/** Where in the source a double-clicked word of the rendered note is, or null
+ *  if it can't be told. The rendered text has lost its markup, so lines are
+ *  compared on letters and digits alone; a paragraph wrapped over several
+ *  lines is matched on its start and the word is looked for from there:
+ *  `nth` is how many times it was already used earlier in the block. */
+function sourceOffset(source: string, block: string, word: string, nth: number): number | null {
+  const bare = (t: string) => t.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, "");
+  const want = bare(block).slice(0, 40);
+  if (!want) return null;
+  let at = 0;
+  for (const line of source.split("\n")) {
+    const have = bare(line);
+    if (have && (have.includes(want) || (have.length > 8 && want.startsWith(have.slice(0, 40))))) {
+      let hit = word ? source.indexOf(word, at) : -1;
+      for (let n = 0; n < nth && hit >= 0; n++) hit = source.indexOf(word, hit + word.length);
+      return hit >= 0 && hit - at < block.length * 2 + 40 ? hit : at;
+    }
+    at += line.length + 1;
+  }
+  return null;
+}
 
 /** The editor library's command name → the guide's drawing for it. Hr,
  *  code block and comment have no drawing in the guide and keep the
@@ -138,7 +164,7 @@ const withGuideIcons = (list: ICommand[]): ICommand[] =>
 const TOOLBAR = withGuideIcons(commands.getCommands());
 const TOOLBAR_EXTRA = withGuideIcons(commands.getExtraCommands());
 
-export default function NoteEditor({ initialPath, initialName, onClose, embedded = false, onStatus, onOpenFolder, startInPreview = false, active = true }: NoteEditorProps) {
+export default function NoteEditor({ initialPath, initialName, onClose, embedded = false, onStatus, onOpenFolder, startInPreview = false, editRequested = false, active = true }: NoteEditorProps) {
   // Small screens can't afford the split live view — each half ends up too
   // narrow to read. Below the breakpoint the editor is single-pane: write
   // in "edit", flip to "preview" when done (toggle in the header).
@@ -146,7 +172,7 @@ export default function NoteEditor({ initialPath, initialName, onClose, embedded
   const [mobilePreview, setMobilePreview] = useState(startInPreview);
   // Wide: split by default, rendered when the note was jumped to. Read once
   // at open; the editor's own toolbar changes it after that.
-  const [wideMode, setWideMode] = useState<"live" | "preview">(startInPreview ? "preview" : "live");
+  const [wideMode, setWideMode] = useState<"live" | "preview" | "edit">(startInPreview ? "preview" : "live");
   useEffect(() => {
     const onResize = () => setNarrow(window.innerWidth < 768);
     window.addEventListener("resize", onResize);
@@ -700,6 +726,52 @@ export default function NoteEditor({ initialPath, initialName, onClose, embedded
   // the caret is fine when it has just dropped out of sight.
   useEffect(() => { keepCaretVisible(); }, [content, keepCaretVisible]);
 
+  /* ── Double-click to write ─────────────────────────────────────
+     A rendered note turns into its editor, full width, with the caret on the
+     word that was double-clicked. The editor is remounted by key: its own
+     toolbar may have changed the mode since, which the mode prop would not
+     know about. */
+  const [editKey, setEditKey] = useState(0);
+  const caretWanted = useRef<number | null>(null);
+  const openForEditing = useCallback((offset: number) => {
+    caretWanted.current = offset;
+    setWideMode("edit");
+    setMobilePreview(false);
+    setEditKey((k) => k + 1);
+  }, []);
+  useEffect(() => { if (editRequested) openForEditing(0); }, [editRequested, openForEditing]);
+  useEffect(() => {
+    if (loading || caretWanted.current === null) return;
+    const ta = editorRef.current?.querySelector("textarea");
+    if (!ta) return;
+    const at = Math.min(caretWanted.current, ta.value.length);
+    caretWanted.current = null;
+    ta.focus({ preventScroll: true });
+    ta.setSelectionRange(at, at);
+    // Once the textarea has grown to the note, or there is nothing to scroll
+    requestAnimationFrame(() => requestAnimationFrame(keepCaretVisible));
+  }, [loading, editKey, keepCaretVisible]);
+  const onEditorDoubleClick = (e: React.MouseEvent) => {
+    const target = e.target as HTMLElement;
+    // Only on the rendered note, only when there is no editor beside it
+    if (!target.closest(".w-md-editor-preview") || editorRef.current?.querySelector("textarea")) return;
+    if (target.closest("a, button, input")) return;
+    const block = target.closest("li, p, h1, h2, h3, h4, h5, h6, td, th, pre, blockquote");
+    // The word is read from the spot: a phone selects none on a double-tap
+    const hit = textAt(e);
+    let word = "", nth = 0;
+    if (block && hit && block.contains(hit.node)) {
+      const text = hit.node.textContent ?? "";
+      const [from, to] = wordAround(text, hit.offset);
+      word = text.slice(from, to);
+      const before = document.createRange();
+      before.setStart(block, 0);
+      before.setEnd(hit.node, from);
+      if (word) nth = before.toString().split(word).length - 1;
+    }
+    openForEditing(sourceOffset(content, block?.textContent ?? "", word, nth) ?? 0);
+  };
+
   /* ── Bold / italic / link ─────────────────────────────────────
      MDEditor binds these to its textarea alone, and its toolbar buttons act
      on that textarea's LAST selection — so a phrase picked out in the
@@ -1117,11 +1189,15 @@ export default function NoteEditor({ initialPath, initialName, onClose, embedded
         })()}
 
         {/* Editor */}
-        <div ref={editorRef} className="flex-1 overflow-hidden" onKeyUp={handleEditorKeyUp}>
+        <div ref={editorRef} className="flex-1 overflow-hidden" onKeyUp={handleEditorKeyUp}
+          /* No double-tap zoom, or a phone never reports the double-tap */
+          style={{ touchAction: "manipulation" }}
+          onDoubleClick={onEditorDoubleClick}>
           {loading ? (
             <div className="flex items-center justify-center h-full text-sm" style={{ color: "var(--text-tertiary)" }}>Loading...</div>
           ) : (
             <MDEditor
+              key={editKey}
               value={content}
               onChange={handleChange}
               height="100%"

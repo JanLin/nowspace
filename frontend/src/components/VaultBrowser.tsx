@@ -25,6 +25,9 @@ interface Props {
   onClose: () => void;
   stateRef: React.MutableRefObject<VaultBrowserState | null>;
   onOpenNote: (path: string, name: string) => void;
+  /** Double-click on a note: open it to write in. Notes tab only — from the
+      day view the first click has already left for the Notes tab. */
+  onEditNote?: (path: string) => void;
   /** Insert a [[link]] to a note into whatever is being written (day view) */
   onInsertLink?: (name: string) => void;
   /** Day view, and only while text is selected in the day's notes: file
@@ -82,7 +85,7 @@ function MoveButton({ path, name, onMove }: {
 
 // ─── Main Component ─────────────────────────────────────────────────
 
-export default function VaultBrowser({ onClose, stateRef, onOpenNote, onInsertLink, onMoveSelection, onScanAPs, focusFolder }: Props) {
+export default function VaultBrowser({ onClose, stateRef, onOpenNote, onEditNote, onInsertLink, onMoveSelection, onScanAPs, focusFolder }: Props) {
   // Restore state from ref or use defaults
   const saved = stateRef.current;
 
@@ -254,7 +257,9 @@ export default function VaultBrowser({ onClose, stateRef, onOpenNote, onInsertLi
 
   const openNote = (path: string, name: string) => {
     addToRecents(path, name);
-    setRecents(loadRecents());
+    // Redrawn a moment later: reordering the list at once would slide another
+    // note under the pointer between the two clicks of a double-click.
+    setTimeout(() => setRecents(loadRecents()), 600);
     onOpenNote(path, name);
   };
 
@@ -513,6 +518,7 @@ export default function VaultBrowser({ onClose, stateRef, onOpenNote, onInsertLi
               <span className="self-start mt-1"><MoveButton path={h.path} name={h.name} onMove={onMoveSelection} /></span>
               <div className="flex-1 min-w-0">
                 <button onClick={() => openNote(h.path, h.name)}
+                  onDoubleClick={() => onEditNote?.(h.path)}
                   className="w-full text-left text-[11px] pt-1 px-1 rounded hover:bg-theme-active transition-colors truncate"
                   style={{ color: "var(--text)" }} title={`Open ${h.name}`}>
                   {h.name}
@@ -573,6 +579,7 @@ export default function VaultBrowser({ onClose, stateRef, onOpenNote, onInsertLi
                     <MoveButton path={path} name={name} onMove={onMoveSelection} />
                     <button
                       onClick={() => openNote(path, name)}
+                      onDoubleClick={() => onEditNote?.(path)}
                       className="flex-1 text-left text-[11px] py-0.5 px-1 rounded hover:bg-theme-active truncate transition-colors"
                       style={{ color: "var(--text)" }}
                     >
@@ -608,6 +615,7 @@ export default function VaultBrowser({ onClose, stateRef, onOpenNote, onInsertLi
                   <MoveButton path={r.path} name={r.name} onMove={onMoveSelection} />
                   <button
                     onClick={() => openNote(r.path, r.name)}
+                  onDoubleClick={() => onEditNote?.(r.path)}
                     className="flex-1 text-left text-[11px] py-0.5 px-1 rounded hover:bg-theme-active truncate transition-colors"
                     style={{ color: "var(--text)" }}
                   >
@@ -685,6 +693,7 @@ export default function VaultBrowser({ onClose, stateRef, onOpenNote, onInsertLi
                     onDragLeave={handleDragLeave}
                     onDrop={handleDrop}
                     onOpenFile={openNote}
+                    onEditFile={onEditNote}
                     isPinned={isPinned}
                     onTogglePin={togglePin}
                   />
@@ -696,6 +705,7 @@ export default function VaultBrowser({ onClose, stateRef, onOpenNote, onInsertLi
                   file={f}
                   isPinned={isPinned(f.path)}
                   onOpen={() => openNote(f.path, f.name)}
+                  onEdit={() => onEditNote?.(f.path)}
                   onDragStart={handleDragStart}
                   onDelete={() => setConfirmDelete(f.path)}
                   onTogglePin={() => togglePin(f.path)}
@@ -762,13 +772,14 @@ interface FolderRowProps {
   onDragLeave: (e: React.DragEvent) => void;
   onDrop: (e: React.DragEvent, path: string) => void;
   onOpenFile: (path: string, name: string) => void;
+  onEditFile?: (path: string) => void;
   isPinned: (path: string) => boolean;
   onTogglePin: (path: string) => void;
   /** Same move-selection button as every other row, for the files inside an expanded folder. */
   onMoveSelection?: (path: string, name: string) => void;
 }
 
-function FolderRow({ file, refName, isDropTarget, expandedFolders, subFilesMap, refNameInput, onNavigateTo, onToggleExpand, onStarClick, onRefNameChange, onRefNameSubmit, onRefNameCancel, onDragStart, onDragOver, onDragLeave, onDrop, onOpenFile, isPinned, onTogglePin, onInsertLink, onMoveSelection }: FolderRowProps) {
+function FolderRow({ file, refName, isDropTarget, expandedFolders, subFilesMap, refNameInput, onNavigateTo, onToggleExpand, onStarClick, onRefNameChange, onRefNameSubmit, onRefNameCancel, onDragStart, onDragOver, onDragLeave, onDrop, onOpenFile, onEditFile, isPinned, onTogglePin, onInsertLink, onMoveSelection }: FolderRowProps) {
   const isEditingRef = refNameInput?.folderPath === file.path;
   const isExpanded = expandedFolders.has(file.path);
 
@@ -845,6 +856,7 @@ function FolderRow({ file, refName, isDropTarget, expandedFolders, subFilesMap, 
           onNavigateTo={onNavigateTo}
           onToggleExpand={onToggleExpand}
           onOpenFile={onOpenFile}
+              onEditFile={onEditFile}
           isPinned={isPinned}
           onTogglePin={onTogglePin}
           onDragOver={onDragOver}
@@ -865,6 +877,7 @@ interface SubTreeProps {
   onNavigateTo: (path: string) => void;
   onToggleExpand: (path: string) => void;
   onOpenFile: (path: string, name: string) => void;
+  onEditFile?: (path: string) => void;
   isPinned: (path: string) => boolean;
   onTogglePin: (path: string) => void;
   onDragOver: (e: React.DragEvent, path: string) => void;
@@ -878,7 +891,7 @@ interface SubTreeProps {
   onMoveSelection?: (path: string, name: string) => void;
 }
 
-function SubTree({ files, expandedFolders, subFilesMap, onNavigateTo, onToggleExpand, onOpenFile, isPinned, onTogglePin, onDragOver, onDragLeave, onDrop, onInsertLink, onMoveSelection }: SubTreeProps) {
+function SubTree({ files, expandedFolders, subFilesMap, onNavigateTo, onToggleExpand, onOpenFile, onEditFile, isPinned, onTogglePin, onDragOver, onDragLeave, onDrop, onInsertLink, onMoveSelection }: SubTreeProps) {
   return (
     <div className="ml-3 border-l border-theme-strong pl-1">
       {files.length === 0 && (
@@ -909,6 +922,7 @@ function SubTree({ files, expandedFolders, subFilesMap, onNavigateTo, onToggleEx
               onNavigateTo={onNavigateTo}
               onToggleExpand={onToggleExpand}
               onOpenFile={onOpenFile}
+              onEditFile={onEditFile}
               isPinned={isPinned}
               onTogglePin={onTogglePin}
               onDragOver={onDragOver}
@@ -932,6 +946,7 @@ function SubTree({ files, expandedFolders, subFilesMap, onNavigateTo, onToggleEx
           <MoveButton path={f.path} name={f.name.replace(/\.md$/, "")} onMove={onMoveSelection} />
           <button
             onClick={() => onOpenFile(f.path, f.name)}
+            onDoubleClick={() => onEditFile?.(f.path)}
             className="flex-1 text-left truncate transition-colors"
             style={{ color: "var(--text)" }}
           >
@@ -958,6 +973,7 @@ interface FileRowProps {
   file: VaultFile;
   isPinned: boolean;
   onOpen: () => void;
+  onEdit: () => void;
   onDragStart: (e: React.DragEvent, path: string) => void;
   onDelete: () => void;
   onTogglePin: () => void;
@@ -970,7 +986,7 @@ interface FileRowProps {
   onScanAPs?: false | (() => void);
 }
 
-function FileRow({ file, isPinned, onOpen, onDragStart, onDelete, onTogglePin, isDragging, onInsertLink, onMoveSelection, onScanAPs }: FileRowProps) {
+function FileRow({ file, isPinned, onOpen, onEdit, onDragStart, onDelete, onTogglePin, isDragging, onInsertLink, onMoveSelection, onScanAPs }: FileRowProps) {
   return (
     <div
       className={`group/file flex items-center gap-1 py-1 px-1 rounded text-[11px] transition-colors ${
@@ -1000,6 +1016,7 @@ function FileRow({ file, isPinned, onOpen, onDragStart, onDelete, onTogglePin, i
       )}
       <button
         onClick={onOpen}
+        onDoubleClick={onEdit}
         className="flex-1 text-left truncate transition-colors"
         style={{ color: "var(--text)" }}
       >

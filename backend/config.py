@@ -62,8 +62,6 @@ def _create_default_config(path: Path) -> None:
     default = {
         "vault_path": str(Path.home() / "Obsidian" / "Home" / "0-Inbox"),
         "vault_root": str(Path.home() / "Obsidian" / "Home"),
-        "memory_path": str(path.parent / "agent_memory.md"),
-        "system_prompt_path": str(Path(__file__).resolve().parent.parent / "system_prompt.md"),
         "vault_sections": {
             "inbox": "0-Inbox",
             "projects": "1-Projects",
@@ -76,7 +74,6 @@ def _create_default_config(path: Path) -> None:
             "bucket_file": "Plan Week Bucket.md",
         },
         "reference_links": {},
-        "api": {"model": "claude-sonnet-4-6", "max_tokens": 4096},
         "server": {
             "host": "127.0.0.1",
             "port": 8000,
@@ -140,14 +137,6 @@ class Config:
             "archive": "4-Archive",
         })
 
-        self.memory_path = Path(raw["memory_path"])
-        if not self.memory_path.is_absolute():
-            self.memory_path = root / raw["memory_path"]
-
-        self.system_prompt_path = Path(raw["system_prompt_path"])
-        if not self.system_prompt_path.is_absolute():
-            self.system_prompt_path = root / raw["system_prompt_path"]
-
         # Plan Week file names (configurable)
         plan = raw.get("plan", {})
         self.plan_week_file = plan.get("week_file", "Plan Week.md")
@@ -168,10 +157,6 @@ class Config:
         # e.g. {"work": ["arratech", "wallet"], "volunteer": ["rotary"]}
         # Groups not listed anywhere default to "personal". Empty dict = feature off.
         raw_contexts = raw.get("contexts", {}) or {}
-        # Feature switch: hide the Coach tab and skip the Anthropic API key
-        # requirement entirely (e.g. a self-hosted instance without a key).
-        self.coach_enabled: bool = bool(raw.get("coach_enabled", True))
-
         # Where the desktop app asks what version the deployed server runs
         # (e.g. https://<mini>.ts.net/version.json). Empty = check disabled.
         self.update_check_url: str = str(raw.get("update_check_url") or "").strip()
@@ -201,9 +186,6 @@ class Config:
         # it — see _vault_settings_path.
         self._vault_cfg_path = None
 
-        api = raw.get("api", {})
-        self.model = api.get("model", "claude-sonnet-4-6")
-        self.max_tokens = api.get("max_tokens", 1024)
 
         server = raw.get("server", {})
         # Binding all interfaces is the deliberate default: the container and
@@ -219,10 +201,6 @@ class Config:
         for origin in tauri_origins:
             if origin not in self.cors_origins:
                 self.cors_origins.append(origin)
-
-    @property
-    def system_prompt(self) -> str:
-        return self.system_prompt_path.read_text()
 
     # ------------------------------------------------------------------
     # Shared settings — stored in the vault's settings file

@@ -393,3 +393,9 @@ html[data-color-mode][data-color-mode] .w-md-editor {
    sizes, set above. */
 .note-editor-box .wmde-markdown h1 { font-size: 24px; }
 .note-editor-box .wmde-markdown h2 { font-size: 18px; }
+
+/* While a task is being edited on a touch screen the keyboard pushes the
+   round buttons up over the text. They step aside until it is saved. */
+@media (pointer: coarse) {
+  body:has(.task-edit:focus) .bottom-tray { display: none; }
+}

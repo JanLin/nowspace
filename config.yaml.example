@@ -4,8 +4,6 @@
 
 vault_path: ~/Obsidian/MyVault/0-Inbox
 vault_root: ~/Obsidian/MyVault
-memory_path: ./memory/agent_memory.md
-system_prompt_path: ./system_prompt.md
 vault_sections:
   inbox: 0-Inbox
   projects: 1-Projects
@@ -30,9 +28,6 @@ reference_links: {}
 #   work: [acme, client-x]
 #   volunteer: [rotary]
 contexts: {}
-api:
-  model: claude-sonnet-4-6
-  max_tokens: 4096
 server:
   host: 0.0.0.0
   port: 8000
@@ -43,11 +38,6 @@ server:
   - http://localhost:8000
   - tauri://localhost
   - https://tauri.localhost
-
-# Feature switch: set to false to hide the Coach tab entirely and skip the
-# Anthropic API key requirement (useful for a self-hosted planning-only
-# instance, e.g. on an always-on Mac).
-coach_enabled: true
 
 # Desktop app only: URL of the deployed server's version.json. When set, the
 # app checks it once per launch and shows a "rebuild to update" notice if the

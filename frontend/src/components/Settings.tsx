@@ -63,6 +63,9 @@ export default function Settings({
   const [appMode, setAppMode] = useState<"basic" | "advanced">("advanced");
   const [funnelOn, setFunnelOn] = useState(true);
   const [handoffOn, setHandoffOn] = useState(false);
+  // Whether handoff was in use when the page opened. Not live, so unticking
+  // it doesn't make its own switch vanish from under the pointer.
+  const [handoffInUse, setHandoffInUse] = useState(false);
   const { scale: uiScale, setScale: setUiScale, min: scaleMin, max: scaleMax, step: scaleStep } = useUiScale();
   const [notesMaxOpen, setNotesMaxOpen] = useState(5);
   const [notesSaved, setNotesSaved] = useState(false);
@@ -162,11 +165,12 @@ export default function Settings({
         setAppMode(s.app.mode);
         setFunnelOn(s.app.funnel);
         setHandoffOn(s.app.handoff);
+        if (s.app.handoff) setHandoffInUse(true);
       }
       if (s.notes?.max_open) {
         setNotesMaxOpen(s.notes.max_open);
       }
-      api.getHandoffAreas().then((r) => setAgentAreas(r.areas)).catch(() => {});
+      api.getHandoffAreas().then((r) => { setAgentAreas(r.areas); if (r.areas.length > 0) setHandoffInUse(true); }).catch(() => {});
       setLoading(false);
     }).catch(() => {
       flash("err", "Failed to load settings");
@@ -355,212 +359,10 @@ export default function Settings({
     );
   }
 
-  return (
-    <div className="space-y-6 pb-8">
-      {/* Flash message */}
-      {message && (
-        <div
-          className="px-4 py-3 rounded-lg text-sm font-medium flex items-center gap-2"
-          style={{
-            backgroundColor: message.type === "ok" ? "var(--accent-bg)" : "var(--red-bg)",
-            color: message.type === "ok" ? "var(--accent)" : "var(--red-text)",
-            border: `1px solid ${message.type === "ok" ? "var(--accent)" : "var(--red-text)"}`,
-          }}
-        >
-          <span>{message.type === "ok" ? "✓" : "✗"}</span>
-          {message.text}
-        </div>
-      )}
-
-      {/* ================================================================ */}
-      {/* How you work — the switch that decides how much of Nowspace shows */}
-      {/* ================================================================ */}
-      <section
-        className="rounded-xl p-5 sm:p-6"
-        style={{ backgroundColor: "var(--bg-secondary)", border: "1px solid var(--border)" }}
-      >
-        <h2 className="text-base font-semibold mb-1" style={{ color: "var(--text)" }}>
-          How you work
-        </h2>
-        <p className="text-xs mb-3" style={{ color: "var(--text-secondary)" }}>
-          Basic is plain GTD: groups, priorities, horizons, weekdays. Advanced adds the
-          funnel — stages, the shaping question, sizes, the weekly review and the Slate.
-          Basic writes none of that to your vault, and leaves anything already there
-          untouched, so you can switch back and find it as you left it.
-        </p>
-        <div className="flex items-center gap-2 flex-wrap mb-4">
-          {([["basic", "Basic", "Groups, priorities, horizons"],
-             ["advanced", "Advanced", "Adds the funnel and the Slate"]] as const).map(([id, label, hint]) => (
-            <button
-              key={id}
-              onClick={() => {
-                setAppMode(id);
-                api.saveAppSettings({ mode: id })
-                  .then(() => window.dispatchEvent(new CustomEvent("app-mode-changed")))
-                  .catch(() => flash("err", "Could not save the mode"));
-              }}
-              title={hint}
-              className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors ${
-                appMode === id ? "bg-theme-active text-theme-active" : ""
-              }`}
-              style={appMode !== id ? { background: "var(--bg-tertiary)", color: "var(--text-secondary)" } : undefined}
-            >
-              {label}
-            </button>
-          ))}
-        </div>
-        {/* Advanced doesn't turn anything on by itself — it reveals the two
-            switches. Each carries a ? into the guide, because neither is
-            guessable from its name. */}
-        {appMode === "advanced" && (
-        <div className="space-y-2.5">
-        <label className="flex items-start gap-2 text-xs cursor-pointer" style={{ color: "var(--text-secondary)" }}>
-          <input
-            type="checkbox"
-            checked={funnelOn}
-            onChange={(e) => {
-              const on = e.target.checked;
-              setFunnelOn(on);
-              api.saveAppSettings({ funnel: on })
-                .then(() => window.dispatchEvent(new CustomEvent("app-mode-changed")))
-                .catch(() => flash("err", "Could not save the funnel setting"));
-            }}
-            className="mt-0.5"
-          />
-          <span>
-            <span style={{ color: "var(--text)" }}>Funnel</span> — stages, the shaping
-            question, sizes, the weekly review and the Slate. Nothing reaches a weekday
-            until it's Ready.{" "}
-            {onOpenGuide && (
-              <button type="button" onClick={(e) => { e.preventDefault(); onOpenGuide("funnel"); }}
-                className="underline" style={{ color: "var(--accent)" }}>
-                What is this? ?
-              </button>
-            )}
-          </span>
-        </label>
-        <label className="flex items-start gap-2 text-xs cursor-pointer" style={{ color: "var(--text-secondary)" }}>
-          <input
-            type="checkbox"
-            checked={handoffOn}
-            onChange={(e) => {
-              const on = e.target.checked;
-              setHandoffOn(on);
-              api.saveAppSettings({ handoff: on })
-                .then(() => window.dispatchEvent(new CustomEvent("app-mode-changed")))
-                .catch(() => flash("err", "Could not save the handoff setting"));
-            }}
-            className="mt-0.5"
-          />
-          <span>
-            <span style={{ color: "var(--text)" }}>Agent handoff</span> — dispatch work to an
-            agent and check what comes back. Off unless you turn it on, or you already have
-            agent areas configured.{" "}
-            {onOpenGuide && (
-              <button type="button" onClick={(e) => { e.preventDefault(); onOpenGuide("handoff"); }}
-                className="underline" style={{ color: "var(--accent)" }}>
-                What is this? ?
-              </button>
-            )}
-          </span>
-        </label>
-        </div>
-        )}
-      </section>
-
-      {/* ================================================================ */}
-      {/* Appearance + help — both moved off the top bar, which had run out  */}
-      {/* of room on a 360px phone                                          */}
-      {/* ================================================================ */}
-      {(onThemeChange || onOpenGuide) && (
-        <section
-          className="rounded-xl p-5 sm:p-6"
-          style={{ backgroundColor: "var(--bg-secondary)", border: "1px solid var(--border)" }}
-        >
-          <h2 className="text-base font-semibold mb-1" style={{ color: "var(--text)" }}>
-            Appearance &amp; help
-          </h2>
-          <p className="text-xs mb-3" style={{ color: "var(--text-secondary)" }}>
-            Theme and text size are kept on this device only — several devices can share one
-          Nowspace and still each look the way you want them to. System follows whatever your
-          device is set to, switching with it through the day.
-          </p>
-          {onThemeChange && (
-            <div className="flex items-center gap-2 flex-wrap mb-4">
-              <span className="text-xs" style={{ color: "var(--text-secondary)" }}>Theme</span>
-              {([["light", "Light", "theme-light"], ["dark", "Dark", "theme-dark"], ["system", "System", null]] as const).map(([id, label, icon]) => (
-                <button
-                  key={id}
-                  onClick={() => onThemeChange(id)}
-                  className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-medium transition-colors ${
-                    theme === id ? "bg-theme-active text-theme-active" : ""
-                  }`}
-                  style={theme !== id ? { background: "var(--bg-tertiary)", color: "var(--text-secondary)" } : undefined}
-                >
-                  {icon && <Icon name={icon} size={14} />}{label}
-                </button>
-              ))}
-            </div>
-          )}
-          {/* Text size — kept on this device only, like the theme. Several
-              devices can share one Nowspace and still each have their own. */}
-          <div className="flex items-center gap-2 flex-wrap mb-4">
-            <span className="text-xs" style={{ color: "var(--text-secondary)" }}>Text size</span>
-            <div className="flex items-center gap-1">
-              <button onClick={() => setUiScale(uiScale - scaleStep)} disabled={uiScale <= scaleMin}
-                className="w-7 h-7 rounded-lg text-sm font-medium disabled:opacity-40"
-                style={{ background: "var(--bg-tertiary)", color: "var(--text-secondary)" }}
-                title="Smaller" aria-label="Smaller text">−</button>
-              <span className="text-xs num w-12 text-center" style={{ color: "var(--text)" }}>{uiScale}%</span>
-              <button onClick={() => setUiScale(uiScale + scaleStep)} disabled={uiScale >= scaleMax}
-                className="w-7 h-7 rounded-lg text-sm font-medium disabled:opacity-40"
-                style={{ background: "var(--bg-tertiary)", color: "var(--text-secondary)" }}
-                title="Bigger" aria-label="Bigger text">+</button>
-              {uiScale !== 100 && (
-                <button onClick={() => setUiScale(100)}
-                  className="px-2 py-1 rounded-lg text-[10px]"
-                  style={{ background: "var(--bg-tertiary)", color: "var(--text-secondary)" }}>Reset</button>
-              )}
-            </div>
-            <span className="text-[10px]" style={{ color: "var(--text-tertiary)" }}>
-              {isDesktopApp()
-                ? "⌘ + and ⌘ − adjust this too. This device only."
-                : "Your browser's own zoom (⌘/Ctrl + and −) does the same and is remembered per site. This device only."}
-            </span>
-          </div>
-          <div className="flex items-center gap-2 flex-wrap">
-            <span className="text-xs" style={{ color: "var(--text-secondary)" }}>Help</span>
-            {onOpenGuide && (
-              /* () => : React hands the click event to the first argument,
-                 so this was calling onOpenGuide(MouseEvent) — the guide got
-                 an event object where it expected a section name. */
-              <button onClick={() => onOpenGuide()}
-                className="px-2.5 py-1.5 rounded-lg text-xs font-medium transition-colors"
-                style={{ background: "var(--bg-tertiary)", color: "var(--text-secondary)" }}>
-                The guide
-              </button>
-            )}
-            {onOpenTour && (
-              <button onClick={onOpenTour}
-                className="px-2.5 py-1.5 rounded-lg text-xs font-medium transition-colors"
-                style={{ background: "var(--bg-tertiary)", color: "var(--text-secondary)" }}>
-                Take the tour
-              </button>
-            )}
-            {onOpenPhilosophy && (
-              <button onClick={onOpenPhilosophy}
-                className="px-2.5 py-1.5 rounded-lg text-xs font-medium transition-colors"
-                style={{ background: "var(--bg-tertiary)", color: "var(--text-secondary)" }}>
-                The philosophy
-              </button>
-            )}
-          </div>
-        </section>
-      )}
-
-      {/* ================================================================ */}
-      {/* Vault Path                                                       */}
-      {/* ================================================================ */}
+  // Set once and then left alone, so it sits low — except when it is the
+  // reason this page opened: no working vault yet, and nothing else matters.
+  const vaultFirst = !vaultStatus?.exists || !vaultStatus?.has_para;
+  const vaultSection = (
       <section
         className="rounded-xl p-5 sm:p-6"
         style={{ backgroundColor: "var(--bg-secondary)", border: "1px solid var(--border)" }}
@@ -710,175 +512,217 @@ export default function Settings({
           </div>
         </div>
       </section>
+  );
+
+  return (
+    <div className="space-y-6 pb-8">
+      {/* Flash message */}
+      {message && (
+        <div
+          className="px-4 py-3 rounded-lg text-sm font-medium flex items-center gap-2"
+          style={{
+            backgroundColor: message.type === "ok" ? "var(--accent-bg)" : "var(--red-bg)",
+            color: message.type === "ok" ? "var(--accent)" : "var(--red-text)",
+            border: `1px solid ${message.type === "ok" ? "var(--accent)" : "var(--red-text)"}`,
+          }}
+        >
+          <span>{message.type === "ok" ? "✓" : "✗"}</span>
+          {message.text}
+        </div>
+      )}
+
+      {vaultFirst && vaultSection}
 
       {/* ================================================================ */}
-      {/* Where Nowspace keeps its files                                   */}
+      {/* Appearance + help — both moved off the top bar, which had run out  */}
+      {/* of room on a 360px phone                                          */}
       {/* ================================================================ */}
-      <section
-        className="rounded-xl p-5 sm:p-6"
-        style={{ backgroundColor: "var(--bg-secondary)", border: "1px solid var(--border)" }}
-      >
-        <h2 className="text-base font-semibold mb-1" style={{ color: "var(--text)" }}>
-          Nowspace's files
-        </h2>
-        <p className="text-xs mb-4" style={{ color: "var(--text-secondary)" }}>
-          Your week, bucket, habits and settings are markdown files in your vault.
-          Where they live is a <em>vault</em> setting, so every installation reading
-          this vault agrees — phone, desktop and server follow automatically.
-        </p>
-
-        <div className="flex items-center gap-2 text-xs mb-1" style={{ color: "var(--text-tertiary)" }}>
-          <span className="font-medium">Folder:</span>
-          <span className="num">{planFolder || "0-Inbox"}/</span>
-        </div>
-        <div className="flex items-center gap-2 text-xs mb-4" style={{ color: "var(--text-tertiary)" }}>
-          <span className="font-medium">Finished weeks:</span>
-          <span className="num">{archiveFolder || "4-Archive/a0-Inbox"}/</span>
-        </div>
-
-        {planFolderTarget && (
-          <>
-            <p className="text-xs mb-3" style={{ color: "var(--text-secondary)" }}>
-              Move them anywhere in the vault — the settings file stays with the
-              tools and records where they went, which is what lets the rest go
-              wherever you like. Finished weeks come too: the archive is named
-              after the folder it archives, so <span className="num">0-Plan</span>{" "}
-              archives to <span className="num">4-Archive/a0-Plan</span>.
-              Nowspace moves its own files only — anything else in the folder stays.
-            </p>
-            <div className="flex items-center gap-2 mb-2">
-              <input
-                type="text"
-                value={moveTarget}
-                onChange={(e) => setMoveTarget(e.target.value)}
-                placeholder={planFolderTarget}
-                spellCheck={false}
-                className="flex-1 px-3 py-1.5 rounded-lg text-xs num outline-none"
-                style={{ backgroundColor: "var(--bg)", border: "1px solid var(--border-strong)", color: "var(--text)" }}
-              />
-            </div>
-            <button
-              onClick={async () => {
-                setMoving(true); setMoveResult(null);
-                try {
-                  const r = await api.movePlanFolder(moveTarget.trim() || planFolderTarget);
-                  // Say what actually happened. "Moved 0 files" while 69
-                  // archived weeks changed folder is technically true and
-                  // completely useless.
-                  const parts: string[] = [];
-                  if (r.moved.length) parts.push(`Moved ${r.moved.length} file${r.moved.length === 1 ? "" : "s"} to ${r.folder}/`);
-                  if (r.archive_moved) parts.push(`archived weeks to ${r.archive_folder}/`);
-                  if (r.settings_renamed) parts.push(`settings to ${r.settings_file}`);
-                  setMoveResult({ ok: true, text: parts.length
-                    ? parts.join(", ").replace(/^./, (c) => c.toUpperCase()) + "."
-                    : "Everything is already where it should be." });
-                  const fresh = await api.getSettings();
-                  setPlanFolder(fresh.plan_folder || "");
-                  setArchiveFolder(fresh.archive_folder || "");
-                  setVaultPath(fresh.vault_path);
-                } catch (e) {
-                  setMoveResult({ ok: false, text: e instanceof Error ? e.message : "Move failed" });
-                } finally { setMoving(false); }
-              }}
-              disabled={moving}
-              className="px-3 py-1.5 rounded-lg text-xs font-medium transition-colors disabled:opacity-50"
-              style={{ backgroundColor: "var(--accent-bg)", color: "var(--text-active)" }}
-            >
-              {moving ? "Moving…" : `Move to ${(moveTarget.trim() || planFolderTarget)}/`}
-            </button>
-            <p className="text-[11px] mt-2" style={{ color: "var(--text-tertiary)" }}>
-              Update your other installations first — an older one keeps writing the
-              folder it knows.
-            </p>
-          </>
-        )}
-
-        {moveResult && (
-          <p className="text-xs mt-3" style={{ color: moveResult.ok ? "var(--green-text)" : "var(--red-text)" }}>
-            {moveResult.text}
+      {(onThemeChange || onOpenGuide) && (
+        <section
+          className="rounded-xl p-5 sm:p-6"
+          style={{ backgroundColor: "var(--bg-secondary)", border: "1px solid var(--border)" }}
+        >
+          <h2 className="text-base font-semibold mb-1" style={{ color: "var(--text)" }}>
+            Appearance &amp; help
+          </h2>
+          <p className="text-xs mb-3" style={{ color: "var(--text-secondary)" }}>
+            Text size and theme are kept on this device only. System follows whatever your
+            device is set to, switching with it through the day.
           </p>
-        )}
-      </section>
-
-      {/* ================================================================ */}
-      {/* Diary                                                            */}
-      {/* ================================================================ */}
-      <section
-        className="rounded-xl p-5 sm:p-6"
-        style={{ backgroundColor: "var(--bg-secondary)", border: "1px solid var(--border)" }}
-      >
-        <h2 className="text-base font-semibold mb-1" style={{ color: "var(--text)" }}>
-          Diary
-        </h2>
-        <p className="text-xs mb-3" style={{ color: "var(--text-secondary)" }}>
-          Vault folder for daily diary files (<span className="num">&lt;date&gt; diary.md</span>).
-          Shown as a Diary button in day view; leave empty to hide the feature.
-          Stored in the Nowspace configuration file, shared by every installation.
-        </p>
-        <div className="flex items-center gap-2">
-          <input
-            type="text"
-            value={diaryFolder}
-            onChange={(e) => { setDiaryFolder(e.target.value); setDiaryFolderSaved(false); }}
-            onKeyDown={(e) => { if (e.key === "Enter") { api.saveDiaryFolder(diaryFolder.trim()).then(() => setDiaryFolderSaved(true)).catch(() => flash("err", "Failed to save diary folder")); } }}
-            placeholder="2-Areas/Personal/Diary"
-            className="flex-1 min-w-0 text-sm px-3 py-2 rounded-lg num outline-none focus:ring-1 focus:ring-[var(--accent)]"
-            style={{ backgroundColor: "var(--bg)", color: "var(--text)", border: "1px solid var(--border)" }}
-          />
-          <button
-            onClick={() => api.saveDiaryFolder(diaryFolder.trim()).then(() => setDiaryFolderSaved(true)).catch(() => flash("err", "Failed to save diary folder"))}
-            className="px-3 py-2 rounded-lg text-sm font-medium text-on-accent shrink-0"
-            style={{ backgroundColor: "var(--accent)" }}
-          >
-            {diaryFolderSaved ? "Saved ✓" : "Save"}
-          </button>
-        </div>
-      </section>
-
-      {/* ================================================================ */}
-      {/* Funnel                                                           */}
-      {/* ================================================================ */}
-      <section
-        className="rounded-xl p-5 sm:p-6"
-        style={{ backgroundColor: "var(--bg-secondary)", border: "1px solid var(--border)" }}
-      >
-        <h2 className="text-base font-semibold mb-1" style={{ color: "var(--text)" }}>
-          Funnel
-        </h2>
-        <p className="text-xs mb-3" style={{ color: "var(--text-secondary)" }}>
-          The Shaping limit is what makes it a priority list rather than a pile — raise it
-          reluctantly. The evening cutoff hides open problems from the Slate before sleep.
-          Stored in the Nowspace configuration file, shared by every installation.
-        </p>
-        <div className="flex items-center gap-3 flex-wrap">
-          <label className="flex items-center gap-1.5 text-xs" style={{ color: "var(--text-secondary)" }}>
-            Shaping limit
-            <span className="flex items-center gap-1">
-              <button type="button" onClick={() => { const v = Math.max(1, funnelLimit - 1); setFunnelLimit(v); setFunnelSaved(false); }}
-                className="px-2 py-1 rounded-lg text-sm" style={{ background: "var(--bg-tertiary)", color: "var(--text-secondary)" }}>−</button>
-              <span className="w-8 text-center text-sm" style={{ color: "var(--text)" }}>{funnelLimit}</span>
-              <button type="button" onClick={() => { const v = Math.min(10, funnelLimit + 1); setFunnelLimit(v); setFunnelSaved(false); }}
-                className="px-2 py-1 rounded-lg text-sm" style={{ background: "var(--bg-tertiary)", color: "var(--text-secondary)" }}><Icon name="add" size={14} /></button>
+          {/* Text size — kept on this device only, like the theme. Several
+              devices can share one Nowspace and still each have their own. */}
+          <div className="flex items-center gap-2 flex-wrap mb-4">
+            <span className="text-xs" style={{ color: "var(--text-secondary)" }}>Text size</span>
+            <div className="flex items-center gap-1">
+              <button onClick={() => setUiScale(uiScale - scaleStep)} disabled={uiScale <= scaleMin}
+                className="w-7 h-7 rounded-lg text-sm font-medium disabled:opacity-40"
+                style={{ background: "var(--bg-tertiary)", color: "var(--text-secondary)" }}
+                title="Smaller" aria-label="Smaller text">−</button>
+              <span className="text-xs num w-12 text-center" style={{ color: "var(--text)" }}>{uiScale}%</span>
+              <button onClick={() => setUiScale(uiScale + scaleStep)} disabled={uiScale >= scaleMax}
+                className="w-7 h-7 rounded-lg text-sm font-medium disabled:opacity-40"
+                style={{ background: "var(--bg-tertiary)", color: "var(--text-secondary)" }}
+                title="Bigger" aria-label="Bigger text">+</button>
+              {uiScale !== 100 && (
+                <button onClick={() => setUiScale(100)}
+                  className="px-2 py-1 rounded-lg text-[10px]"
+                  style={{ background: "var(--bg-tertiary)", color: "var(--text-secondary)" }}>Reset</button>
+              )}
+            </div>
+            <span className="text-[10px]" style={{ color: "var(--text-tertiary)" }}>
+              {isDesktopApp()
+                ? "⌘ + and ⌘ − adjust this too. This device only."
+                : "Your browser's own zoom (⌘/Ctrl + and −) does the same and is remembered per site. This device only."}
             </span>
-          </label>
-          <label className="flex items-center gap-1.5 text-xs" style={{ color: "var(--text-secondary)" }}>
-            Evening cutoff
-            <input
-              type="time" value={funnelCutoff}
-              onChange={(e) => { setFunnelCutoff(e.target.value); setFunnelSaved(false); }}
-              className="text-sm px-2 py-1.5 rounded-lg outline-none focus:ring-1 focus:ring-[var(--accent)]"
-              style={{ backgroundColor: "var(--bg)", color: "var(--text)", border: "1px solid var(--border)" }}
-            />
-          </label>
+          </div>
+          {onThemeChange && (
+            <div className="flex items-center gap-2 flex-wrap mb-4">
+              <span className="text-xs" style={{ color: "var(--text-secondary)" }}>Theme</span>
+              {([["light", "Light", "theme-light"], ["dark", "Dark", "theme-dark"], ["system", "System", null]] as const).map(([id, label, icon]) => (
+                <button
+                  key={id}
+                  onClick={() => onThemeChange(id)}
+                  className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-medium transition-colors ${
+                    theme === id ? "bg-theme-active text-theme-active" : ""
+                  }`}
+                  style={theme !== id ? { background: "var(--bg-tertiary)", color: "var(--text-secondary)" } : undefined}
+                >
+                  {icon && <Icon name={icon} size={14} />}{label}
+                </button>
+              ))}
+            </div>
+          )}
+          <div className="flex items-center gap-2 flex-wrap">
+            <span className="text-xs" style={{ color: "var(--text-secondary)" }}>Help</span>
+            {onOpenGuide && (
+              /* () => : React hands the click event to the first argument,
+                 so this was calling onOpenGuide(MouseEvent) — the guide got
+                 an event object where it expected a section name. */
+              <button onClick={() => onOpenGuide()}
+                className="px-2.5 py-1.5 rounded-lg text-xs font-medium transition-colors"
+                style={{ background: "var(--bg-tertiary)", color: "var(--text-secondary)" }}>
+                The guide
+              </button>
+            )}
+            {onOpenTour && (
+              <button onClick={onOpenTour}
+                className="px-2.5 py-1.5 rounded-lg text-xs font-medium transition-colors"
+                style={{ background: "var(--bg-tertiary)", color: "var(--text-secondary)" }}>
+                Take the tour
+              </button>
+            )}
+            {onOpenPhilosophy && (
+              <button onClick={onOpenPhilosophy}
+                className="px-2.5 py-1.5 rounded-lg text-xs font-medium transition-colors"
+                style={{ background: "var(--bg-tertiary)", color: "var(--text-secondary)" }}>
+                The philosophy
+              </button>
+            )}
+          </div>
+        </section>
+      )}
+
+      {/* ================================================================ */}
+      {/* Contexts                                                         */}
+      {/* ================================================================ */}
+      <section
+        className="rounded-xl p-5 sm:p-6"
+        style={{ backgroundColor: "var(--bg-secondary)", border: "1px solid var(--border)" }}
+      >
+        <div className="flex items-center justify-between mb-1">
+          <h2 className="text-base font-semibold" style={{ color: "var(--text)" }}>
+            Contexts
+          </h2>
+          {/* One status element: the button label narrates the state */}
           <button
-            onClick={() => api.saveFunnelSettings({ binding_limit: funnelLimit, evening_cutoff: funnelCutoff })
-              .then(() => setFunnelSaved(true)).catch(() => flash("err", "Failed to save funnel settings"))}
-            className="px-3 py-2 rounded-lg text-sm font-medium text-on-accent shrink-0"
-            style={{ backgroundColor: "var(--accent)" }}
+            onClick={() => saveContexts(ctxRows)}
+            disabled={ctxSaving || !ctxDirty}
+            className="px-3 py-1 rounded-lg text-xs font-medium"
+            style={ctxDirty
+              ? { backgroundColor: "var(--accent)", color: "var(--on-accent)" }
+              : { backgroundColor: "var(--bg-tertiary)", color: "var(--text-secondary)", border: "1px solid var(--border)" }}
+            title={ctxDirty ? "Save changes (Enter in a field also saves)" : "All changes saved"}
           >
-            {funnelSaved ? "Saved ✓" : "Save"}
+            {ctxSaving ? "Saving…" : ctxDirty ? "Save changes" : "Saved ✓"}
           </button>
         </div>
+        <p className="text-xs mb-4" style={{ color: "var(--text-secondary)" }}>
+          Stored in the Nowspace configuration file in the vault, shared by every installation. Each context has a single-letter tag
+          (used as <span className="num">@w</span> in task text) and a list of task group prefixes.
+          Unknown tags typed in tasks (e.g. <span className="num">@f</span>) are created automatically —
+          rename them here. Work, volunteer and personal are built in; ungrouped tasks are personal.
+        </p>
+
+        <div className="space-y-2 mb-3">
+          <div className="flex items-center gap-2 px-3 text-[10px] uppercase tracking-wide" style={{ color: "var(--text-tertiary)" }}>
+            <span className="w-10">Tag</span>
+            <span className="w-28">Name</span>
+            <span className="flex-1">Groups (comma-separated)</span>
+          </div>
+          {ctxRows.map((row, i) => {
+            const isCore = ["work", "volunteer", "personal"].includes(row.name);
+            const update = (patch: Partial<CtxRow>) => {
+              setCtxRows((prev) => prev.map((r, j) => (j === i ? { ...r, ...patch } : r)));
+              setCtxDirty(true);
+            };
+            return (
+              <div
+                key={i}
+                className="flex items-center gap-2 px-3 py-2 rounded-lg"
+                style={{ backgroundColor: "var(--bg)", border: "1px solid var(--border)" }}
+              >
+                <div className="w-10 flex items-center">
+                  <span style={{ color: "var(--text-tertiary)" }} className="text-xs">@</span>
+                  <input
+                    type="text"
+                    value={row.abbrev}
+                    maxLength={1}
+                    onKeyDown={(e) => { if (e.key === "Enter") saveContexts(ctxRows); }}
+                    onChange={(e) => update({ abbrev: e.target.value.toLowerCase() })}
+                    className="w-6 px-1 py-1 rounded text-xs num text-center"
+                    style={{ backgroundColor: "var(--bg-secondary)", color: "var(--text)", border: "1px solid var(--border)" }}
+                  />
+                </div>
+                <input
+                  type="text"
+                  value={row.name}
+                  disabled={isCore}
+                  onKeyDown={(e) => { if (e.key === "Enter") saveContexts(ctxRows); }}
+                  onChange={(e) => update({ name: e.target.value.toLowerCase() })}
+                  className="w-28 px-2 py-1 rounded text-xs capitalize disabled:opacity-60"
+                  style={{ backgroundColor: "var(--bg-secondary)", color: "var(--text)", border: "1px solid var(--border)" }}
+                />
+                <input
+                  type="text"
+                  value={row.groups}
+                  placeholder={row.name === "personal" ? "everything unmapped is personal" : "e.g. arratech, wallet"}
+                  onKeyDown={(e) => { if (e.key === "Enter") saveContexts(ctxRows); }}
+                  onChange={(e) => update({ groups: e.target.value })}
+                  className="flex-1 min-w-0 px-2 py-1 rounded text-xs num"
+                  style={{ backgroundColor: "var(--bg-secondary)", color: "var(--text)", border: "1px solid var(--border)" }}
+                />
+                {!isCore && (
+                  <button
+                    onClick={() => { setCtxRows((prev) => prev.filter((_, j) => j !== i)); setCtxDirty(true); }}
+                    className="text-xs px-1"
+                    style={{ color: "var(--text-tertiary)" }}
+                    title="Remove context"
+                    aria-label="Remove context"
+                  >
+                    <Icon name="delete" size={14} />
+                  </button>
+                )}
+              </div>
+            );
+          })}
+        </div>
+        <button
+          onClick={() => { setCtxRows((prev) => [...prev, { abbrev: "", name: "", groups: "" }]); setCtxDirty(true); }}
+          className="text-xs px-3 py-1.5 rounded-lg"
+          style={{ backgroundColor: "var(--bg)", border: "1px solid var(--border)", color: "var(--text-secondary)" }}
+        >
+          + Add context
+        </button>
       </section>
 
       {/* ================================================================ */}
@@ -920,62 +764,37 @@ export default function Settings({
       </section>
 
       {/* ================================================================ */}
-      {/* Agent areas (handoff)                                            */}
+      {/* Diary                                                            */}
       {/* ================================================================ */}
       <section
         className="rounded-xl p-5 sm:p-6"
         style={{ backgroundColor: "var(--bg-secondary)", border: "1px solid var(--border)" }}
       >
         <h2 className="text-base font-semibold mb-1" style={{ color: "var(--text)" }}>
-          Agent areas
+          Diary
         </h2>
         <p className="text-xs mb-3" style={{ color: "var(--text-secondary)" }}>
-          One area, one agent, one body of material. The root folder is the boundary the
-          conformance check enforces. The binding is only a label — keys, mounts and egress
-          rules live outside Nowspace, where they're actually enforceable. Areas without a
-          binding simply can't dispatch, and most never will.
+          Vault folder for daily diary files (<span className="num">&lt;date&gt; diary.md</span>).
+          Shown as a Diary button in day view; leave empty to hide the feature.
+          Stored in the Nowspace configuration file, shared by every installation.
         </p>
-        <div className="space-y-2">
-          {agentAreas.map((a, i) => (
-            <div key={i} className="grid grid-cols-2 sm:grid-cols-5 gap-1.5 items-center">
-              {([["name", "name"], ["root", "2-Areas/Customer"], ["agent_binding", "binding label"],
-                 ["proposals_path", "proposals folder"], ["transcripts_path", "transcripts folder"]] as const).map(([field, ph]) => (
-                <input key={field} type="text" value={a[field] ?? ""} placeholder={ph}
-                  onChange={(e) => {
-                    setAreasSaved(false);
-                    setAgentAreas((prev) => prev.map((x, j) => (j === i ? { ...x, [field]: e.target.value } : x)));
-                  }}
-                  className="text-xs px-2 py-1.5 rounded-lg num outline-none focus:ring-1 focus:ring-[var(--accent)]"
-                  style={{ backgroundColor: "var(--bg)", color: "var(--text)", border: a.valid === false ? "1px solid var(--red-text)" : "1px solid var(--border)" }}
-                />
-              ))}
-              <button onClick={() => { setAgentAreas((prev) => prev.filter((_, j) => j !== i)); setAreasSaved(false); }}
-                className="text-xs text-[var(--red-text)] hover:text-[var(--red-text)] justify-self-start">remove</button>
-            </div>
-          ))}
-          <div className="flex items-center gap-2">
-            <button
-              onClick={() => setAgentAreas((prev) => [...prev, { name: "", root: "", agent_binding: "", proposals_path: "", transcripts_path: "" }])}
-              className="px-3 py-1.5 rounded-lg text-xs font-medium"
-              style={{ background: "var(--bg-tertiary)", color: "var(--text-secondary)" }}
-            >
-              + Add area
-            </button>
-            <button
-              onClick={() => api.saveHandoffAreas(agentAreas)
-                .then((r) => { setAgentAreas(r.areas); setAreasSaved(true); })
-                .catch(() => flash("err", "Failed to save areas"))}
-              className="px-3 py-1.5 rounded-lg text-xs font-medium text-on-accent"
-              style={{ backgroundColor: "var(--accent)" }}
-            >
-              {areasSaved ? "Saved ✓" : "Save areas"}
-            </button>
-          </div>
-          <p className="text-[10px]" style={{ color: "var(--text-tertiary)" }}>
-            Proposals and transcripts folders must sit under the area root (they inherit its
-            boundary). Leave them empty for the <span className="num">_agent/proposals</span> and{" "}
-            <span className="num">_agent/transcripts</span> defaults.
-          </p>
+        <div className="flex items-center gap-2">
+          <input
+            type="text"
+            value={diaryFolder}
+            onChange={(e) => { setDiaryFolder(e.target.value); setDiaryFolderSaved(false); }}
+            onKeyDown={(e) => { if (e.key === "Enter") { api.saveDiaryFolder(diaryFolder.trim()).then(() => setDiaryFolderSaved(true)).catch(() => flash("err", "Failed to save diary folder")); } }}
+            placeholder="2-Areas/Personal/Diary"
+            className="flex-1 min-w-0 text-sm px-3 py-2 rounded-lg num outline-none focus:ring-1 focus:ring-[var(--accent)]"
+            style={{ backgroundColor: "var(--bg)", color: "var(--text)", border: "1px solid var(--border)" }}
+          />
+          <button
+            onClick={() => api.saveDiaryFolder(diaryFolder.trim()).then(() => setDiaryFolderSaved(true)).catch(() => flash("err", "Failed to save diary folder"))}
+            className="px-3 py-2 rounded-lg text-sm font-medium text-on-accent shrink-0"
+            style={{ backgroundColor: "var(--accent)" }}
+          >
+            {diaryFolderSaved ? "Saved ✓" : "Save"}
+          </button>
         </div>
       </section>
 
@@ -1147,108 +966,295 @@ export default function Settings({
         </div>
       </section>
 
+      {!vaultFirst && vaultSection}
+
       {/* ================================================================ */}
-      {/* Contexts                                                         */}
+      {/* Where Nowspace keeps its files                                   */}
       {/* ================================================================ */}
       <section
         className="rounded-xl p-5 sm:p-6"
         style={{ backgroundColor: "var(--bg-secondary)", border: "1px solid var(--border)" }}
       >
-        <div className="flex items-center justify-between mb-1">
-          <h2 className="text-base font-semibold" style={{ color: "var(--text)" }}>
-            Contexts
-          </h2>
-          {/* One status element: the button label narrates the state */}
-          <button
-            onClick={() => saveContexts(ctxRows)}
-            disabled={ctxSaving || !ctxDirty}
-            className="px-3 py-1 rounded-lg text-xs font-medium"
-            style={ctxDirty
-              ? { backgroundColor: "var(--accent)", color: "var(--on-accent)" }
-              : { backgroundColor: "var(--bg-tertiary)", color: "var(--text-secondary)", border: "1px solid var(--border)" }}
-            title={ctxDirty ? "Save changes (Enter in a field also saves)" : "All changes saved"}
-          >
-            {ctxSaving ? "Saving…" : ctxDirty ? "Save changes" : "Saved ✓"}
-          </button>
-        </div>
+        <h2 className="text-base font-semibold mb-1" style={{ color: "var(--text)" }}>
+          Nowspace's files
+        </h2>
         <p className="text-xs mb-4" style={{ color: "var(--text-secondary)" }}>
-          Stored in the Nowspace configuration file in the vault, shared by every installation. Each context has a single-letter tag
-          (used as <span className="num">@w</span> in task text) and a list of task group prefixes.
-          Unknown tags typed in tasks (e.g. <span className="num">@f</span>) are created automatically —
-          rename them here. Work, volunteer and personal are built in; ungrouped tasks are personal.
+          Your week, bucket, habits and settings are markdown files in your vault.
+          Where they live is a <em>vault</em> setting, so every installation reading
+          this vault agrees — phone, desktop and server follow automatically.
         </p>
 
-        <div className="space-y-2 mb-3">
-          <div className="flex items-center gap-2 px-3 text-[10px] uppercase tracking-wide" style={{ color: "var(--text-tertiary)" }}>
-            <span className="w-10">Tag</span>
-            <span className="w-28">Name</span>
-            <span className="flex-1">Groups (comma-separated)</span>
-          </div>
-          {ctxRows.map((row, i) => {
-            const isCore = ["work", "volunteer", "personal"].includes(row.name);
-            const update = (patch: Partial<CtxRow>) => {
-              setCtxRows((prev) => prev.map((r, j) => (j === i ? { ...r, ...patch } : r)));
-              setCtxDirty(true);
-            };
-            return (
-              <div
-                key={i}
-                className="flex items-center gap-2 px-3 py-2 rounded-lg"
-                style={{ backgroundColor: "var(--bg)", border: "1px solid var(--border)" }}
-              >
-                <div className="w-10 flex items-center">
-                  <span style={{ color: "var(--text-tertiary)" }} className="text-xs">@</span>
-                  <input
-                    type="text"
-                    value={row.abbrev}
-                    maxLength={1}
-                    onKeyDown={(e) => { if (e.key === "Enter") saveContexts(ctxRows); }}
-                    onChange={(e) => update({ abbrev: e.target.value.toLowerCase() })}
-                    className="w-6 px-1 py-1 rounded text-xs num text-center"
-                    style={{ backgroundColor: "var(--bg-secondary)", color: "var(--text)", border: "1px solid var(--border)" }}
-                  />
-                </div>
-                <input
-                  type="text"
-                  value={row.name}
-                  disabled={isCore}
-                  onKeyDown={(e) => { if (e.key === "Enter") saveContexts(ctxRows); }}
-                  onChange={(e) => update({ name: e.target.value.toLowerCase() })}
-                  className="w-28 px-2 py-1 rounded text-xs capitalize disabled:opacity-60"
-                  style={{ backgroundColor: "var(--bg-secondary)", color: "var(--text)", border: "1px solid var(--border)" }}
-                />
-                <input
-                  type="text"
-                  value={row.groups}
-                  placeholder={row.name === "personal" ? "everything unmapped is personal" : "e.g. arratech, wallet"}
-                  onKeyDown={(e) => { if (e.key === "Enter") saveContexts(ctxRows); }}
-                  onChange={(e) => update({ groups: e.target.value })}
-                  className="flex-1 min-w-0 px-2 py-1 rounded text-xs num"
-                  style={{ backgroundColor: "var(--bg-secondary)", color: "var(--text)", border: "1px solid var(--border)" }}
-                />
-                {!isCore && (
-                  <button
-                    onClick={() => { setCtxRows((prev) => prev.filter((_, j) => j !== i)); setCtxDirty(true); }}
-                    className="text-xs px-1"
-                    style={{ color: "var(--text-tertiary)" }}
-                    title="Remove context"
-                    aria-label="Remove context"
-                  >
-                    <Icon name="delete" size={14} />
-                  </button>
-                )}
-              </div>
-            );
-          })}
+        <div className="flex items-center gap-2 text-xs mb-1" style={{ color: "var(--text-tertiary)" }}>
+          <span className="font-medium">Folder:</span>
+          <span className="num">{planFolder || "0-Inbox"}/</span>
         </div>
-        <button
-          onClick={() => { setCtxRows((prev) => [...prev, { abbrev: "", name: "", groups: "" }]); setCtxDirty(true); }}
-          className="text-xs px-3 py-1.5 rounded-lg"
-          style={{ backgroundColor: "var(--bg)", border: "1px solid var(--border)", color: "var(--text-secondary)" }}
-        >
-          + Add context
-        </button>
+        <div className="flex items-center gap-2 text-xs mb-4" style={{ color: "var(--text-tertiary)" }}>
+          <span className="font-medium">Finished weeks:</span>
+          <span className="num">{archiveFolder || "4-Archive/a0-Inbox"}/</span>
+        </div>
+
+        {planFolderTarget && (
+          <>
+            <p className="text-xs mb-3" style={{ color: "var(--text-secondary)" }}>
+              Move them anywhere in the vault — the settings file stays with the
+              tools and records where they went, which is what lets the rest go
+              wherever you like. Finished weeks come too: the archive is named
+              after the folder it archives, so <span className="num">0-Plan</span>{" "}
+              archives to <span className="num">4-Archive/a0-Plan</span>.
+              Nowspace moves its own files only — anything else in the folder stays.
+            </p>
+            <div className="flex items-center gap-2 mb-2">
+              <input
+                type="text"
+                value={moveTarget}
+                onChange={(e) => setMoveTarget(e.target.value)}
+                placeholder={planFolderTarget}
+                spellCheck={false}
+                className="flex-1 px-3 py-1.5 rounded-lg text-xs num outline-none"
+                style={{ backgroundColor: "var(--bg)", border: "1px solid var(--border-strong)", color: "var(--text)" }}
+              />
+            </div>
+            <button
+              onClick={async () => {
+                setMoving(true); setMoveResult(null);
+                try {
+                  const r = await api.movePlanFolder(moveTarget.trim() || planFolderTarget);
+                  // Say what actually happened. "Moved 0 files" while 69
+                  // archived weeks changed folder is technically true and
+                  // completely useless.
+                  const parts: string[] = [];
+                  if (r.moved.length) parts.push(`Moved ${r.moved.length} file${r.moved.length === 1 ? "" : "s"} to ${r.folder}/`);
+                  if (r.archive_moved) parts.push(`archived weeks to ${r.archive_folder}/`);
+                  if (r.settings_renamed) parts.push(`settings to ${r.settings_file}`);
+                  setMoveResult({ ok: true, text: parts.length
+                    ? parts.join(", ").replace(/^./, (c) => c.toUpperCase()) + "."
+                    : "Everything is already where it should be." });
+                  const fresh = await api.getSettings();
+                  setPlanFolder(fresh.plan_folder || "");
+                  setArchiveFolder(fresh.archive_folder || "");
+                  setVaultPath(fresh.vault_path);
+                } catch (e) {
+                  setMoveResult({ ok: false, text: e instanceof Error ? e.message : "Move failed" });
+                } finally { setMoving(false); }
+              }}
+              disabled={moving}
+              className="px-3 py-1.5 rounded-lg text-xs font-medium transition-colors disabled:opacity-50"
+              style={{ backgroundColor: "var(--accent-bg)", color: "var(--text-active)" }}
+            >
+              {moving ? "Moving…" : `Move to ${(moveTarget.trim() || planFolderTarget)}/`}
+            </button>
+            <p className="text-[11px] mt-2" style={{ color: "var(--text-tertiary)" }}>
+              Update your other installations first — an older one keeps writing the
+              folder it knows.
+            </p>
+          </>
+        )}
+
+        {moveResult && (
+          <p className="text-xs mt-3" style={{ color: moveResult.ok ? "var(--green-text)" : "var(--red-text)" }}>
+            {moveResult.text}
+          </p>
+        )}
       </section>
+
+      {/* ================================================================ */}
+      {/* How you work — the switch that decides how much of Nowspace shows */}
+      {/* ================================================================ */}
+      <section
+        className="rounded-xl p-5 sm:p-6"
+        style={{ backgroundColor: "var(--bg-secondary)", border: "1px solid var(--border)" }}
+      >
+        <h2 className="text-base font-semibold mb-1" style={{ color: "var(--text)" }}>
+          How you work
+        </h2>
+        <p className="text-xs mb-3" style={{ color: "var(--text-secondary)" }}>
+          Basic is plain GTD: groups, priorities, horizons, weekdays. Advanced adds the
+          funnel — stages, the shaping question, sizes, the weekly review and the Slate.
+          Basic writes none of that to your vault, and leaves anything already there
+          untouched, so you can switch back and find it as you left it.
+        </p>
+        <div className="flex items-center gap-2 flex-wrap mb-4">
+          {([["basic", "Basic", "Groups, priorities, horizons"],
+             ["advanced", "Advanced", "Adds the funnel and the Slate"]] as const).map(([id, label, hint]) => (
+            <button
+              key={id}
+              onClick={() => {
+                setAppMode(id);
+                api.saveAppSettings({ mode: id })
+                  .then(() => window.dispatchEvent(new CustomEvent("app-mode-changed")))
+                  .catch(() => flash("err", "Could not save the mode"));
+              }}
+              title={hint}
+              className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors ${
+                appMode === id ? "bg-theme-active text-theme-active" : ""
+              }`}
+              style={appMode !== id ? { background: "var(--bg-tertiary)", color: "var(--text-secondary)" } : undefined}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+        {/* Advanced doesn't turn anything on by itself — it reveals the
+            switches. Each carries a ? into the guide, because neither is
+            guessable from its name. Agent handoff is offered only where it
+            is already in use. */}
+        {appMode === "advanced" && (
+        <div className="space-y-2.5">
+        <label className="flex items-start gap-2 text-xs cursor-pointer" style={{ color: "var(--text-secondary)" }}>
+          <input
+            type="checkbox"
+            checked={funnelOn}
+            onChange={(e) => {
+              const on = e.target.checked;
+              setFunnelOn(on);
+              api.saveAppSettings({ funnel: on })
+                .then(() => window.dispatchEvent(new CustomEvent("app-mode-changed")))
+                .catch(() => flash("err", "Could not save the funnel setting"));
+            }}
+            className="mt-0.5"
+          />
+          <span>
+            <span style={{ color: "var(--text)" }}>Funnel</span> — stages, the shaping
+            question, sizes, the weekly review and the Slate. Nothing reaches a weekday
+            until it's Ready.{" "}
+            {onOpenGuide && (
+              <button type="button" onClick={(e) => { e.preventDefault(); onOpenGuide("funnel"); }}
+                className="underline" style={{ color: "var(--accent)" }}>
+                What is this? ?
+              </button>
+            )}
+          </span>
+        </label>
+        {funnelOn && (
+        <div className="pl-6">
+        <p className="text-xs mb-3" style={{ color: "var(--text-secondary)" }}>
+          The Shaping limit is what makes it a priority list rather than a pile — raise it
+          reluctantly. The evening cutoff hides open problems from the Slate before sleep.
+          Stored in the Nowspace configuration file, shared by every installation.
+        </p>
+        <div className="flex items-center gap-3 flex-wrap">
+          <label className="flex items-center gap-1.5 text-xs" style={{ color: "var(--text-secondary)" }}>
+            Shaping limit
+            <span className="flex items-center gap-1">
+              <button type="button" onClick={() => { const v = Math.max(1, funnelLimit - 1); setFunnelLimit(v); setFunnelSaved(false); }}
+                className="px-2 py-1 rounded-lg text-sm" style={{ background: "var(--bg-tertiary)", color: "var(--text-secondary)" }}>−</button>
+              <span className="w-8 text-center text-sm" style={{ color: "var(--text)" }}>{funnelLimit}</span>
+              <button type="button" onClick={() => { const v = Math.min(10, funnelLimit + 1); setFunnelLimit(v); setFunnelSaved(false); }}
+                className="px-2 py-1 rounded-lg text-sm" style={{ background: "var(--bg-tertiary)", color: "var(--text-secondary)" }}><Icon name="add" size={14} /></button>
+            </span>
+          </label>
+          <label className="flex items-center gap-1.5 text-xs" style={{ color: "var(--text-secondary)" }}>
+            Evening cutoff
+            <input
+              type="time" value={funnelCutoff}
+              onChange={(e) => { setFunnelCutoff(e.target.value); setFunnelSaved(false); }}
+              className="text-sm px-2 py-1.5 rounded-lg outline-none focus:ring-1 focus:ring-[var(--accent)]"
+              style={{ backgroundColor: "var(--bg)", color: "var(--text)", border: "1px solid var(--border)" }}
+            />
+          </label>
+          <button
+            onClick={() => api.saveFunnelSettings({ binding_limit: funnelLimit, evening_cutoff: funnelCutoff })
+              .then(() => setFunnelSaved(true)).catch(() => flash("err", "Failed to save funnel settings"))}
+            className="px-3 py-2 rounded-lg text-sm font-medium text-on-accent shrink-0"
+            style={{ backgroundColor: "var(--accent)" }}
+          >
+            {funnelSaved ? "Saved ✓" : "Save"}
+          </button>
+        </div>
+        </div>
+        )}
+        {handoffInUse && (
+        <label className="flex items-start gap-2 text-xs cursor-pointer" style={{ color: "var(--text-secondary)" }}>
+          <input
+            type="checkbox"
+            checked={handoffOn}
+            onChange={(e) => {
+              const on = e.target.checked;
+              setHandoffOn(on);
+              api.saveAppSettings({ handoff: on })
+                .then(() => window.dispatchEvent(new CustomEvent("app-mode-changed")))
+                .catch(() => flash("err", "Could not save the handoff setting"));
+            }}
+            className="mt-0.5"
+          />
+          <span>
+            <span style={{ color: "var(--text)" }}>Agent handoff</span> — dispatch work to an
+            agent and check what comes back. Off unless you turn it on, or you already have
+            agent areas configured.{" "}
+            {onOpenGuide && (
+              <button type="button" onClick={(e) => { e.preventDefault(); onOpenGuide("handoff"); }}
+                className="underline" style={{ color: "var(--accent)" }}>
+                What is this? ?
+              </button>
+            )}
+          </span>
+        </label>
+        )}
+        </div>
+        )}
+      </section>
+
+      {/* ================================================================ */}
+      {/* Agent areas (handoff)                                            */}
+      {/* ================================================================ */}
+      {handoffInUse && (
+      <section
+        className="rounded-xl p-5 sm:p-6"
+        style={{ backgroundColor: "var(--bg-secondary)", border: "1px solid var(--border)" }}
+      >
+        <h2 className="text-base font-semibold mb-1" style={{ color: "var(--text)" }}>
+          Agent areas
+        </h2>
+        <p className="text-xs mb-3" style={{ color: "var(--text-secondary)" }}>
+          One area, one agent, one body of material. The root folder is the boundary the
+          conformance check enforces. The binding is only a label — keys, mounts and egress
+          rules live outside Nowspace, where they're actually enforceable. Areas without a
+          binding simply can't dispatch, and most never will.
+        </p>
+        <div className="space-y-2">
+          {agentAreas.map((a, i) => (
+            <div key={i} className="grid grid-cols-2 sm:grid-cols-5 gap-1.5 items-center">
+              {([["name", "name"], ["root", "2-Areas/Customer"], ["agent_binding", "binding label"],
+                 ["proposals_path", "proposals folder"], ["transcripts_path", "transcripts folder"]] as const).map(([field, ph]) => (
+                <input key={field} type="text" value={a[field] ?? ""} placeholder={ph}
+                  onChange={(e) => {
+                    setAreasSaved(false);
+                    setAgentAreas((prev) => prev.map((x, j) => (j === i ? { ...x, [field]: e.target.value } : x)));
+                  }}
+                  className="text-xs px-2 py-1.5 rounded-lg num outline-none focus:ring-1 focus:ring-[var(--accent)]"
+                  style={{ backgroundColor: "var(--bg)", color: "var(--text)", border: a.valid === false ? "1px solid var(--red-text)" : "1px solid var(--border)" }}
+                />
+              ))}
+              <button onClick={() => { setAgentAreas((prev) => prev.filter((_, j) => j !== i)); setAreasSaved(false); }}
+                className="text-xs text-[var(--red-text)] hover:text-[var(--red-text)] justify-self-start">remove</button>
+            </div>
+          ))}
+          <div className="flex items-center gap-2">
+            <button
+              onClick={() => setAgentAreas((prev) => [...prev, { name: "", root: "", agent_binding: "", proposals_path: "", transcripts_path: "" }])}
+              className="px-3 py-1.5 rounded-lg text-xs font-medium"
+              style={{ background: "var(--bg-tertiary)", color: "var(--text-secondary)" }}
+            >
+              + Add area
+            </button>
+            <button
+              onClick={() => api.saveHandoffAreas(agentAreas)
+                .then((r) => { setAgentAreas(r.areas); setAreasSaved(true); })
+                .catch(() => flash("err", "Failed to save areas"))}
+              className="px-3 py-1.5 rounded-lg text-xs font-medium text-on-accent"
+              style={{ backgroundColor: "var(--accent)" }}
+            >
+              {areasSaved ? "Saved ✓" : "Save areas"}
+            </button>
+          </div>
+          <p className="text-[10px]" style={{ color: "var(--text-tertiary)" }}>
+            Proposals and transcripts folders must sit under the area root (they inherit its
+            boundary). Leave them empty for the <span className="num">_agent/proposals</span> and{" "}
+            <span className="num">_agent/transcripts</span> defaults.
+          </p>
+        </div>
+      </section>
+      )}
 
       {/* ================================================================ */}
       {/* Folder Browser Modal (shared)                                    */}

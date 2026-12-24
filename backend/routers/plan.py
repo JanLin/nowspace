@@ -9,14 +9,13 @@ from pathlib import Path
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel
 
-from backend.agents.obsidian_reader import scan_vault, scan_vault_with_carryover, scan_goals, get_day_type, parse_week_plan
-from backend.agents.prioritiser import prioritise_tasks
+from backend.agents.obsidian_reader import scan_vault, scan_goals, parse_week_plan
 from backend.config import config, SETTINGS_FILE_NAME, SETTINGS_SEARCH_FOLDERS
 from backend import vault_io as _vault_io, plan_readme
 from backend.plan_readme import README_NAME
 from backend.vault_io import is_conflict_copy
 from backend.models import (
-    ApproveRequest, PlanResponse, Task, WeekPlanResponse, SaveWeekRequest,
+    Task, WeekPlanResponse, SaveWeekRequest,
     BucketResponse, BucketSaveRequest, BucketMoveRequest, BucketTask,
     BUCKET_SCHEMA_VERSION,
 )
@@ -70,8 +69,6 @@ def _stamp_vault_schema() -> None:
         config.stamp_bucket_schema(BUCKET_SCHEMA_VERSION)
     except OSError:
         pass  # marker upkeep never blocks a save
-from backend.session import create_session, get_session
-from backend.utils.memory_manager import read_memory, append_weekly_log
 
 
 def _current_week_info() -> tuple[int, int]:
@@ -548,87 +545,8 @@ async def debug_plan():
         "os_listdir": os.listdir(str(vault))[:10] if vault.exists() else [],
         "total_tasks": len(raw_tasks),
         "pending_tasks": len(pending),
-        "api_key_set": bool(os.environ.get("ANTHROPIC_API_KEY")),
         "sample": [{"text": t.text, "context": t.context} for t in pending[:5]],
     }
-
-
-@router.get("", response_model=PlanResponse)
-async def get_plan(target_date: Optional[str] = None):
-    """Scan Obsidian vault, prioritise tasks, return plan for approval.
-
-    Optional query param `target_date` (YYYY-MM-DD) to load a specific day.
-    Defaults to today.
-    """
-    if target_date:
-        try:
-            selected = date.fromisoformat(target_date)
-        except ValueError:
-            raise HTTPException(status_code=400, detail=f"Invalid date format: {target_date}")
-    else:
-        selected = date.today()
-
-    # Read vault (with carryover from previous days)
-    raw_tasks, carryover_tasks = scan_vault_with_carryover(config.vault_path, selected)
-
-    # Split into pending and completed
-    pending_tasks = [t for t in raw_tasks if not t.done]
-    completed_tasks = [t for t in raw_tasks if t.done]
-
-    # Read memory for context
-    memory = read_memory(config.memory_path)
-
-    # Prioritise pending only
-    prioritised = await prioritise_tasks(pending_tasks, memory)
-
-    # Create session
-    session = create_session(prioritised)
-
-    return PlanResponse(
-        session_id=session.session_id,
-        date=selected.isoformat(),
-        day_type=get_day_type(selected),
-        tasks=prioritised,
-        completed=completed_tasks,
-        carryover=carryover_tasks,
-        summary=f"{len(prioritised)} tasks prioritised for {selected.strftime('%A')}",
-    )
-
-
-@router.post("/approve")
-async def approve_plan(req: ApproveRequest):
-    """Approve the plan (optionally with edits) and log to memory."""
-    session = get_session(req.session_id)
-    if not session:
-        raise HTTPException(status_code=404, detail="Session not found")
-
-    # Apply edits if provided
-    if req.tasks is not None:
-        session.tasks = req.tasks
-
-    session.approved = True
-
-    # Build plan summary for log
-    plan_lines = []
-    for t in session.tasks:
-        plan_lines.append(f"[{t.priority}] {t.text}")
-    plan_summary = "\n".join(plan_lines)
-
-    log_entry = f"- Plan output:\n{_indent(plan_summary)}\n- Completed:\n- Notes:"
-    append_weekly_log(config.memory_path, log_entry, replace=True)
-
-    return {"status": "approved", "session_id": req.session_id}
-
-
-@router.post("/start-session")
-async def start_session():
-    """Create an approved coaching session from today's tasks in the vault."""
-    today_tasks, _carryover = scan_vault_with_carryover(config.vault_path)
-    if not today_tasks:
-        raise HTTPException(status_code=400, detail="No tasks found for today")
-    session = create_session(today_tasks)
-    session.approved = True
-    return {"session_id": session.session_id, "task_count": len(today_tasks)}
 
 
 @router.get("/goals")
@@ -1282,7 +1200,9 @@ async def carry_forward_tasks(req: CarryForwardRequest):
             "focused": item.focused,
             "waiting": item.waiting,
         }
-        _insert_in_group_run(tasks, type(tasks[0])(**new_task) if tasks else new_task, task_text)
+        # Always a Task: a bare dict in an empty day keeps its steps as dicts
+        # too, and the writer reads them as objects.
+        _insert_in_group_run(tasks, Task(**new_task), task_text)
 
     # Now rewrite the file with the added tasks
     _rewrite_week_file(plan_file, original, result)
@@ -1611,7 +1531,7 @@ def _format_tasks_grouped(tasks: list) -> list[str]:
     Tasks with a prefix like 'Rotary: do X' are grouped under '* Rotary:' with
     indented sub-items. Ungrouped tasks are written as flat lines.
     Writes tasks in their actual order, creating contiguous group sections so
-    the saved file matches the displayed order in the Coach UI.
+    the saved file matches the displayed order.
     Priority sequence numbers (A1, A2, B1, etc.) are computed and saved.
     """
     # Compute per-priority sequence numbers (A1, A2, B1, C1, C2...)
@@ -1658,10 +1578,6 @@ def _format_tasks_grouped(tasks: list) -> list[str]:
         current_group = group
 
     return lines
-
-
-def _indent(text: str, prefix: str = "  ") -> str:
-    return "\n".join(f"{prefix}{line}" for line in text.split("\n"))
 
 
 # ── Bucket helpers ──────────────────────────────────────────────

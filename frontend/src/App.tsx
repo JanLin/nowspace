@@ -126,8 +126,14 @@ export default function App() {
   // the Slate): it opens rendered, to be read, rather than split for editing.
   const [previewOnOpen, setPreviewOnOpen] = useState<string | null>(null);
 
+  // A double-click on a note's tab, or on it in the vault list: open it to
+  // write in. The clicks that lead up to it clear the last ask, so a repeat
+  // counts as new and coming back to the tab later does not.
+  const [editAsk, setEditAsk] = useState<string | null>(null);
+
   const showNote = (path: string, name: string) => {
     setView("notes");
+    setEditAsk(null);
     if (!noteTabs.some((t) => t.path === path)) setPreviewOnOpen(path);
     setActiveNote(path);
     lastSeen.current.set(path, ++seenTick.current);
@@ -151,6 +157,7 @@ export default function App() {
 
   const selectNote = (path: string) => {
     setPreviewOnOpen(null);
+    setEditAsk(null);
     setActiveNote(path);
     lastSeen.current.set(path, ++seenTick.current);
   };
@@ -198,7 +205,6 @@ export default function App() {
   };
   const [vaultReady, setVaultReady] = useState<boolean | null>(null); // null = checking
   const [backendUp, setBackendUp] = useState(false);
-  const [coachEnabled, setCoachEnabled] = useState(true);
   const [slowStart, setSlowStart] = useState(false);
 
   // Wait for the backend before mounting anything that fetches. The desktop
@@ -255,8 +261,6 @@ export default function App() {
   useEffect(() => {
     if (!backendUp) return;
     api.getSettings().then((s) => {
-      const coach = s.coach_enabled !== false;
-      setCoachEnabled(coach);
       if (s.funnel?.evening_cutoff) setEveningCutoff(s.funnel.evening_cutoff);
       // Restore the shared note strip once — a later load must not stamp on
       // tabs opened since, and never triggers a write of what we just read
@@ -270,9 +274,7 @@ export default function App() {
           restored.forEach((t) => lastSeen.current.set(t.path, ++seenTick.current));
         }
       }
-      // Readiness is about the vault alone. It used to also require an API
-      // key whenever the coach was enabled — with the key panel gone from
-      // Settings that would strand you on a page with nothing to fix.
+      // Readiness is about the vault alone
       if (s.vault_status.exists && s.vault_status.has_para) {
         setVaultReady(true);
       } else {
@@ -476,7 +478,6 @@ export default function App() {
               // view used last. The compass, not the tab, is "today".
               if (v === "week") window.dispatchEvent(new CustomEvent(PLAN_OPEN_EVENT));
             }}
-            hideCoach={!coachEnabled}
             onSearch={() => setSearchOpen(true)}
             onSettings={() => setView("settings")}
             theme={theme}
@@ -605,6 +606,7 @@ export default function App() {
               activePath={activeNote}
               maxOpen={maxOpenNotes}
               onSelect={selectNote}
+              onEdit={setEditAsk}
               onClose={closeNote}
               onTogglePin={togglePinNote}
               onReorder={reorderNotes}
@@ -624,6 +626,7 @@ export default function App() {
                     onStatus={setNoteStatus}
                     onOpenFolder={showVaultFolder}
                     startInPreview={previewOnOpen === activeNote}
+                    editRequested={editAsk === activeNote}
                     active={view === "notes"}
                   />
                 ) : (
@@ -646,6 +649,7 @@ export default function App() {
                     onClose={() => setVaultOpen(false)}
                     stateRef={notesVaultStateRef}
                     onOpenNote={showNote}
+                    onEditNote={setEditAsk}
                     /* Only when a note is actually open to receive it —
                        otherwise the + would be a button that does nothing */
                     onInsertLink={activeNote
@@ -670,7 +674,6 @@ export default function App() {
           <div className={view === "goals" ? "max-w-3xl mx-auto" : "hidden"}>
             <Goals />
           </div>
-          {/* Coach + Dashboard are parked — see the note in Nav.tsx */}
           {/* Registered surfaces, in the same hidden-div pattern as the
               built-ins so a tab keeps its state while you work elsewhere.
               Each one is wrapped: an extension that throws costs its own tab

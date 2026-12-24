@@ -17,7 +17,6 @@ RUN pip install --no-cache-dir -r requirements.txt
 # Copy backend and config files
 COPY backend/ ./backend/
 COPY config.yaml.example ./config.yaml
-COPY system_prompt.md ./
 
 # Extensions listed in backend/addons.py, if this image is built with any.
 # Empty in the baseline image, which is the one that ships: an extension is
@@ -27,11 +26,6 @@ COPY system_prompt.md ./
 
 # Copy built frontend
 COPY --from=frontend-build /build/dist ./frontend/dist/
-
-# Memory directory — usually volume-mounted; the backend handles a
-# missing agent_memory.md (memory/ is gitignored, so it cannot be COPYed:
-# clean clones don't have it)
-RUN mkdir -p memory
 
 # Starter vault — copied into the mounted vault on first run when empty
 COPY ["docs/demo/Plan Week.md", "./starter-vault/Plan Week.md"]

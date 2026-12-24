@@ -6,6 +6,14 @@ import { installDragAutoScroll } from "./dragScroll";
 // Extensions register here, before the first render. Empty in the baseline.
 import "./addons.generated";
 
+// iOS zooms the page in on any field with text under 16px and stays there,
+// with the left of the page cut off. A maximum scale stops that and nothing
+// else: Safari ignores it for pinching. Only there, because Android obeys it.
+if (/iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1)) {
+  const viewport = document.querySelector<HTMLMetaElement>('meta[name="viewport"]');
+  if (viewport) viewport.content += ", maximum-scale=1";
+}
+
 // One listener for every drag in the app — tasks, groups, bucket and carry
 // rows — so a drag can reach past the edge of the screen.
 installDragAutoScroll();

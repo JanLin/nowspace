@@ -55,7 +55,6 @@ function TabIcon({ icon, size }: { icon: IconName | string; size: number }) {
 export default function Nav({
   current,
   onChange,
-  hideCoach = false,
   onSearch,
   onSettings,
   theme,
@@ -66,7 +65,6 @@ export default function Nav({
    *  the compass, not the Plan tab. */
   current: View | null;
   onChange: (v: View) => void;
-  hideCoach?: boolean;
   onSearch?: () => void;
   onSettings: () => void;
   theme: Theme;
@@ -86,8 +84,6 @@ export default function Nav({
     // keeping the ambient surface out of the working navigation.
     { id: "notes", icon: "notes", name: "Notes", order: BUILT_IN_ORDER.notes },
     { id: "habits", icon: "habits", name: "Habits", order: BUILT_IN_ORDER.habits },
-    // Coach + Dashboard are parked (hidden even with an API key configured);
-    // re-enable by restoring their entries here and the panels in App.tsx.
   ];
 
   // Registered surfaces whose switch is on. Empty in the baseline, which is
@@ -97,8 +93,7 @@ export default function Nav({
     .map((s) => ({ id: s.id as View, icon: SURFACE_ICON[s.id] ?? s.icon, name: s.name, order: s.order ?? 80 }));
 
   const tabs = [...builtIn, ...extra]
-    .sort((a, b) => a.order - b.order)
-    .filter((tab) => !(hideCoach && (tab.id === "coaching" || tab.id === "dashboard")));
+    .sort((a, b) => a.order - b.order);
 
   return phone
     ? <PhoneNav tabs={tabs} current={current} onChange={onChange} onSearch={onSearch}

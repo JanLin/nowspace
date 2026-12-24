@@ -55,46 +55,6 @@ class Task(BaseModel):
     clean_text: str = ""  # Task text with [[...]] stripped out
 
 
-class PlanResponse(BaseModel):
-    session_id: str
-    date: str
-    day_type: str  # "weekday" or "weekend"
-    tasks: List[Task]
-    completed: List[Task] = []
-    carryover: List[Task] = []  # uncompleted tasks from previous days
-    summary: str = ""
-
-
-class ApproveRequest(BaseModel):
-    session_id: str
-    tasks: Optional[List[Task]] = None  # optional edits
-
-
-class CoachRequest(BaseModel):
-    session_id: str
-
-
-class CoachRespondRequest(BaseModel):
-    session_id: str
-    message: str
-
-
-class CoachResponse(BaseModel):
-    session_id: str
-    message: str
-    session_complete: bool = False
-
-
-class MemoryUpdateRequest(BaseModel):
-    session_id: str
-    summary: str = ""
-
-
-class PillarBalance(BaseModel):
-    name: str
-    score: int
-
-
 class DayTasks(BaseModel):
     day: str  # "monday", "tuesday", etc.
     heading: str = ""  # original heading, e.g. "##### Monday"

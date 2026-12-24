@@ -5,13 +5,13 @@
      short, and keep the download table's asset names in step with the
      stable-named copies the workflow uploads. -->
 
-**Nowspace** is a task planning and coaching tool that works directly on your
+**Nowspace** is a task planning tool that works directly on your
 [Obsidian](https://obsidian.md/) vault. It stores nothing of its own — your
 plan is a markdown file you can read, edit and sync however you already do.
 
 Week planning across day, 3-day and full-week views · a bucket for what isn't
-this week yet · notes and wiki links beside the tasks they belong to · habits,
-time tracking, and coaching questions when you want them.
+this week yet · notes and wiki links beside the tasks they belong to · habits
+and time tracking.
 
 ### Install
 

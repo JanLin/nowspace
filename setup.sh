@@ -27,24 +27,10 @@ fi
 echo "Docker is ready."
 echo ""
 
-# --- 2. Claude API Key ---
-echo "Step 1: Claude API Key"
-echo "  The coaching features use the Claude API."
-echo "  Get a key at: https://console.anthropic.com/"
-echo ""
-read -p "  Enter your Claude API key (or press Enter to skip): " API_KEY
-echo ""
-
-if [ -z "$API_KEY" ]; then
-    echo "  Skipped. Planning features will work, but AI coaching and"
-    echo "  prioritisation will be unavailable until you add a key to .env"
-    echo ""
-fi
-
-# --- 3. Vault Location ---
-echo "Step 2: Obsidian Vault Location"
+# --- 2. Vault Location ---
+echo "Step 1: Obsidian Vault Location"
 echo "  This is the root folder of your Obsidian vault."
-echo "  The coach reads and writes Plan Week.md here."
+echo "  Nowspace reads and writes Plan Week.md here."
 echo ""
 
 while true; do
@@ -70,7 +56,7 @@ while true; do
 done
 echo ""
 
-# --- 4. Create Obsidian folder structure ---
+# --- 3. Create Obsidian folder structure ---
 echo "Setting up vault structure..."
 FOLDERS=("0-Inbox" "1-Projects" "2-Areas" "3-Resources" "4-Archive")
 for folder in "${FOLDERS[@]}"; do
@@ -83,7 +69,7 @@ for folder in "${FOLDERS[@]}"; do
 done
 echo ""
 
-# --- 5. Create example Plan Week.md ---
+# --- 4. Create example Plan Week.md ---
 PLAN_FILE="$VAULT_PATH/0-Inbox/Plan Week.md"
 if [ ! -f "$PLAN_FILE" ]; then
     SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
@@ -95,16 +81,15 @@ else
 fi
 echo ""
 
-# --- 6. Write .env ---
+# --- 5. Write .env ---
 cat > .env << EOF
-ANTHROPIC_API_KEY=$API_KEY
 VAULT_PATH=$VAULT_PATH
 EOF
 echo "  Configuration saved to .env"
 echo ""
 
-# --- 7. Build and start ---
-echo "Building and starting the coach (this may take a minute on first run)..."
+# --- 6. Build and start ---
+echo "Building and starting Nowspace (this may take a minute on first run)..."
 echo ""
 docker compose up --build -d
 
@@ -113,7 +98,7 @@ echo "=========================================="
 echo "  Setup Complete!"
 echo "=========================================="
 echo ""
-echo "  The coach is running at: http://localhost:8000"
+echo "  Nowspace is running at: http://localhost:8000"
 echo ""
 echo "  Next steps:"
 echo "  1. Open http://localhost:8000 in your browser"

@@ -92,7 +92,7 @@ const SECTIONS: { id?: string; title: string; img?: string; imgAlt?: string; img
     title: "Basic or Advanced",
     body: [
       "Settings › How you work decides how much of Nowspace is switched on. Basic is plain GTD: groups, priorities, horizons (n / nw / m) and weekdays — capture something, give it a priority, put it on a day.",
-      "Advanced doesn't switch anything on by itself — it reveals two options, each with a ? that opens the right part of this guide. The Funnel adds stages, the shaping question, t-shirt sizes, the weekly review and the Slate: a way of refusing to schedule work you haven't thought about yet, since nothing reaches a weekday until it's Ready. Agent handoff is the second, and stays off unless you ask for it.",
+      "Advanced doesn't switch anything on by itself — it reveals the Funnel switch, with a ? that opens the right part of this guide. The Funnel adds stages, the shaping question, t-shirt sizes, the weekly review and the Slate: a way of refusing to schedule work you haven't thought about yet, since nothing reaches a weekday until it's Ready.",
       "With the Funnel off — whether you're on Basic, or on Advanced without it — none of its marks are written into your vault, and marks already there are never touched. Your stages, sizes and shaping questions stay in the files, ignored; switch the Funnel back on and they're as you left them.",
     ],
   },
@@ -149,7 +149,7 @@ const SECTIONS: { id?: string; title: string; img?: string; imgAlt?: string; img
     id: "handoff",
     title: "Handing work to an agent",
     body: [
-      "Optional, and off unless you ask for it: Settings › How you work › Advanced, then the Agent handoff switch.",
+      "Only where it's already in use: Settings › How you work › Advanced shows the Agent handoff switch when handoff is on or agent areas are set up. It isn't offered otherwise.",
       "A Bucket item can be handed to an agent for the area it belongs to (the Handoff button, or \"agent\" in an item's badge menu). You attach the notes the agent should read, name what you expect back — a diagnosis, a patch, some options, a critique — and Nowspace checks that everything you named stays inside that one area.",
       "If a note reaches outside the area, through a link or an embed, the handoff isn't available. That isn't strictness for its own sake: the whole point of separating areas is that one customer's material never reaches an agent working for another, and a check you can click past isn't a check.",
       "Captured items can't be handed off. Neither can rehearse items — the value of practice is the effort of recalling, and an answer removes it.",
@@ -193,7 +193,7 @@ const SECTIONS: { id?: string; title: string; img?: string; imgAlt?: string; img
   {
     title: "Settings — your setup, everywhere",
     body: [
-      "Vault location, reference folders, contexts and the diary folder — plus the theme, the text size and this guide, under Appearance & help. The theme also switches from the header: the sun or moon at the right of the tab bar, or Theme under More on a phone. It follows the device until you choose; System in Settings, or in More, makes it follow again. Shared settings live inside the vault itself, so if you sync the vault between machines, every install sees the same configuration. Theme and text size are the exceptions: they stay on the device you set them on, so a phone reading the same Nowspace as your laptop can be larger without making the laptop larger too. In a browser, its own zoom (⌘/Ctrl + and −) does the same thing; the desktop app has no zoom of its own, so ⌘ + and ⌘ − drive this setting instead.",
+      "Vault location, reference folders, contexts and the diary folder — plus the text size, the theme and this guide, at the top under Appearance & help. The theme also switches from the header: the sun or moon at the right of the tab bar, or Theme under More on a phone. It follows the device until you choose; System in Settings, or in More, makes it follow again. Shared settings live inside the vault itself, so if you sync the vault between machines, every install sees the same configuration. Theme and text size are the exceptions: they stay on the device you set them on, so a phone reading the same Nowspace as your laptop can be larger without making the laptop larger too. In a browser, its own zoom (⌘/Ctrl + and −) does the same thing; the desktop app has no zoom of its own, so ⌘ + and ⌘ − drive this setting instead.",
       "Contexts (work / volunteer / personal) let you filter the whole app to one part of life. Tag a task with @w, @v or @p to override its group's context, and @pin surfaces a personal task even while Work is selected.",
     ],
   },
