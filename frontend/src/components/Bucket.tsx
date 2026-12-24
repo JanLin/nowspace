@@ -15,6 +15,7 @@ import {
 } from "./Funnel";
 import HandoffSurface, { DispatchComposer } from "./Handoff";
 import { resolveLink, longPressProps } from "../links";
+import EditInput, { rememberPress } from "./EditInput";
 import { useAppMode } from "../appMode";
 
 // Same annotation as the Plan tab; "-" = unassigned
@@ -148,20 +149,6 @@ function AutoFocusInput({ onSubmit, onCancel, placeholder, className, style }: {
     <input ref={ref} type="text" defaultValue="" autoComplete="off" autoCorrect="off" spellCheck={false}
       onKeyDown={(e) => { if (e.key === "Enter" && !e.nativeEvent.isComposing) submit(); if (e.key === "Escape") onCancel(); }}
       onBlur={submit} placeholder={placeholder} className={className} style={style} />
-  );
-}
-
-function EditInput({ initialValue, onSave, onCancel, className, style }: {
-  initialValue: string; onSave: (v: string) => void; onCancel: () => void; className?: string; style?: React.CSSProperties;
-}) {
-  // Uncontrolled — see AutoFocusInput for the Samsung IME rationale
-  const ref = useRef<HTMLInputElement>(null);
-  useEffect(() => { ref.current?.focus(); ref.current?.select(); }, []);
-  const save = () => { const t = (ref.current?.value || "").trim(); if (t && t !== initialValue) onSave(t); else onCancel(); };
-  return (
-    <input ref={ref} type="text" defaultValue={initialValue} autoComplete="off" autoCorrect="off" spellCheck={false}
-      onKeyDown={(e) => { if (e.key === "Enter" && !e.nativeEvent.isComposing) save(); if (e.key === "Escape") onCancel(); }}
-      onBlur={save} className={className} style={style} />
   );
 }
 
@@ -1770,10 +1757,10 @@ export default function Bucket({ onOpenNote }: { onOpenNote: (path: string, name
                       </span>
                       {editingTask === i ? (
                         <EditInput initialValue={label.replace(WIKI_LINK_RE, "").trim()} onSave={(nt) => editTask(i, nt)} onCancel={() => setEditingTask(null)}
-                          className="flex-1 text-xs px-1 py-0.5 border rounded outline-none focus:ring-1 focus:ring-[var(--accent)]"
+                          className="flex-1 -mx-[5px] -my-[3px] text-xs leading-snug px-1 py-0.5 border rounded outline-none focus:ring-1 focus:ring-[var(--accent)]"
                           style={{ borderColor: "var(--border-strong)", background: "var(--bg)", color: "var(--text)" }} />
                       ) : (
-                        <span onClick={() => setEditingTask(i)} className="flex-1 leading-snug cursor-text hover:text-theme-active" style={{ color: "var(--text)" }}>{displayLabel}</span>
+                        <span onClick={(e) => { rememberPress(e); setEditingTask(i); }} className="flex-1 leading-snug cursor-text hover:text-theme-active" style={{ color: "var(--text)" }}>{displayLabel}</span>
                       )}
                       {links.length > 0 && (
                         <button {...linkIconProps(i, parseGroup(t.text).group, links)}
@@ -2149,9 +2136,9 @@ export default function Bucket({ onOpenNote }: { onOpenNote: (path: string, name
                       {/* Task text */}
                       {editingTask === originalIdx ? (
                         <EditInput initialValue={displayLabel} onSave={(t) => editTask(originalIdx, t)} onCancel={() => setEditingTask(null)}
-                          className="flex-1 text-sm px-1.5 py-0.5 border rounded outline-none focus:ring-1 focus:ring-[var(--accent)]" style={{ borderColor: 'var(--border-strong)', background: 'var(--bg)', color: 'var(--text)' }} />
+                          className="flex-1 -mx-[7px] -my-[3px] text-sm px-1.5 py-0.5 border rounded outline-none focus:ring-1 focus:ring-[var(--accent)]" style={{ borderColor: 'var(--border-strong)', background: 'var(--bg)', color: 'var(--text)' }} />
                       ) : (
-                        <span onClick={() => setEditingTask(originalIdx)}
+                        <span onClick={(e) => { rememberPress(e); setEditingTask(originalIdx); }}
                           className={`flex-1 min-w-0 [overflow-wrap:anywhere] text-sm cursor-text hover:text-theme-active ${task.focused ? "font-bold" : ""}`}
                           style={{ color: 'var(--text)' }}>
                           {renderWikiText(displayLabel, onOpenNote)}
@@ -2326,10 +2313,10 @@ export default function Bucket({ onOpenNote }: { onOpenNote: (path: string, name
                                   initialValue={sub.text}
                                   onSave={(t) => editSubtask(originalIdx, si, t)}
                                   onCancel={() => setEditingSubtask(null)}
-                                  className="flex-1 text-xs px-1 py-0.5 border border-[var(--amber-border)] rounded outline-none focus:ring-1 focus:ring-[var(--amber-text)]" style={{ background: 'var(--bg)', color: 'var(--text)' }} />
+                                  className="flex-1 -mx-[5px] -my-[3px] text-xs px-1 py-0.5 border border-[var(--amber-border)] rounded outline-none focus:ring-1 focus:ring-[var(--amber-text)]" style={{ background: 'var(--bg)', color: 'var(--text)' }} />
                               ) : (
                                 <span
-                                  onClick={(e) => { e.stopPropagation(); if (!sub.done) setEditingSubtask({ taskIdx: originalIdx, subIdx: si }); }}
+                                  onClick={(e) => { e.stopPropagation(); if (!sub.done) { rememberPress(e); setEditingSubtask({ taskIdx: originalIdx, subIdx: si }); } }}
                                   className={`flex-1 ${sub.done ? "line-through" : "cursor-text hover:text-[var(--amber-text)]"}`}
                                   style={{ color: sub.done ? 'var(--text-tertiary)' : 'var(--text-secondary)' }}
                                 >{sub.text}</span>

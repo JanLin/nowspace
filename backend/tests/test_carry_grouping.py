@@ -107,3 +107,27 @@ def test_an_ungrouped_task_is_unaffected(planned, client):
     assert "ring the dentist" in monday, monday
     assert monday.count("* Rotary:") == 1, monday
     assert monday.count("* Admin:") == 1, monday
+
+
+def test_a_group_with_steps_lands_in_an_empty_day(planned, client):
+    """Moving a whole group to next week sends several tasks at once, often to
+    a day with nothing in it. The first used to go in as a bare dict there,
+    and a task with steps then failed the write with a 500."""
+    plan = planned / "Plan Week.md"
+    plan.write_text(plan.read_text(encoding="utf-8").replace(
+        "\n#### Notes\n", "\n##### Tue 2\n\n#### Notes\n"), encoding="utf-8")
+
+    def task(text, steps=()):
+        return {"text": text, "day": "tuesday", "focused": False, "waiting": False,
+                "priority": "B", "subtasks": [{"text": s, "done": False} for s in steps]}
+
+    r = client.post("/plan/carry-forward", json={
+        "tasks": [task("Club: first", ["ring the hall"]), task("Club: second"),
+                  task("Club: third", ["one", "two"])],
+        "offset": 0,
+    })
+    assert r.status_code == 200, r.text
+    tuesday = plan.read_text(encoding="utf-8").split("##### Tue 2", 1)[1].split("#### Notes", 1)[0]
+    assert tuesday.count("* Club:") == 1, tuesday
+    order = [tuesday.index(w) for w in ("first", "ring the hall", "second", "third", "one", "two")]
+    assert order == sorted(order), tuesday

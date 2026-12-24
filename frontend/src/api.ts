@@ -63,35 +63,6 @@ export interface Task {
   clean_text: string;
 }
 
-export interface PlanResponse {
-  session_id: string;
-  date: string;
-  day_type: string;
-  tasks: Task[];
-  completed: Task[];
-  carryover: Task[];
-  summary: string;
-}
-
-export interface CoachResponse {
-  session_id: string;
-  message: string;
-  session_complete: boolean;
-}
-
-export interface PillarBalance {
-  name: string;
-  score: number;
-}
-
-export interface MemoryResponse {
-  pillars: string[];
-  pillar_balance: PillarBalance[];
-  patterns: string[];
-  goals: string[];
-  weekly_log: string;
-}
-
 export interface GoalsResponse {
   goals: string[];
 }
@@ -288,9 +259,6 @@ export const api = {
       body: JSON.stringify({ folder }),
     }),
 
-  getPlan: (targetDate?: string) =>
-    request<PlanResponse>(targetDate ? `/plan?target_date=${targetDate}` : "/plan"),
-
   getGoals: () => request<GoalsResponse>("/plan/goals"),
 
   saveGoals: (goals: string[], offset: number = 0) =>
@@ -301,29 +269,6 @@ export const api = {
 
   getPreviousWeekGoals: (currentOffset: number = 0) =>
     request<WeekPlanResponse>(`/plan/week?offset=${currentOffset - 1}`).then(r => r.goals).catch(() => [] as string[]),
-
-  startSession: () =>
-    request<{ session_id: string; task_count: number }>("/plan/start-session", {
-      method: "POST",
-    }),
-
-  approvePlan: (session_id: string, tasks?: Task[]) =>
-    request("/plan/approve", {
-      method: "POST",
-      body: JSON.stringify({ session_id, tasks }),
-    }),
-
-  startCoach: (session_id: string) =>
-    request<CoachResponse>("/coach", {
-      method: "POST",
-      body: JSON.stringify({ session_id }),
-    }),
-
-  respondCoach: (session_id: string, message: string) =>
-    request<CoachResponse>("/coach/respond", {
-      method: "POST",
-      body: JSON.stringify({ session_id, message }),
-    }),
 
   getWeekPlan: (offset: number = 0) =>
     request<WeekPlanResponse>(`/plan/week?offset=${offset}`),
@@ -407,14 +352,6 @@ export const api = {
     request<{ status: string; count: number }>("/plan/carry-forward", {
       method: "POST",
       body: JSON.stringify({ tasks, offset, source_offset: sourceOffset }),
-    }),
-
-  getMemory: () => request<MemoryResponse>("/memory"),
-
-  updateMemory: (session_id: string, summary: string) =>
-    request("/memory/update", {
-      method: "POST",
-      body: JSON.stringify({ session_id, summary }),
     }),
 
   // Vault
@@ -541,7 +478,6 @@ export const api = {
       vault_status: VaultStatus;
       contexts: Record<string, string[]>;
       context_tags: Record<string, string>;
-      coach_enabled?: boolean;
       diary_folder?: string;
       funnel?: FunnelSettings;
       notes?: NotesSettings;

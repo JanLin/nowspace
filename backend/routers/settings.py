@@ -1,6 +1,5 @@
 """Settings API — vault path and reference links configuration."""
 
-import os
 import re
 from pathlib import Path
 from typing import Dict, List, Optional
@@ -29,12 +28,6 @@ class VaultStatus(BaseModel):
     file_count: int
 
 
-class ApiKeyStatus(BaseModel):
-    configured: bool
-    masked: str
-    source: str
-
-
 class SettingsResponse(BaseModel):
     # Where Nowspace keeps its own files, relative to the vault root — a
     # vault setting, so every installation sharing the vault agrees.
@@ -45,10 +38,8 @@ class SettingsResponse(BaseModel):
     vault_root: str
     reference_links: Dict[str, str]
     vault_status: VaultStatus
-    api_key_status: ApiKeyStatus
     contexts: Dict[str, list] = {}
     context_tags: Dict[str, str] = {}
-    coach_enabled: bool = True
     diary_folder: str = ""
     funnel: Dict = {}
     notes: Dict = {}
@@ -116,49 +107,6 @@ class ReferenceLink(BaseModel):
 
 class VaultValidation(BaseModel):
     vault_path: str
-
-
-# ---------------------------------------------------------------------------
-# Helpers — .env file (API key)
-# ---------------------------------------------------------------------------
-
-def _env_file() -> Path:
-    """Find the .env file: ~/.nowspace/.env or project root .env."""
-    home_env = Path.home() / ".nowspace" / ".env"
-    if home_env.exists():
-        return home_env
-    project_env = _config_file().parent / ".env"
-    if project_env.exists():
-        return project_env
-    # Default to ~/.nowspace/.env for new installs
-    return home_env
-
-
-def _get_api_key_status() -> dict:
-    """Check if API key is configured. Never returns the actual key."""
-    # Check env var first (may be set by .env or system)
-    key = os.environ.get("ANTHROPIC_API_KEY", "")
-    if key:
-        # Mask: show first 10 chars + ****
-        masked = key[:7] + "…****" if len(key) > 10 else "****"
-        return {"configured": True, "masked": masked, "source": "environment"}
-
-    # Check .env file
-    env_path = _env_file()
-    if env_path.exists():
-        try:
-            text = env_path.read_text(encoding="utf-8")
-            for line in text.splitlines():
-                line = line.strip()
-                if line.startswith("ANTHROPIC_API_KEY=") and not line.startswith("#"):
-                    val = line.split("=", 1)[1].strip().strip('"').strip("'")
-                    if val:
-                        masked = val[:7] + "…****" if len(val) > 10 else "****"
-                        return {"configured": True, "masked": masked, "source": str(env_path)}
-        except Exception:
-            pass
-
-    return {"configured": False, "masked": "", "source": ""}
 
 
 # ---------------------------------------------------------------------------
@@ -243,7 +191,6 @@ def _write_reference_links(links: Dict[str, str]) -> None:
 @router.get("", response_model=SettingsResponse)
 async def get_settings():
     """Return current settings with vault status."""
-    key_status = _get_api_key_status()
     from backend.routers.plan import MOVE_DESTINATION
     return SettingsResponse(
         plan_folder=config.plan_folder,
@@ -253,10 +200,8 @@ async def get_settings():
         vault_root=str(config.vault_root),
         reference_links=_read_reference_links(),
         vault_status=_vault_status(config.vault_root),
-        api_key_status=ApiKeyStatus(**key_status),
         contexts=config.contexts,
         context_tags=config.context_tags,
-        coach_enabled=config.coach_enabled,
         diary_folder=config.diary_folder,
         funnel=config.funnel,
         notes=config.notes,
@@ -496,14 +441,3 @@ async def browse_folders(path: str = ""):
         "current": str(base),
         "parent": parent if has_parent else None,
     }
-
-
-@router.get("/api-key")
-async def get_api_key_status():
-    """Check if the API key is configured (read-only). Never returns the key.
-
-    The key is provided via the ANTHROPIC_API_KEY environment variable or a
-    .env file (project root, or ~/.nowspace/.env for the desktop app) and is
-    intentionally not settable through the web UI.
-    """
-    return _get_api_key_status()

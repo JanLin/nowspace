@@ -1,7 +1,7 @@
 [package]
 name = "nowspace"
 version = "0.4.14"
-description = "Nowspace - Personal Coaching Agent"
+description = "Nowspace - personal planning on your Obsidian vault"
 authors = ["Jan Lindquist"]
 edition = "2021"
 

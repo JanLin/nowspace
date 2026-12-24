@@ -29,24 +29,10 @@ if %errorlevel% neq 0 (
 echo Docker is ready.
 echo.
 
-REM --- 2. Claude API Key ---
-echo Step 1: Claude API Key
-echo   The coaching features use the Claude API.
-echo   Get a key at: https://console.anthropic.com/
-echo.
-set /p API_KEY="  Enter your Claude API key (or press Enter to skip): "
-echo.
-
-if "!API_KEY!"=="" (
-    echo   Skipped. Planning features will work, but AI coaching and
-    echo   prioritisation will be unavailable until you add a key to .env
-    echo.
-)
-
-REM --- 3. Vault Location ---
-echo Step 2: Obsidian Vault Location
+REM --- 2. Vault Location ---
+echo Step 1: Obsidian Vault Location
 echo   This is the root folder of your Obsidian vault.
-echo   The coach reads and writes Plan Week.md here.
+echo   Nowspace reads and writes Plan Week.md here.
 echo.
 
 :vault_prompt
@@ -67,7 +53,7 @@ if not exist "!VAULT_PATH!" (
 )
 echo.
 
-REM --- 4. Create Obsidian folder structure ---
+REM --- 3. Create Obsidian folder structure ---
 echo Setting up vault structure...
 for %%F in (0-Inbox 1-Projects 2-Areas 3-Resources 4-Archive) do (
     if not exist "!VAULT_PATH!\%%F" (
@@ -79,7 +65,7 @@ for %%F in (0-Inbox 1-Projects 2-Areas 3-Resources 4-Archive) do (
 )
 echo.
 
-REM --- 5. Create example Plan Week.md ---
+REM --- 4. Create example Plan Week.md ---
 if not exist "!VAULT_PATH!\0-Inbox\Plan Week.md" (
     copy "%~dp0templates\Plan Week.md" "!VAULT_PATH!\0-Inbox\Plan Week.md" >nul
     echo   Created example: 0-Inbox\Plan Week.md
@@ -89,16 +75,15 @@ if not exist "!VAULT_PATH!\0-Inbox\Plan Week.md" (
 )
 echo.
 
-REM --- 6. Write .env ---
+REM --- 5. Write .env ---
 (
-    echo ANTHROPIC_API_KEY=!API_KEY!
     echo VAULT_PATH=!VAULT_PATH!
 ) > .env
 echo   Configuration saved to .env
 echo.
 
-REM --- 7. Build and start ---
-echo Building and starting the coach (this may take a minute on first run)...
+REM --- 6. Build and start ---
+echo Building and starting Nowspace (this may take a minute on first run)...
 echo.
 docker compose up --build -d
 
@@ -107,7 +92,7 @@ echo ==========================================
 echo   Setup Complete!
 echo ==========================================
 echo.
-echo   The coach is running at: http://localhost:8000
+echo   Nowspace is running at: http://localhost:8000
 echo.
 echo   Next steps:
 echo   1. Open http://localhost:8000 in your browser

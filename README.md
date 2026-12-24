@@ -1,8 +1,8 @@
-# Nowspace — Personal Coaching Agent
+# Nowspace
 
 ![Version](https://img.shields.io/github/package-json/v/JanLin/nowspace?filename=frontend%2Fpackage.json&label=version&color=4c78dd)
 
-A task planning and coaching tool that reads your [Obsidian](https://obsidian.md/) vault, prioritises tasks using AI, and helps you stay focused through coaching questions.
+A task planning tool that works directly on your [Obsidian](https://obsidian.md/) vault: your plan is a markdown file you can read and edit without it.
 
 ![Day view — work, volunteer and personal contexts side by side](docs/screenshots/planning-day-view.png)
 
@@ -30,13 +30,12 @@ A task planning and coaching tool that reads your [Obsidian](https://obsidian.md
 ## What It Does
 
 - **Reads your Obsidian vault** — Parses `Plan Week.md` with daily task lists, groups, and subtasks
-- **Prioritises tasks** — Uses Claude AI to assign A/B/C priorities based on your goals and patterns
+- **Priorities** — Mark tasks A, B or C and keep the list in that order
 - **Week planning** — Day view, Mon-Fri, full week, and weekend views with drag-and-drop reordering
 - **Bucket list** — Park tasks you want to do later and pull them into any day
 - **White elephant breakdown** — Break down hard-to-start tasks into small steps (click the elephant icon)
-- **Coaching** — AI-powered coaching questions to help you reflect and stay on track
 - **Notes & references** — Scratchpad with wiki-link support and reference file browser
-- **Settings** — Configure vault path, API key, and reference groups from the app
+- **Settings** — Configure vault path and reference groups from the app
 - **Saves back to Obsidian** — All changes sync back to your markdown files
 
 ## Download Desktop App
@@ -73,10 +72,7 @@ Or browse all releases: [github.com/JanLin/nowspace/releases](https://github.com
 
 1. Open the app — on first launch it will open the **Settings** tab
 2. **Set your Obsidian vault path** — browse to your vault folder (the app auto-detects the PARA structure)
-3. **Enter your Claude API key** — get one at [console.anthropic.com](https://console.anthropic.com/) (keys start with `sk-ant-`)
-4. Once configured, the app switches to the **Plan** tab and loads your week
-
-Your API key is stored locally in `~/.nowspace/.env` and is never sent anywhere except the Anthropic API.
+3. Once configured, the app switches to the **Plan** tab and loads your week
 
 ## Run with Docker
 
@@ -86,7 +82,6 @@ Run Nowspace as a web app using Docker, without installing Python or Node.js.
 
 - [Docker](https://docs.docker.com/get-docker/) and Docker Compose
 - An Obsidian vault with PARA folder structure
-- A [Claude API key](https://console.anthropic.com/) (optional — planning works without it)
 
 ### Quick Start
 
@@ -96,7 +91,7 @@ Run Nowspace as a web app using Docker, without installing Python or Node.js.
    git clone git@github.com:JanLin/nowspace.git
    cd nowspace
    cp .env.example .env
-   # Edit .env — set ANTHROPIC_API_KEY and VAULT_PATH
+   # Edit .env — set VAULT_PATH
    ```
 
 2. Start the container:
@@ -181,8 +176,6 @@ Edit `config.yaml`:
   (the mkdir above creates a placeholder; point Syncthing at the same
   path afterwards and the real vault replaces it — no restart needed).
 - `server.host: 127.0.0.1` — only the Tailscale proxy may reach it.
-- `coach_enabled: false` — hides the Coach tab and removes the Anthropic
-  API key requirement; nothing secret needs copying to this machine.
 - Copy your `contexts:` / `context_tags:` / `reference_links:` sections
   from your main machine's config if you use them.
 
@@ -272,7 +265,6 @@ update, and find logs in `~/Library/Logs/nowspace-{server,update}.log`.
 
 - Python 3.9+, Node.js 18+
 - An Obsidian vault with PARA folder structure
-- A [Claude API key](https://console.anthropic.com/) (optional — planning works without it)
 
 ### Setup
 
@@ -288,9 +280,7 @@ update, and find logs in `~/Library/Logs/nowspace-{server,update}.log`.
 2. Configure:
 
    ```bash
-   cp .env.example .env
    cp config.yaml.example config.yaml
-   # Edit .env with your ANTHROPIC_API_KEY
    # Edit config.yaml with your vault path
    ```
 
@@ -417,7 +407,7 @@ Click the elephant to break a hard-to-start task into small, actionable subtasks
 
 ### Waiting (Hourglass)
 
-Click the hourglass when a task is blocked. Waiting tasks show a `WAIT:` prefix in Obsidian and are deprioritised in coaching.
+Click the hourglass when a task is blocked. Waiting tasks show a `WAIT:` prefix in Obsidian.
 
 ## Contexts (Work / Volunteer / Personal)
 
@@ -446,7 +436,6 @@ Pins are deliberately short-lived: completing the task removes `@pin`, and carry
 Settings are managed from the **Settings** tab in the app:
 
 - **Vault path** — path to your Obsidian vault (auto-detects PARA structure)
-- **Claude API key** — stored in `~/.nowspace/.env`, never bundled with the app
 - **Reference groups** — map group names to vault folders for the reference file browser
 
 For development, settings live in `config.yaml` (copy from `config.yaml.example`).
@@ -454,7 +443,7 @@ For development, settings live in `config.yaml` (copy from `config.yaml.example`
 ## Tech Stack
 
 - **Desktop:** [Tauri v2](https://v2.tauri.app/) (Rust + WebView)
-- **Backend:** Python, FastAPI, Claude API (Anthropic SDK), bundled via PyInstaller
+- **Backend:** Python, FastAPI, bundled via PyInstaller
 - **Frontend:** React, TypeScript, Tailwind CSS, Vite
 - **Storage:** Obsidian markdown files (no database)
 

@@ -20,7 +20,7 @@ const VERSION = "v2";
 const ASSETS = `nowspace-assets-${VERSION}`;
 const DATA = `nowspace-data-${VERSION}`;
 const NEVER_CACHE = ["/version.json", "/update-check"];
-const DATA_PREFIXES = ["/plan/", "/time/", "/api/", "/memory", "/health"];
+const DATA_PREFIXES = ["/plan/", "/time/", "/api/", "/health"];
 
 self.addEventListener("install", (e) => {
   // Precache the shell AND the assets it references — on the very first

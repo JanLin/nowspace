@@ -7,7 +7,7 @@ import type { CSSProperties } from "react";
    drawn for Nowspace (focus, add-top, add-bottom). Four were added from
    Lucide after the handoff, named by meaning like the rest: repeat
    (repeat), reference (star), move-selection (scissors), promote
-   (arrow-up). Vite inlines them at
+   (arrow-up); diary (book-open) came later. Vite inlines them at
    build time, so there is no request and no dependency.
 
    Every icon is one colour, currentColor: it takes the colour of the text
@@ -42,6 +42,7 @@ export type IconName =
   | "day-next"
   | "day-previous"
   | "delete"
+  | "diary"
   | "disclosure"
   | "drag"
   | "edit"
