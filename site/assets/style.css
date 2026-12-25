@@ -327,8 +327,18 @@ pre code { background: none; border: none; padding: 0; }
 .file { background: var(--bg); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; }
 .file-name { padding: 8px 16px; border-bottom: 1px solid var(--line); color: var(--text-faint); font-size: 0.875rem; line-height: 22px; }
 .file pre { margin: 0; border: none; border-radius: 0; padding: 16px; font-size: 0.8125rem; line-height: 22px; }
-.file del { color: var(--text-faint); }
-.file ins { text-decoration: none; background: color-mix(in srgb, var(--text) 10%, transparent); border-radius: 4px; }
+/* Beside a clip the lines change when the real file did. The box keeps the
+   height of its longest moment, so nothing below it moves. */
+.file.live pre { min-height: calc(var(--rows) * 22px + 32px); }
+.file.live span { display: block; }
+.file.live span[hidden] { display: none; }
+.file.live i { color: var(--text-faint); }
+.file.live .new { background: color-mix(in srgb, var(--text) 10%, transparent); border-radius: 4px; }
+.file.live .gone { color: var(--text-faint); text-decoration: line-through; }
+@media (prefers-reduced-motion: no-preference) {
+  .file.live .new { animation: line-in 0.5s ease-out; }
+}
+@keyframes line-in { from { opacity: 0; } }
 
 /* How it works: text and file on the left, the clip on the right. */
 .feature { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); grid-template-rows: auto 1fr; gap: 32px 48px; align-items: start; }

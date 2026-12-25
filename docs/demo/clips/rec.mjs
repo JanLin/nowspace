@@ -44,10 +44,14 @@ for(const name of names)for(const theme of themes){const d=demos[name];if(!d){co
  let err;try{await d.setup?.(api)}catch(e){err=e}await sleep(400);const before=files();
  const dir=`${H}/i${N}/f`;fs.rmSync(dir,{recursive:true,force:true});fs.mkdirSync(dir);cur=[];taps=[];marks=[];const fr=[];let run=true;t0=Date.now();mark();
  const cap=(async()=>{while(run){const s=now(),r=await cdp('Page.captureScreenshot',{format:'jpeg',quality:93,clip:{x:cx,y:cy,width:w,height:h,scale:1}});fs.writeFileSync(`${dir}/${fr.length}.jpg`,Buffer.from(r.data,'base64'));fr.push([(s+now())/2,fr.length])}})();
- await sleep(500);if(!err)try{await d.run(api)}catch(e){err=e}await sleep(d.hold??1400);mark();const dur=now();run=false;await cap;drag=false;await sleep(1400);
+ const log=[{t:0,files:before}];let last=before;   // the vault as it really was, moment by moment
+ const watch=(async()=>{while(run){const f=files(),t=now();if(JSON.stringify(f)!==JSON.stringify(last)){log.push({t,files:f});last=f}await sleep(80)}})();
+ await sleep(500);if(!err)try{await d.run(api)}catch(e){err=e}await sleep(d.hold??1400);
+ for(let i=0;i<40&&log.length>1&&now()-log.at(-1).t<1.6;i++)await sleep(100);mark();const dur=now();run=false;await cap;await watch;drag=false;await sleep(1400);
  fr[0][0]=0;fs.writeFileSync(dir+'/frames.json',JSON.stringify({w:1200,h:Math.round(h*scale/2)*2,fps:30,dur,scale,dark:theme==='dark',frames:fr,cur:cur.map(([t,x,y])=>[t,x-cx,y-cy]),taps}));
  const code=await new Promise(r=>spawn(H+'/enc',[dir,`${OUT}/${name}-${theme}.mp4`],{stdio:'inherit'}).on('close',r));
+ fs.writeFileSync(`${OUT}/${name}-${theme}.files.json`,JSON.stringify(log));
  if(marks.length)fs.writeFileSync(`${OUT}/${name}-${theme}.marks.json`,JSON.stringify(marks));
- let msg=`${name} ${theme} ${err?'ERR '+err.message:'ok'} ${dur.toFixed(1)}s ${(fr.length/dur).toFixed(0)}fps enc${code}${marks.length?' '+JSON.stringify(marks):''} ${(fs.statSync(`${OUT}/${name}-${theme}.mp4`).size/1024)|0}KB`;if(err)bad++;
+ let msg=`${name} ${theme} ${err?'ERR '+err.message:'ok'} ${dur.toFixed(1)}s files@${log.slice(1).map(l=>l.t.toFixed(1))}${JSON.stringify(files())===JSON.stringify(last)?'':' LATE'} ${(fr.length/dur).toFixed(0)}fps enc${code}${marks.length?' '+JSON.stringify(marks):''} ${(fs.statSync(`${OUT}/${name}-${theme}.mp4`).size/1024)|0}KB`;if(err)bad++;
  if(theme===themes[0]){const after=files();for(const f of new Set([...Object.keys(before),...Object.keys(after)])){if((before[f]??'')===(after[f]??''))continue;const b=(before[f]??'').split('\n'),a=(after[f]??'').split('\n');msg+=`\n  ${f}`;for(const l of b)if(!a.includes(l))msg+='\n   - '+l;for(const l of a)if(!b.includes(l))msg+='\n   + '+l}}
  console.log(msg)}}finally{chrome.kill()}process.exit(bad?1:0);

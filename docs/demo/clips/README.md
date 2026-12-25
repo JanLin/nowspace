@@ -17,3 +17,8 @@ can record at once; never point one at a real vault. Clip scripts are in
 The demo clock stands at Thursday 24 December 2026, 10:00 (`run.py` for the
 server, `rec.mjs` for the page), so the seed week always matches. The poster is
 the first frame, because clips on the site play by themselves.
+
+The recorder also keeps the vault as it was at every change, in
+`out/<clip>-<theme>.files.json`. `live.py` turns that into the file box beside a
+clip (`live.block(name)` is the HTML), so the lines on the site change when the
+real file did. Record a clip again and its box has to be replaced with it.

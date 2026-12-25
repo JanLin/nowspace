@@ -139,25 +139,19 @@
            stays sharp and can be read on a phone. -->
       <div class="split" style="align-items:start">
         <div>
-          <div class="shot" style="margin-top:0"><img class="for-light" src="assets/plan-light.jpg" width="1200" height="982" alt="The Plan tab: a Thursday with tasks grouped by Acme, Rotary, Family and Health, and the day's notes beside them"><img class="for-dark" src="assets/plan-dark.jpg" width="1200" height="982" alt="The Plan tab: a Thursday with tasks grouped by Acme, Rotary, Family and Health, and the day's notes beside them"></div>
+      <figure class="clip">
+        <video class="for-light" src="assets/clips/addplace-light.mp4" poster="assets/clips/addplace-light.jpg" width="1200" height="906" muted playsinline loop preload="none" aria-label="Adding three tasks, at the top, at the bottom and right after another, shown in the app"></video>
+        <video class="for-dark" src="assets/clips/addplace-dark.mp4" poster="assets/clips/addplace-dark.jpg" width="1200" height="906" muted playsinline loop preload="none" aria-label="Adding three tasks, at the top, at the bottom and right after another, shown in the app"></video>
+        <button type="button"><svg class="to-play" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z"/></svg><svg class="to-pause" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="3" width="5" height="18" rx="1"/><rect x="14" y="3" width="5" height="18" rx="1"/></svg><span>Play</span></button>
+      </figure>
           <p class="caption">What you see in Nowspace. Staged demo data.</p>
         </div>
         <div>
-          <div class="file">
-            <div class="file-name">0-Inbox/Plan Week.md</div>
-            <pre><code>##### Thu 24
-* Acme:
-	- [ ] A1: send integration proposal
-	- [ ] B1: prep demo environment [[Pilot plan]]
-* Rotary:
-	- [ ] B2: confirm exchange host families
-	- [ ] C1: draft newsletter section
-* Family:
-	- [ ] A2: book summer cabin
-* Health:
-	- [ ] C2: evening run 5k</code></pre>
-          </div>
-          <p class="caption">The same day on disk. A task is one <code>- [ ]</code> line. That file <em>is</em> the plan — Nowspace stores nothing of its own.</p>
+      <div class="file live">
+        <div class="file-name">In your vault: Plan Week.md</div>
+        <pre style="--rows:10"><code><span>##### Thu 24</span><span>* Acme:</span><span class="new" data-in="5.5">	- [ ] B1: reply to the kickoff mail</span><span>	- [ ] A1: send integration proposal</span><span data-out="5.5" data-quiet hidden>	- [ ] B1: prep demo environment</span><span data-in="5.5" data-quiet>	- [ ] B2: prep demo environment</span><span class="new" data-in="9.2">	- [ ] B3: call the hosting supplier</span><span>* Rotary:</span><span data-out="5.5" data-quiet hidden>	- [ ] B2: confirm exchange host families</span><span data-in="5.5" data-out="9.2" data-quiet hidden>	- [ ] B3: confirm exchange host families</span><span data-in="9.2" data-quiet>	- [ ] B4: confirm exchange host families</span><span class="new" data-in="12.9">	- [ ] B5: order name badges</span><span>	- [ ] C1: draft newsletter section</span></code></pre>
+      </div>
+          <p class="caption">The same day on disk, changing as you watch. A task is one <code>- [ ]</code> line. That file <em>is</em> the plan — Nowspace stores nothing of its own.</p>
         </div>
       </div>
       <ul class="rows">

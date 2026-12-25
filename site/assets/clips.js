@@ -1,5 +1,6 @@
 /* Clips play as you scroll, like a book whose pictures move: the one nearest
    the middle of the screen plays, muted and looping, and the others wait.
+   The file beside a clip changes at the moment the real file did.
    Each clip has a dark and a light version; the one matching the page plays.
    Pause stops a clip for good until its button is pressed again. For someone
    whose system asks for less motion nothing starts by itself. No library, no
@@ -10,7 +11,18 @@
     var button = el.querySelector("button"), label = button.querySelector("span");
     var videos = [].slice.call(el.querySelectorAll("video"));
     var steps = [].slice.call(document.querySelectorAll('[data-clip="' + el.id + '"] [data-at]'));
+    var box = el.closest(".feature, .split"), lines = box ? [].slice.call(box.querySelectorAll(".file [data-in], .file [data-out]")) : [];
     var c = { stopped: calm };
+    // the file as it was t seconds in: a removed line is struck through for a moment, then gone
+    function file(t) {
+      lines.forEach(function (l) {
+        var quiet = "quiet" in l.dataset, from = +(l.dataset.in || 0), to = +(l.dataset.out || Infinity);
+        l.hidden = t < from || t >= to + (quiet ? 0 : 1.2);
+        l.classList.toggle("gone", !quiet && t >= to);
+        l.classList.toggle("new", !quiet && from > 0 && t >= from && t < to);
+      });
+    }
+    if (!calm) file(0);
     function shown() { return videos.filter(function (v) { return v.offsetParent; })[0] || videos[0]; }
     function state(playing) { el.classList.toggle("playing", playing); label.textContent = playing ? "Pause" : "Play"; }
     // how far the clip's middle is from the screen's, or null when it is mostly out of view
@@ -22,7 +34,7 @@
     };
     c.near = function () { var r = el.getBoundingClientRect(); return r.top < innerHeight * 2 && r.bottom > -innerHeight; };
     c.load = function () { var v = shown(); if (v.preload !== "auto") v.preload = "auto"; };
-    c.play = function () { var v = shown(); if (v.paused) v.play().catch(function () { state(false); }); };
+    c.play = function () { var v = shown(); if (v.paused) v.play().catch(function (e) { state(false); if (e.name === "NotAllowedError") file(1e9); }); };
     c.pause = function () { videos.forEach(function (v) { if (!v.paused) v.pause(); }); };
     c.sync = function () { // the theme changed: carry on from the same moment in the other version
       var v = shown(), was = videos.filter(function (o) { return o !== v && !o.paused; })[0];
@@ -42,6 +54,7 @@
     videos.forEach(function (v) {
       v.addEventListener("play", function () { state(true); });
       v.addEventListener("pause", function () { if (v === shown()) state(false); });
+      v.addEventListener("timeupdate", function () { if (v === shown()) file(v.currentTime); });
       if (steps.length) v.addEventListener("timeupdate", function () {
         if (v !== shown()) return;
         var now = null;
