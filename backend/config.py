@@ -272,7 +272,10 @@ class Config:
 
     @property
     def archive_folder(self) -> str:
-        """Vault-relative folder that finished weeks are moved into."""
+        """Vault-relative folder finished weeks went to before format 5.
+
+        Still read, for a week that has not been brought to Past/ yet, and
+        still the folder extensions archive their own files in."""
         return self._plan_setting("archive_folder", DEFAULT_ARCHIVE_FOLDER)
 
     @property
@@ -308,6 +311,27 @@ class Config:
     def archive_path(self) -> Path:
         """Absolute path of the archive folder."""
         return self.vault_root / self.archive_folder
+
+    # Finished weeks and months live inside the plan folder, so there is no
+    # setting to disagree about and they move when it does (backend/past.py)
+    PAST = "Past"
+
+    @property
+    def past_folder(self) -> str:
+        return f"{self.plan_folder}/{self.PAST}"
+
+    @property
+    def past_weeks_path(self) -> Path:
+        return self.vault_path / self.PAST / "Weeks"
+
+    @property
+    def past_time_path(self) -> Path:
+        return self.vault_path / self.PAST / "Time"
+
+    @property
+    def has_vault_settings(self) -> bool:
+        """Whether the vault's own settings could be read at all."""
+        return bool(self._vault_settings())
 
     def _vault_settings(self) -> dict:
         """Parse the yaml block from the vault settings file (mtime-cached).

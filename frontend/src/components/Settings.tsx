@@ -49,7 +49,7 @@ export default function Settings({
   const [vaultPath, setVaultPath] = useState("");
   const [planFolder, setPlanFolder] = useState("");
   const [planFolderTarget, setPlanFolderTarget] = useState("");
-  const [archiveFolder, setArchiveFolder] = useState("");
+  const [pastFolder, setPastFolder] = useState("");
   const [moving, setMoving] = useState(false);
   const [moveResult, setMoveResult] = useState<{ ok: boolean; text: string } | null>(null);
   const [moveTarget, setMoveTarget] = useState("");
@@ -152,7 +152,7 @@ export default function Settings({
       setPlanFolder(s.plan_folder || "");
       setPlanFolderTarget(s.plan_folder_target || "");
       setMoveTarget(s.plan_folder_target || "");
-      setArchiveFolder(s.archive_folder || "");
+      setPastFolder(s.past_folder || "");
       setReferenceLinks(s.reference_links);
       setVaultStatus(s.vault_status);
       setCtxRows(buildCtxRows(s.contexts || {}, s.context_tags || {}));
@@ -989,8 +989,8 @@ export default function Settings({
           <span className="num">{planFolder || "0-Inbox"}/</span>
         </div>
         <div className="flex items-center gap-2 text-xs mb-4" style={{ color: "var(--text-tertiary)" }}>
-          <span className="font-medium">Finished weeks:</span>
-          <span className="num">{archiveFolder || "4-Archive/a0-Inbox"}/</span>
+          <span className="font-medium">Finished weeks and time logs:</span>
+          <span className="num">{pastFolder || "0-Inbox/Past"}/</span>
         </div>
 
         {planFolderTarget && (
@@ -998,9 +998,8 @@ export default function Settings({
             <p className="text-xs mb-3" style={{ color: "var(--text-secondary)" }}>
               Move them anywhere in the vault — the settings file stays with the
               tools and records where they went, which is what lets the rest go
-              wherever you like. Finished weeks come too: the archive is named
-              after the folder it archives, so <span className="num">0-Plan</span>{" "}
-              archives to <span className="num">4-Archive/a0-Plan</span>.
+              wherever you like. Finished weeks and time logs come too: they
+              are in <span className="num">Past</span>, inside this folder.
               Nowspace moves its own files only — anything else in the folder stays.
             </p>
             <div className="flex items-center gap-2 mb-2">
@@ -1024,14 +1023,14 @@ export default function Settings({
                   // completely useless.
                   const parts: string[] = [];
                   if (r.moved.length) parts.push(`Moved ${r.moved.length} file${r.moved.length === 1 ? "" : "s"} to ${r.folder}/`);
-                  if (r.archive_moved) parts.push(`archived weeks to ${r.archive_folder}/`);
+                  if (r.archive_moved) parts.push(`the archive to ${r.archive_folder}/`);
                   if (r.settings_renamed) parts.push(`settings to ${r.settings_file}`);
                   setMoveResult({ ok: true, text: parts.length
                     ? parts.join(", ").replace(/^./, (c) => c.toUpperCase()) + "."
                     : "Everything is already where it should be." });
                   const fresh = await api.getSettings();
                   setPlanFolder(fresh.plan_folder || "");
-                  setArchiveFolder(fresh.archive_folder || "");
+                  setPastFolder(fresh.past_folder || "");
                   setVaultPath(fresh.vault_path);
                 } catch (e) {
                   setMoveResult({ ok: false, text: e instanceof Error ? e.message : "Move failed" });

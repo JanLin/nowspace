@@ -502,8 +502,8 @@ export default function App() {
               </button>
             </>
           ) : schemaSkew === "vault-newer" ? (
-            <>Another device already writes a newer data format to this vault —
-              update this Nowspace installation before editing the bucket.</>
+            <>Another device has already upgraded this vault. You can read here,
+              but update this Nowspace installation before you edit anything.</>
           ) : (
             <>The Nowspace server on this machine is out of date — update it
               (desktop app: rebuild the backend) before editing the bucket.</>

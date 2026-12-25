@@ -1,7 +1,7 @@
 {
   "name": "nowspace",
   "private": true,
-  "version": "1.0.10",
+  "version": "1.1.0",
   "type": "module",
   "scripts": {
     "addons:generate": "node scripts/generate-addons.mjs",

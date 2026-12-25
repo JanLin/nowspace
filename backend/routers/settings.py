@@ -33,7 +33,7 @@ class SettingsResponse(BaseModel):
     # vault setting, so every installation sharing the vault agrees.
     plan_folder: str = ""
     plan_folder_target: str = ""      # where "move" would put them
-    archive_folder: str = ""
+    past_folder: str = ""             # finished weeks and time logs
     vault_path: str
     vault_root: str
     reference_links: Dict[str, str]
@@ -195,7 +195,7 @@ async def get_settings():
     return SettingsResponse(
         plan_folder=config.plan_folder,
         plan_folder_target=MOVE_DESTINATION,
-        archive_folder=config.archive_folder,
+        past_folder=config.past_folder,
         vault_path=str(config.vault_path),
         vault_root=str(config.vault_root),
         reference_links=_read_reference_links(),

@@ -38,11 +38,10 @@ _OUTRO = """\
 enters the bucket, and moving it into a day is the decision. The week file
 holds the days; the bucket holds everything not in a day yet.
 
-**Finished weeks move to the archive** at the turn of the week — the current
-week file is renamed into the archive folder and a fresh one takes its place.
-Nothing is deleted, and last week is still readable in Obsidian. The archive is
-named after the folder it archives, the way the rest of the vault is: the weeks
-from `0-Plan` live in `4-Archive/a0-Plan`.
+**What is finished moves to `Past`**, a folder inside this one: a week to
+`Past/Weeks` at the turn of the week, a time log to `Past/Time` at the turn of
+the month. Nothing is deleted. Nowspace still reads them, when you page back to
+an old week or look up an earlier month, and so can you, in Obsidian.
 
 **Configuration is shared, not per-device.** `Plan Week Configuration.md`
 syncs with the vault, so every installation reading this vault — desktop,
@@ -59,9 +58,8 @@ its funnel state, and a task that loses its `~i` token becomes a new task.
 ## If you move this folder
 
 Settings → *Nowspace's files* moves them and records where they went, so every
-installation reading this vault follows. `plan.folder` and
-`plan.archive_folder` in the configuration file are what it writes, as paths
-relative to the vault root.
+installation reading this vault follows, `Past` included. `plan.folder` in the
+configuration file is what it writes, as a path relative to the vault root.
 
 The configuration file itself does not move with them. It lives with the tool
 files, in one of two places the app knows to look, and that is exactly what
@@ -89,7 +87,7 @@ def _rows() -> list[tuple[str, str, str]]:
     return [
         (plan,
          "This week's plan: a heading per day, tasks beneath it.",
-         "Rewritten as you plan; archived whole at the turn of the week."),
+         "Rewritten as you plan; moves to `Past/Weeks` at the turn of the week."),
         (f"{stem} - YYYY-wkNN.md",
          "Next week, when you start planning ahead of the turn.",
          "Becomes this week's file at the turn."),
@@ -113,7 +111,7 @@ def _rows() -> list[tuple[str, str, str]]:
          "Append-only history. Nothing reads it back; delete it if you like."),
         ("Time Log - YYYY-MM.md",
          "Tracked time, one file per month.",
-         "One new file a month, kept indefinitely."),
+         "Moves to `Past/Time` when the month is over, kept indefinitely."),
         (README_NAME,
          "This file.",
          "Regenerated when the folder or file names change."),
@@ -128,9 +126,9 @@ def render() -> str:
         lines.append(f"| `{name}` | {what} | {life} |")
     lines += [
         "",
-        f"All of the above live in **`{config.plan_folder}/`**, and finished "
-        f"weeks are archived to **`{config.archive_folder}/`** — both relative "
-        "to the vault root.",
+        f"All of the above live in **`{config.plan_folder}/`**, and what is "
+        f"finished in **`{config.past_folder}/`** — both relative to the "
+        "vault root.",
         "",
         _OUTRO,
     ]

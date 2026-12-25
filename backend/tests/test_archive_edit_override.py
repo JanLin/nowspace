@@ -75,7 +75,7 @@ def test_a_past_week_accepts_a_save_that_asks(moved_plan, client):
 def test_the_override_cannot_conjure_a_week_that_was_never_archived(moved_plan, client):
     r = client.post("/plan/save-week", json={"days": DAYS, "offset": -3, "allow_archive": True})
     assert r.status_code == 404
-    assert "4-Archive/a0-Plan" in r.json()["detail"]
+    assert "0-Plan/Past/Weeks" in r.json()["detail"]
 
 
 def test_day_notes_follow_the_same_rule(moved_plan, client):

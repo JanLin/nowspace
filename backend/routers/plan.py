@@ -12,6 +12,7 @@ from pydantic import BaseModel
 from backend.agents.obsidian_reader import scan_vault, scan_goals, parse_week_plan
 from backend.config import config, SETTINGS_FILE_NAME, SETTINGS_SEARCH_FOLDERS
 from backend import vault_io as _vault_io, plan_readme
+from backend.past import settle as settle_past
 from backend.plan_readme import README_NAME
 from backend.vault_io import is_conflict_copy
 from backend.models import (
@@ -97,9 +98,14 @@ def _vault_root() -> Path:
 
 
 def _archive_path() -> Path:
-    """Where finished weeks go — a vault setting (plan.archive_folder),
-    defaulting to the 4-Archive/a0-Inbox every vault has used so far."""
+    """Where finished weeks went before format 5 — a vault setting
+    (plan.archive_folder), defaulting to 4-Archive/a0-Inbox."""
     return config.archive_path
+
+
+def _past_week_folders() -> tuple[Path, Path]:
+    """Every folder a finished week can be in, the one it belongs in first."""
+    return config.past_weeks_path, _archive_path()
 
 
 # Inline group teaching: "wallet@w: task" assigns group wallet → the context
@@ -323,31 +329,30 @@ def _learn_and_clean_parsed_days(result: dict) -> None:
 
 def _list_archived_week_files() -> list[tuple[int, int, Path]]:
     """List all archived week files as (year, week, path), sorted newest first."""
-    archive = _archive_path()
-    if not archive.exists():
-        return []
     base = re.escape(config.plan_week_file.replace(".md", ""))
     pattern = re.compile(rf"^{base} - (\d{{4}})-wk(\d{{1,2}})\.md$")
-    found: list[tuple[int, int, Path]] = []
-    for p in archive.iterdir():
-        if not p.is_file():
+    weeks: dict[tuple[int, int], Path] = {}
+    for folder in _past_week_folders():
+        if not folder.is_dir():
             continue
-        m = pattern.match(p.name)
-        if m:
-            found.append((int(m.group(1)), int(m.group(2)), p))
+        for p in sorted(folder.iterdir()):
+            m = pattern.match(p.name)
+            if m and p.is_file():
+                weeks.setdefault((int(m.group(1)), int(m.group(2))), p)
+    found = [(year, week, p) for (year, week), p in weeks.items()]
     found.sort(key=lambda t: (t[0], t[1]), reverse=True)
     return found
 
 
 def _find_archived_week(year: int, week: int) -> Optional[Path]:
     """Find an archived week file, handling both zero-padded and non-padded names."""
-    archive = _archive_path()
     # Try zero-padded first (wk08), then non-padded (wk8)
     base = config.plan_week_file.replace(".md", "")
-    for fmt in [f"{base} - {year}-wk{week:02d}.md", f"{base} - {year}-wk{week}.md"]:
-        p = archive / fmt
-        if p.exists():
-            return p
+    for folder in _past_week_folders():
+        for fmt in [f"{base} - {year}-wk{week:02d}.md", f"{base} - {year}-wk{week}.md"]:
+            p = folder / fmt
+            if p.exists():
+                return p
     return None
 
 
@@ -489,10 +494,10 @@ def _auto_transition_if_needed() -> list[str]:
             log.exception("recurrence credit at week close failed")
 
         # Archive the stale file
-        archive_dir = _archive_path()
+        archive_dir = config.past_weeks_path
         archive_dir.mkdir(parents=True, exist_ok=True)
         archive_file = archive_dir / f"{config.plan_week_file.replace('.md', '')} - {file_year}-wk{file_week:02d}.md"
-        if archive_file.exists():
+        if _find_archived_week(file_year, file_week):
             # Already archived (manual copy?), just remove the stale Plan Week.md
             current_file.unlink()
         else:
@@ -667,6 +672,7 @@ async def get_week_plan(offset: int = 0):
     if offset == 0:
         # Auto-transition if Plan Week.md is from a past week
         _auto_transition_if_needed()
+        settle_past()
         # Recurrence bookkeeping rides the same lazy seam (idempotent)
         from backend.recurrence import run_recurrence_pass
         run_recurrence_pass()
@@ -700,7 +706,7 @@ async def get_week_plan(offset: int = 0):
             # looking in a directory the app had not opened.
             raise HTTPException(
                 status_code=404,
-                detail=f"Archived week {year}-wk{week:02d} not found in {config.archive_folder}",
+                detail=f"Archived week {year}-wk{week:02d} not found in {config.past_folder}/Weeks",
             )
         plan_file = found
 
@@ -738,7 +744,7 @@ async def save_week_plan(req: SaveWeekRequest):
         if not found:
             raise HTTPException(
                 status_code=404,
-                detail=f"Archived week {year}-wk{week:02d} not found in {config.archive_folder}",
+                detail=f"Archived week {year}-wk{week:02d} not found in {config.past_folder}/Weeks",
             )
         plan_file = found
     elif offset == 0:
@@ -1039,7 +1045,7 @@ async def create_next_week():
 async def transition_week():
     """Archive current Plan Week.md and promote next week's file.
 
-    1. Move Plan Week.md → <archive folder>/Plan Week - {year}-wk{week}.md
+    1. Move Plan Week.md → Past/Weeks/Plan Week - {year}-wk{week}.md
     2. If next week file exists in the plan folder, rename to Plan Week.md
     """
     current_file = config.vault_path / config.plan_week_file
@@ -1057,9 +1063,9 @@ async def transition_week():
         arch_year, arch_week = _current_week_info()
 
     # 1. Archive current week
-    archive_dir = _archive_path()
+    archive_dir = config.past_weeks_path
     archive_dir.mkdir(parents=True, exist_ok=True)
-    archive_file = _archive_path() / f"{config.plan_week_file.replace('.md', '')} - {arch_year}-wk{arch_week:02d}.md"
+    archive_file = archive_dir / f"{config.plan_week_file.replace('.md', '')} - {arch_year}-wk{arch_week:02d}.md"
     shutil.move(str(current_file), str(archive_file))
 
     # Funnel: this-week commitments that never completed have slipped
@@ -2690,7 +2696,11 @@ async def move_plan_folder(req: Optional[MovePlanFolderRequest] = None):
         return {"status": "already-there", "folder": folder, "moved": [],
                 "archive_folder": archive_rel, "archive_moved": False}
 
-    files = [] if plan_in_place else _plan_folder_files(src)
+    # Finished weeks and months sit inside the plan folder and go with it
+    files = [] if plan_in_place else [
+        f for d in (src, config.past_weeks_path, config.past_time_path)
+        for f in _plan_folder_files(d)
+    ]
     if not plan_in_place and not files:
         raise HTTPException(status_code=404, detail=f"No Nowspace files found in {src}")
 
@@ -2712,7 +2722,7 @@ async def move_plan_folder(req: Optional[MovePlanFolderRequest] = None):
                             + ", ".join(sorted(unresolved)[:5])),
                 )
 
-    collisions = [f.name for f in files if (dst / f.name).exists()]
+    collisions = [f.name for f in files if (dst / f.relative_to(src)).exists()]
     if collisions:
         raise HTTPException(
             status_code=409,
@@ -2725,7 +2735,8 @@ async def move_plan_folder(req: Optional[MovePlanFolderRequest] = None):
         if files:
             dst.mkdir(parents=True, exist_ok=True)
         for f in files:
-            target = dst / f.name
+            target = dst / f.relative_to(src)
+            target.parent.mkdir(parents=True, exist_ok=True)
             shutil.move(str(f), str(target))
             moved.append((f, target))
         # The whole archive folder in one move — 69 weeks in a mature vault,
@@ -2751,6 +2762,12 @@ async def move_plan_folder(req: Optional[MovePlanFolderRequest] = None):
         config._vault_cfg_cache = None
         config._vault_cfg_mtime = None
         raise HTTPException(status_code=500, detail=f"Move failed and was undone: {exc}")
+
+    for left in (src / config.PAST / "Weeks", src / config.PAST / "Time", src / config.PAST):
+        try:
+            left.rmdir()        # only ever an empty one
+        except OSError:
+            pass
 
     renamed = _tidy_settings_file()
     plan_readme.ensure()

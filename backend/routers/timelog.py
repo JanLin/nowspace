@@ -1,6 +1,7 @@
 """Time tracking: one running entry, month-scoped markdown logs.
 
-Entries live in "Time Log - YYYY-MM.md" next to the Plan Week family:
+Entries live in "Time Log - YYYY-MM.md" next to the Plan Week family, and in
+Past/Time once the month is over (backend/past.py):
 
     # Time Log 2026-07
 
@@ -21,7 +22,7 @@ from typing import Optional
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel
 
-from backend.config import config
+from backend.past import settle, time_log_path
 
 router = APIRouter(prefix="/time", tags=["time"])
 
@@ -46,7 +47,7 @@ def _norm_time(raw: str) -> str:
 
 
 def _month_path(month: str) -> Path:
-    return config.vault_path / f"Time Log - {month}.md"
+    return time_log_path(month)
 
 
 def _current_month() -> str:
@@ -103,7 +104,9 @@ def _load(month: str) -> list[dict]:
 
 
 def _save(month: str, entries: list[dict]) -> None:
-    _month_path(month).write_text(_format_log(month, entries), encoding="utf-8")
+    path = _month_path(month)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(_format_log(month, entries), encoding="utf-8")
 
 
 def _find_running(entries: list[dict]) -> Optional[dict]:
@@ -152,6 +155,7 @@ class UpdateRequest(BaseModel):
 
 @router.get("/log")
 async def get_log(month: Optional[str] = None):
+    settle()
     month = month or _current_month()
     entries = [_with_minutes(e) for e in _load(month)]
     running = _find_running(entries) if month == _current_month() else None

@@ -880,6 +880,8 @@ export default function WeekPlan({ onOpenNote }: { onOpenNote: (path: string, na
   // mid-navigation save/compare can hit the wrong week's file.
   const dataOffsetRef = useRef(0);
   const fetchSeq = useRef(0);
+  /** The last read that finished; behind fetchSeq while one is on its way. */
+  const fetchDone = useRef(0);
   // The calendar day the displayed week was loaded on. The week file's mtime
   // cannot show the calendar moving on, so an app left open across midnight
   // goes on believing last week is this week — and the week it then offers
@@ -970,6 +972,9 @@ export default function WeekPlan({ onOpenNote }: { onOpenNote: (path: string, na
   useEffect(() => {
     const check = async () => {
       if (document.hidden || !data) return;
+      // A week is on its way: checking the one being left would bring it back
+      const seq = fetchSeq.current;
+      if (fetchDone.current !== seq) return;
       // A day has passed since this week was loaded: the highlighted day is
       // wrong, and if a week boundary went with it the whole view is a week
       // behind. Re-read the current week — that read is also what archives
@@ -987,6 +992,7 @@ export default function WeekPlan({ onOpenNote }: { onOpenNote: (path: string, na
       }
       try {
         const r = await api.getWeekModified(dataOffsetRef.current);
+        if (seq !== fetchSeq.current) return;
         // Same rule as the bucket: an unknown baseline means recordMtime
         // failed, and treating that as "unchanged" left the view frozen
         // until a reload. Adopt the reading, then re-read once.
@@ -1705,7 +1711,7 @@ export default function WeekPlan({ onOpenNote }: { onOpenNote: (path: string, na
       if (seq !== fetchSeq.current) return;
       setError(e instanceof Error ? e.message : "Failed to load week plan");
     } finally {
-      if (seq === fetchSeq.current) setLoading(false);
+      if (seq === fetchSeq.current) { fetchDone.current = seq; setLoading(false); }
     }
   };
 

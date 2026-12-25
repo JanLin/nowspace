@@ -386,10 +386,12 @@ differs between them. In `Plan Week Configuration.md`:
 ```yaml
 plan:
   folder: 0-Inbox                     # default; where the Plan Week files live
-  archive_folder: 4-Archive/a0-Inbox  # default; where finished weeks go
 ```
 
-Both are relative to the vault root. Change them and move the files together,
+It is relative to the vault root. Finished weeks and time logs are inside it,
+in `Past/Weeks` and `Past/Time`: Nowspace moves them there by itself at the
+turn of the week and the month. (`archive_folder`, where weeks went before
+1.1.0, is still read.) Change the folder and move the files together,
 and make sure every installation is on a release that understands the setting
 first — an older one keeps writing the folder it knows.
 
