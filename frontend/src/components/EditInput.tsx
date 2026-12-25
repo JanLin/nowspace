@@ -51,10 +51,12 @@ export function wordAround(text: string, at: number): [number, number] {
   ];
 }
 
-/** Call from the onClick that opens the field, while the text is still there. */
-export function rememberPress(e: React.MouseEvent) {
+/** Call from the onClick that opens the field, while the text is still there.
+ *  True if this click was already a double one, see `touches`. */
+export function rememberPress(e: React.MouseEvent): boolean {
   const hit = textAt(e);
   pressed = hit && { text: hit.node.textContent ?? "", offset: hit.offset, at: Date.now(), twice: tappedTwice() };
+  return tappedTwice();
 }
 
 /** The press as a position in the raw text, or its end when that can't be
@@ -68,10 +70,14 @@ function pressedCaret(value: string): number {
   return Math.max(0, Math.min(value.length, start + p.offset - lead));
 }
 
-export default function EditInput({ initialValue, onSave, onCancel, className, style }: {
+export default function EditInput({ initialValue, onSave, onCancel, onDouble, className, style }: {
   initialValue: string;
   onSave: (text: string) => void;
   onCancel: () => void;
+  /** A double press on the text that opened this field, where that means
+   *  something other than editing (a new line below). Without it, the word
+   *  pressed is selected. */
+  onDouble?: () => void;
   className?: string;
   style?: React.CSSProperties;
 }) {
@@ -96,11 +102,15 @@ export default function EditInput({ initialValue, onSave, onCancel, className, s
   saveRef.current = save;
 
   /** Double-press on the text: the first opened the field, this is the
-   *  second, so select the word they were both on. True if it was that. */
-  const selectWord = () => {
+   *  second. True if it was that. */
+  const secondPress = () => {
     const el = ref.current;
     const { at, caret } = opened.current;
     if (!el || Date.now() - at > DOUBLE_PRESS_MS) return false;
+    if (onDouble) {
+      if (el.value === initialValue) onDouble();
+      return true;
+    }
     const [from, to] = wordAround(el.value, caret);
     if (to > from) el.setSelectionRange(from, to);
     return true;
@@ -114,7 +124,7 @@ export default function EditInput({ initialValue, onSave, onCancel, className, s
     opened.current = { at: Date.now(), caret };
     el.focus();
     el.setSelectionRange(caret, caret);
-    if (pressed?.twice) selectWord();
+    if (pressed?.twice) secondPress();
 
     // Some phone keyboards send no Enter key, only the line break it makes.
     const onBreak = (e: InputEvent) => {
@@ -129,7 +139,7 @@ export default function EditInput({ initialValue, onSave, onCancel, className, s
     // Safari gives a field it has only just focused no click for the second
     // tap, and by then the page may have moved up for the keyboard, so it is
     // caught as a touch, wherever it lands.
-    const onTouch = (e: TouchEvent) => { if (selectWord()) e.preventDefault(); };
+    const onTouch = (e: TouchEvent) => { if (secondPress()) e.preventDefault(); };
     document.addEventListener("touchend", onTouch, { capture: true, passive: false });
     el.addEventListener("beforeinput", onBreak);
     window.addEventListener("resize", fit);
@@ -160,9 +170,9 @@ export default function EditInput({ initialValue, onSave, onCancel, className, s
         e.stopPropagation();
       }}
       onBlur={save}
-      onClick={(e) => { e.stopPropagation(); selectWord(); }}
+      onClick={(e) => { e.stopPropagation(); secondPress(); }}
       onMouseDown={keep}
-      // The row's own double-press adds a task below it
+      // Inside the field a double-press selects a word; it is not the row's
       onDoubleClick={keep}
       onTouchStart={keep}
       onTouchMove={keep}

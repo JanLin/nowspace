@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect } from "react";
-import { api } from "../api";
+import { api, isOffline } from "../api";
 import type { BucketTask, BucketResponse, TaskLink, BucketStage, FunnelSettings, RecurrenceTemplate } from "../api";
 import {
   RepeatPopover, addDaysISO, emptyTemplate, intervalDays,
@@ -16,6 +16,7 @@ import {
 import HandoffSurface, { DispatchComposer } from "./Handoff";
 import { resolveLink, longPressProps } from "../links";
 import EditInput, { rememberPress } from "./EditInput";
+import { sameBucket } from "../samePlan";
 import { useAppMode } from "../appMode";
 
 // Same annotation as the Plan tab; "-" = unassigned
@@ -358,6 +359,7 @@ export default function Bucket({ onOpenNote }: { onOpenNote: (path: string, name
     setUndoCount(undoStack.current.length);
     try {
       const res = await api.saveBucket(entry.tasks, entry.pinned_groups, lastKnownMtime.current);
+      base.current = entry;
       if (res.mtime) lastKnownMtime.current = res.mtime; else recordMtime();
     } catch (e) {
       if (e instanceof Error && e.message.includes("changed on disk")) setExternalChange(true);
@@ -376,6 +378,7 @@ export default function Bucket({ onOpenNote }: { onOpenNote: (path: string, name
     setUndoCount(undoStack.current.length);
     try {
       const res = await api.saveBucket(entry.tasks, entry.pinned_groups, lastKnownMtime.current);
+      base.current = entry;
       if (res.mtime) lastKnownMtime.current = res.mtime; else recordMtime();
     } catch (e) {
       if (e instanceof Error && e.message.includes("changed on disk")) setExternalChange(true);
@@ -397,6 +400,17 @@ export default function Bucket({ onOpenNote }: { onOpenNote: (path: string, name
     window.addEventListener("keydown", handler);
     return () => window.removeEventListener("keydown", handler);
   }, [data]);
+
+  /** A double press on a task or a step: a new line right below it. */
+  const addBelow = (idx: number, group: string) => {
+    setEditingTask(null);
+    setAddingAt({ afterIdx: idx, group: group || undefined });
+  };
+  const addStepBelow = (taskIdx: number, subIdx: number) => {
+    setEditingSubtask(null);
+    setAddSubAfter(subIdx);
+    setBreakdownIdx(taskIdx);
+  };
 
   // External file change detection
   const lastKnownMtime = useRef<number | null>(null);
@@ -428,8 +442,9 @@ export default function Bucket({ onOpenNote }: { onOpenNote: (path: string, name
           // Clean tab reloads silently; unsaved edits or active typing keep the banner
           const el = document.activeElement as HTMLElement | null;
           const typing = !!el && (el.tagName === "INPUT" || el.tagName === "TEXTAREA" || el.isContentEditable);
-          if (dirty || typing) setExternalChange(true);
-          else fetchBucket();
+          if (dirty || typing) {
+            if (!(await settleBucket())) setExternalChange(true);
+          } else fetchBucket();
         }
       } catch { /* ignore */ }
     };
@@ -445,11 +460,35 @@ export default function Bucket({ onOpenNote }: { onOpenNote: (path: string, name
     };
   }, [data, dirty]);
 
+  const latest = useRef(data);
+  latest.current = data;
+  /** The bucket as last read or written, and the same rule as the week's
+   *  settleWeek: only a change to the tasks on both sides needs a choice. */
+  const base = useRef<{ tasks: BucketTask[]; pinned_groups: string[] } | null>(null);
+  const settleBucket = async (): Promise<boolean> => {
+    try {
+      const disk = await api.getBucket();
+      const mine = latest.current;
+      // A cached answer says nothing about the file as it is now
+      if (isOffline() || !mine || !disk.mtime) return false;
+      const saved = sameBucket(disk, mine);
+      if (!saved && !(base.current && sameBucket(disk, base.current))) return false;
+      base.current = disk;
+      lastKnownMtime.current = disk.mtime;
+      if (saved) setDirty(false);
+      setExternalChange(false);
+      return true;
+    } catch {
+      return false;
+    }
+  };
+
   const fetchBucket = async () => {
     setLoading(true); setError(""); setExternalChange(false);
     try {
       const fresh = await api.getBucket();
       setData(fresh);
+      base.current = fresh;
       setDirty(false);
       // The response already carries the mtime it was read at. Taking it
       // from there rather than asking again removes the second request that
@@ -464,9 +503,18 @@ export default function Bucket({ onOpenNote }: { onOpenNote: (path: string, name
   const saveBucket = async () => {
     if (!data) return;
     setSaving(true);
+    const save = () => api.saveBucket(data.tasks, data.pinned_groups, lastKnownMtime.current);
     try {
-      const res = await api.saveBucket(data.tasks, data.pinned_groups, lastKnownMtime.current);
-      setSaved(true); setDirty(false); setExternalChange(false);
+      const res = await save().catch(async (e) => {
+        if (!(e instanceof Error && e.message.includes("changed on disk")) || !(await settleBucket())) throw e;
+        return save();
+      });
+      setSaved(true); setExternalChange(false);
+      base.current = data;
+      // It went through after all
+      setError((m) => (m.startsWith("Offline") ? "" : m));
+      // An edit made while this was on its way still has to be saved
+      if (latest.current === data) setDirty(false);
       if (res.mtime) lastKnownMtime.current = res.mtime; else recordMtime();
       setTimeout(() => setSaved(false), 2000);
     } catch (e) {
@@ -2136,9 +2184,10 @@ export default function Bucket({ onOpenNote }: { onOpenNote: (path: string, name
                       {/* Task text */}
                       {editingTask === originalIdx ? (
                         <EditInput initialValue={displayLabel} onSave={(t) => editTask(originalIdx, t)} onCancel={() => setEditingTask(null)}
+                          onDouble={() => addBelow(originalIdx, section.name)}
                           className="flex-1 -mx-[7px] -my-[3px] text-sm px-1.5 py-0.5 border rounded outline-none focus:ring-1 focus:ring-[var(--accent)]" style={{ borderColor: 'var(--border-strong)', background: 'var(--bg)', color: 'var(--text)' }} />
                       ) : (
-                        <span onClick={(e) => { rememberPress(e); setEditingTask(originalIdx); }}
+                        <span onClick={(e) => { if (rememberPress(e)) addBelow(originalIdx, section.name); else setEditingTask(originalIdx); }}
                           className={`flex-1 min-w-0 [overflow-wrap:anywhere] text-sm cursor-text hover:text-theme-active ${task.focused ? "font-bold" : ""}`}
                           style={{ color: 'var(--text)' }}>
                           {renderWikiText(displayLabel, onOpenNote)}
@@ -2313,10 +2362,11 @@ export default function Bucket({ onOpenNote }: { onOpenNote: (path: string, name
                                   initialValue={sub.text}
                                   onSave={(t) => editSubtask(originalIdx, si, t)}
                                   onCancel={() => setEditingSubtask(null)}
+                                  onDouble={() => addStepBelow(originalIdx, si)}
                                   className="flex-1 -mx-[5px] -my-[3px] text-xs px-1 py-0.5 border border-[var(--amber-border)] rounded outline-none focus:ring-1 focus:ring-[var(--amber-text)]" style={{ background: 'var(--bg)', color: 'var(--text)' }} />
                               ) : (
                                 <span
-                                  onClick={(e) => { e.stopPropagation(); if (!sub.done) { rememberPress(e); setEditingSubtask({ taskIdx: originalIdx, subIdx: si }); } }}
+                                  onClick={(e) => { e.stopPropagation(); if (!sub.done) { if (rememberPress(e)) addStepBelow(originalIdx, si); else setEditingSubtask({ taskIdx: originalIdx, subIdx: si }); } }}
                                   className={`flex-1 ${sub.done ? "line-through" : "cursor-text hover:text-[var(--amber-text)]"}`}
                                   style={{ color: sub.done ? 'var(--text-tertiary)' : 'var(--text-secondary)' }}
                                 >{sub.text}</span>
@@ -2354,20 +2404,20 @@ export default function Bucket({ onOpenNote }: { onOpenNote: (path: string, name
                         )}
                       </div>
                     )}
+
+                    {/* A new task opens where it will land: right below this one */}
+                    {addingAt?.afterIdx === originalIdx && (
+                      <div className="py-1 px-2">
+                        <AutoFocusInput
+                          onSubmit={(t) => addTask(addingAt.afterIdx, t, addingAt.group)}
+                          onCancel={() => setAddingAt(null)}
+                          placeholder={section.name ? `Add to ${section.name}...` : "Add task..."}
+                          className="w-full text-sm px-2 py-1 border rounded outline-none focus:ring-1 focus:ring-[var(--accent)]" style={{ borderColor: 'var(--border-strong)', background: 'var(--bg)', color: 'var(--text)' }} />
+                      </div>
+                    )}
                   </div>
                 );
               })}
-
-              {/* Inline add after group */}
-              {addingAt && section.items.some(({ originalIdx }) => originalIdx === addingAt.afterIdx) && (
-                <div className="py-1 px-2">
-                  <AutoFocusInput
-                    onSubmit={(t) => addTask(addingAt.afterIdx, t, addingAt.group)}
-                    onCancel={() => setAddingAt(null)}
-                    placeholder={section.name ? `Add to ${section.name}...` : "Add task..."}
-                    className="w-full text-sm px-2 py-1 border rounded outline-none focus:ring-1 focus:ring-[var(--accent)]" style={{ borderColor: 'var(--border-strong)', background: 'var(--bg)', color: 'var(--text)' }} />
-                </div>
-              )}
             </div>
             )}
           </div>

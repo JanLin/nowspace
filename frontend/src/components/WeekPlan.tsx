@@ -1,6 +1,6 @@
 import React, { useState, useRef, useMemo, useEffect, useLayoutEffect } from "react";
 import type { RefObject } from "react";
-import { api, type WeekPlanResponse, type DayTasks, type Task, type TaskLink, type Habit, type TimeEntry } from "../api";
+import { api, isOffline, type WeekPlanResponse, type DayTasks, type Task, type TaskLink, type Habit, type TimeEntry } from "../api";
 import NotesPanel from "./NotesPanel";
 import DiaryPanel from "./DiaryPanel";
 import NoteFilePicker from "./NoteFilePicker";
@@ -15,6 +15,7 @@ import { markDone as markAPDone, markHarvested, markOpen, canonicalGroup } from 
 import { weekSources, externalRef, WEEK_CHANGED_EVENT } from "../surfaces";
 import { resolveLink, longPressProps } from "../links";
 import EditInput, { rememberPress } from "./EditInput";
+import { sameWeek } from "../samePlan";
 import { visibleViewportBottom } from "../caretView";
 import { useAppMode } from "../appMode";
 import {
@@ -788,9 +789,9 @@ export default function WeekPlan({ onOpenNote }: { onOpenNote: (path: string, na
       try {
         const res = await api.saveWeekPlan(entry.days, dataOffsetRef.current, lastKnownMtime.current, isArchive);
         if (res.mtime) lastKnownMtime.current = res.mtime;
-      } catch (e) {
-        if (e instanceof Error && e.message.includes("changed on disk")) setExternalChange(true);
-        /* otherwise auto-save will retry */
+        baseDays.current = entry.days;
+      } catch {
+        // Auto-save retries, and sorts out a file that changed meanwhile
       }
     }
     if (entry.type === "goals" || entry.type === "both") {
@@ -822,9 +823,9 @@ export default function WeekPlan({ onOpenNote }: { onOpenNote: (path: string, na
       try {
         const res = await api.saveWeekPlan(entry.days, dataOffsetRef.current, lastKnownMtime.current, isArchive);
         if (res.mtime) lastKnownMtime.current = res.mtime;
-      } catch (e) {
-        if (e instanceof Error && e.message.includes("changed on disk")) setExternalChange(true);
-        /* otherwise auto-save will retry */
+        baseDays.current = entry.days;
+      } catch {
+        // Auto-save retries, and sorts out a file that changed meanwhile
       }
     }
     if (entry.type === "goals" || entry.type === "both") {
@@ -871,7 +872,7 @@ export default function WeekPlan({ onOpenNote }: { onOpenNote: (path: string, na
   const [externalChange, setExternalChange] = useState(false);
   // Disk snapshot fetched for the conflict compare panel (null = closed)
   const [weekCompare, setWeekCompare] = useState<{
-    days: { day: string; tasks: { text: string; done: boolean; priority: string }[] }[];
+    days: DayTasks[];
   } | null>(null);
 
   // The offset the currently displayed data was loaded for — saves and
@@ -886,6 +887,39 @@ export default function WeekPlan({ onOpenNote }: { onOpenNote: (path: string, na
   // the archive reported it missing. Nothing rolls the week over but a read
   // of it, so the read has to happen.
   const loadedOn = useRef(new Date().toDateString());
+  /** The tasks as last read from or written to the file: what tells a change
+   *  made elsewhere from one made here. */
+  const baseDays = useRef<DayTasks[] | null>(null);
+
+  /** The file is newer than the last read. If its tasks are the ones we
+   *  started from, the change was to something else in it (notes, goals): take
+   *  that, keep the edits made here, and carry on. If they already are what is
+   *  on screen, there is nothing left to save. Only when both sides changed
+   *  the tasks is there a choice to make, and then this says false. */
+  const settleWeek = async (): Promise<boolean> => {
+    const ofs = dataOffsetRef.current;
+    const seq = fetchSeq.current;
+    try {
+      // Timestamp first: a write landing in between is then still noticed
+      const { mtime } = await api.getWeekModified(ofs);
+      const disk = await api.getWeekPlan(ofs);
+      const mine = weekDataRef.current;
+      // A cached answer says nothing about the file as it is now
+      if (isOffline() || seq !== fetchSeq.current || !mine || !mtime || disk.week_label !== mine.week_label) return false;
+      const saved = sameWeek(disk.days, mine.days);
+      if (!saved && !(baseDays.current && sameWeek(disk.days, baseDays.current))) return false;
+      baseDays.current = disk.days;
+      lastKnownMtime.current = mtime;
+      setData((d) => (d ? { ...d, goals: disk.goals } : d));
+      if (saved) setDirty(false);
+      setExternalChange(false);
+      setWeekCompare(null);
+      window.dispatchEvent(new CustomEvent("week-external-reload"));
+      return true;
+    } catch {
+      return false;
+    }
+  };
 
   // Record mtime after every save or fetch
   const recordMtime = async (ofs: number = dataOffsetRef.current) => {
@@ -967,8 +1001,9 @@ export default function WeekPlan({ onOpenNote }: { onOpenNote: (path: string, na
           // field is active, fall back to the banner.
           const el = document.activeElement as HTMLElement | null;
           const typing = !!el && (el.tagName === "INPUT" || el.tagName === "TEXTAREA" || el.isContentEditable);
-          if (dirty || addingAt || typing) setExternalChange(true);
-          else {
+          if (dirty || addingAt || typing) {
+            if (!(await settleWeek())) setExternalChange(true);
+          } else {
             fetchWeek();
             // Let the notes scratchpad refresh too — it reads the same file
             window.dispatchEvent(new CustomEvent("week-external-reload"));
@@ -1662,6 +1697,7 @@ export default function WeekPlan({ onOpenNote }: { onOpenNote: (path: string, na
       const result = await api.getWeekPlan(ofs);
       if (seq !== fetchSeq.current) return; // superseded by a newer navigation
       setData(result);
+      baseDays.current = result.days;
       dataOffsetRef.current = ofs;
       loadedOn.current = new Date().toDateString();
       recordMtime(ofs);
@@ -1946,10 +1982,19 @@ export default function WeekPlan({ onOpenNote }: { onOpenNote: (path: string, na
   const saveWeek = async () => {
     if (!data || readOnly) return;
     setSaving(true);
+    const save = () => api.saveWeekPlan(data.days, dataOffsetRef.current, lastKnownMtime.current, isArchive);
     try {
-      const res = await api.saveWeekPlan(data.days, dataOffsetRef.current, lastKnownMtime.current, isArchive);
+      const res = await save().catch(async (e) => {
+        // Newer on disk: usually only its notes or goals, see settleWeek
+        if (!(e instanceof Error && e.message.includes("changed on disk")) || !(await settleWeek())) throw e;
+        return save();
+      });
       setSaved(true);
-      setDirty(false);
+      baseDays.current = data.days;
+      // It went through after all
+      setError((m) => (m.startsWith("Offline") ? "" : m));
+      // An edit made while this was on its way still has to be saved
+      if (weekDataRef.current?.days === data.days) setDirty(false);
       setExternalChange(false);
       if (res.mtime) lastKnownMtime.current = res.mtime; else recordMtime();
       setTimeout(() => setSaved(false), 2000);
@@ -1978,7 +2023,8 @@ export default function WeekPlan({ onOpenNote }: { onOpenNote: (path: string, na
     try {
       const res = await api.saveWeekPlan(data.days, dataOffsetRef.current, null, isArchive);
       setSaved(true);
-      setDirty(false);
+      baseDays.current = data.days;
+      if (weekDataRef.current?.days === data.days) setDirty(false);
       setExternalChange(false);
       setWeekCompare(null);
       if (res.mtime) lastKnownMtime.current = res.mtime; else recordMtime();
@@ -2694,6 +2740,7 @@ export default function WeekPlan({ onOpenNote }: { onOpenNote: (path: string, na
       // Refresh state
       const weekResult = await api.getWeekPlan(weekOffset);
       setData(weekResult);
+      baseDays.current = weekResult.days;
       const bucketResult = await api.getBucket();
       setBucketCount(bucketResult.tasks.length);
       setBucketTasks(bucketResult.tasks);
@@ -2726,6 +2773,7 @@ export default function WeekPlan({ onOpenNote }: { onOpenNote: (path: string, na
         }
       }
       setData(weekResult);
+      baseDays.current = weekResult.days;
       recordMtime();
       refreshBucket();
       window.dispatchEvent(new CustomEvent("bucket-changed"));
@@ -3600,6 +3648,17 @@ export default function WeekPlan({ onOpenNote }: { onOpenNote: (path: string, na
     applyTaskChange(days);
   };
 
+  /** A double press on a task or a step: a new line right below it. */
+  const addBelow = (dayIdx: number, taskIdx: number, group: string | null) => {
+    setEditingTask(null);
+    setAddingAt({ dayIdx, afterIdx: taskIdx, group });
+  };
+  const addStepBelow = (dayIdx: number, taskIdx: number, subIdx: number) => {
+    setEditingSubtask(null);
+    setAddSubAfter(subIdx);
+    setAddingSubtask({ dayIdx, taskIdx });
+  };
+
   const renderSubtasks = (dayIdx: number, taskIdx: number, task: Task, compact: boolean) => {
     const key = `${dayIdx}-${taskIdx}`;
     if (!expandedSubtasks.has(key)) return null;
@@ -3691,11 +3750,12 @@ export default function WeekPlan({ onOpenNote }: { onOpenNote: (path: string, na
                   initialValue={sub.text}
                   onSave={(text) => editSubtask(dayIdx, taskIdx, si, text)}
                   onCancel={() => setEditingSubtask(null)}
+                  onDouble={() => addStepBelow(dayIdx, taskIdx, si)}
                   className={`flex-1 -mx-[5px] -my-[3px] ${textSize} px-1 py-0.5 border border-[var(--amber-border)] rounded bg-card outline-none focus:ring-1 focus:ring-[var(--amber-text)]`}
                 />
               ) : (
                 <span
-                  onClick={(e) => { e.stopPropagation(); if (!sub.done) { rememberPress(e); setEditingSubtask({ dayIdx, taskIdx, subIdx: si }); } }}
+                  onClick={(e) => { e.stopPropagation(); if (!sub.done) { if (rememberPress(e)) addStepBelow(dayIdx, taskIdx, si); else setEditingSubtask({ dayIdx, taskIdx, subIdx: si }); } }}
                   className={`flex-1 ${sub.done ? "text-theme-tertiary line-through" : "cursor-text hover:text-[var(--amber-text)]"}`}
                   style={!sub.done ? { color: "var(--text)" } : undefined}
                 >
@@ -3815,11 +3875,12 @@ export default function WeekPlan({ onOpenNote }: { onOpenNote: (path: string, na
             editTask(dayIdx, taskIdx, prefix + text);
           }}
           onCancel={() => setEditingTask(null)}
+          onDouble={() => addBelow(dayIdx, taskIdx, group)}
           className="flex-1 -mx-[5px] -my-[3px] text-[11px] leading-tight px-1 py-0.5 border border-[var(--accent)]/40 rounded bg-card outline-none focus:ring-1 focus:ring-[var(--accent)] break-words"
         />
       ) : (
         <span
-          onClick={(e) => { e.stopPropagation(); if (!task.done) { rememberPress(e); setEditingTask({ dayIdx, taskIdx }); } }}
+          onClick={(e) => { e.stopPropagation(); if (!task.done) { if (rememberPress(e)) addBelow(dayIdx, taskIdx, group); else setEditingTask({ dayIdx, taskIdx }); } }}
           className={`break-words flex-1 min-w-0 ${clampColumns ? "line-clamp-2" : ""} ${task.focused && !task.done ? "font-bold" : ""} ${task.done ? "text-theme-tertiary line-through" : "cursor-text hover:text-theme-active"}`}
           style={!task.done ? { color: "var(--text)" } : undefined}
           title={clampColumns ? parseSub(displayText).label : undefined}
@@ -3910,11 +3971,12 @@ export default function WeekPlan({ onOpenNote }: { onOpenNote: (path: string, na
               editTask(dayIdx, taskIdx, prefix + text);
             }}
             onCancel={() => setEditingTask(null)}
+            onDouble={() => addBelow(dayIdx, taskIdx, group)}
             className="flex-1 -mx-[7px] -my-[3px] text-sm px-1.5 py-0.5 border border-[var(--accent)]/40 rounded bg-card outline-none focus:ring-1 focus:ring-[var(--accent)]"
           />
         ) : (
           <span
-            onClick={(e) => { e.stopPropagation(); if (!task.done) { rememberPress(e); setEditingTask({ dayIdx, taskIdx }); } }}
+            onClick={(e) => { e.stopPropagation(); if (!task.done) { if (rememberPress(e)) addBelow(dayIdx, taskIdx, group); else setEditingTask({ dayIdx, taskIdx }); } }}
             className={`flex-1 ${task.focused && !task.done ? "font-bold" : ""} ${task.done ? "line-through" : "cursor-text hover:text-theme-active"}`}
             style={{ color: task.done ? "var(--text-tertiary)" : "var(--text)" }}
           >
@@ -6169,8 +6231,10 @@ export default function WeekPlan({ onOpenNote }: { onOpenNote: (path: string, na
           <button onClick={() => setWeekCompare(null)} className="inline-flex text-theme-tertiary hover:text-theme-secondary" aria-label="Close" title="Close"><Icon name="close" size={14} /></button>
         </div>
         {(() => {
-          const fmt = (t: { text: string; done: boolean; priority: string }) =>
-            `${t.done ? "✓ " : ""}${t.priority ? t.priority + ": " : ""}${t.text}`;
+          const fmt = (t: Task) => [
+            `${t.done ? "✓ " : ""}${t.priority || "C"}: ${t.waiting ? "WAIT: " : ""}${t.text}${t.focused ? " (focus)" : ""}`,
+            ...(t.subtasks || []).map((s) => `${s.done ? "✓ " : ""}${s.text}`),
+          ].join(" · ");
           const rows: { day: string; mine: string[]; disk: string[] }[] = [];
           const n = Math.max(data.days.length, weekCompare.days.length);
           for (let i = 0; i < n; i++) {
@@ -6184,8 +6248,8 @@ export default function WeekPlan({ onOpenNote }: { onOpenNote: (path: string, na
           }
           return rows.length === 0 ? (
             <p style={{ color: "var(--text-secondary)" }}>
-              Task lists are identical — the disk change is elsewhere in the file
-              (notes, goals). Keeping yours is safe.
+              Both have the same tasks; at most their order differs.
+              Keeping yours is safe.
             </p>
           ) : rows.map((r) => (
             <div key={r.day}>

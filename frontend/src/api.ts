@@ -8,6 +8,8 @@ const BASE_URL = import.meta.env.VITE_API_URL || (import.meta.env.DEV ? "http://
 // with X-Nowspace-Offline (when that data was fetched). State changes are
 // broadcast as window events for the app-level banner.
 let offlineNow = false;
+/** True when the last answer came from the cache instead of the server. */
+export const isOffline = () => offlineNow;
 function setOffline(state: boolean, at?: string | null) {
   if (state === offlineNow) return;
   offlineNow = state;
