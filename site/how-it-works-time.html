@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Time: how it works — Nowspace</title>
+<meta name="description" content="Time in Nowspace, one short clip per feature. One timer, a readable log for each month, and a chart you can open up company by company.">
+<link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
+<link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+<meta property="og:title" content="Time: how it works — Nowspace">
+<meta property="og:site_name" content="Nowspace">
+<meta property="og:type" content="website">
+<meta property="og:image" content="https://nowspace.org/assets/nowspace-icon-512.png">
+<meta name="twitter:card" content="summary">
+<link rel="stylesheet" href="assets/style.css">
+<script>try{var t=localStorage.getItem("nowspace-site-theme");if(t)document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
+<script data-goatcounter="https://nowspace.goatcounter.com/count"
+        async src="https://gc.zgo.at/count.js"></script>
+</head>
+<body>
+
+<header>
+  <div class="wrap nav">
+    <a class="brand" href="index.html">
+      <svg viewBox="0 0 512 512" width="30" height="30" aria-hidden="true">
+        <circle cx="256" cy="256" r="195" style="stroke:var(--mark-ring)" stroke-width="14" fill="none"/>
+        <polygon points="256,61 228,228 284,228" style="fill:var(--mark-north)"/>
+        <polygon points="256,451 228,284 284,284" style="fill:var(--mark-point)"/>
+        <polygon points="451,256 284,228 284,284" style="fill:var(--mark-point)"/>
+        <polygon points="61,256 228,228 228,284" style="fill:var(--mark-point)"/>
+        <circle cx="256" cy="256" r="32" style="fill:var(--mark-dot)"/>
+        <circle cx="256" cy="256" r="15" style="fill:var(--bg)"/>
+      </svg>
+      Nowspace
+    </a>
+    <button class="nav-toggle" type="button" aria-label="Menu" aria-expanded="false" onclick="this.setAttribute('aria-expanded',document.querySelector('.nav-links').classList.toggle('open'))"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+    <nav class="nav-links" aria-label="Main">
+      <a class="active" href="how-it-works.html">How it works</a>
+      <a href="getting-started.html">Getting started</a>
+      <a href="philosophy.html">Philosophy</a>
+      <a href="download.html">Download</a>
+      <button class="theme-switch" type="button" aria-label="Switch theme" title="Switch between light and dark"
+        onclick="(function(){var r=document.documentElement,d=r.getAttribute('data-theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'),n=d==='dark'?'light':'dark';r.setAttribute('data-theme',n);try{localStorage.setItem('nowspace-site-theme',n)}catch(e){}})()">
+        <span class="sun"><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4" />  <path d="M12 2v2" />  <path d="M12 20v2" />  <path d="m4.93 4.93 1.41 1.41" />  <path d="m17.66 17.66 1.41 1.41" />  <path d="M2 12h2" />  <path d="M20 12h2" />  <path d="m6.34 17.66-1.41 1.41" />  <path d="m19.07 4.93-1.41 1.41" /></svg></span><span class="moon"><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401" /></svg></span>
+      </button>
+    </nav>
+  </div>
+</header>
+
+<main>
+
+  <nav class="tabs" aria-label="Areas"><div class="wrap">
+    <a href="how-it-works.html"><span>Overview</span></a>
+    <a href="how-it-works-plan.html"><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2v3" />  <path d="M16 2v3" />  <rect x="3" y="3" width="18" height="18" rx="2" />  <path d="M3 9h18" />  <path d="M8 13h.01" />  <path d="M12 13h.01" />  <path d="M16 13h.01" />  <path d="M8 17h.01" />  <path d="M12 17h.01" />  <path d="M16 17h.01" /></svg><span>Plan</span></a>
+    <a href="how-it-works-bucket.html"><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 16 12 14 15 10 15 8 12 2 12" />  <path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11" /></svg><span>Bucket</span></a>
+    <a href="how-it-works-time.html" class="active" aria-current="page"><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="10" x2="14" y1="2" y2="2" />  <line x1="12" x2="15" y1="14" y2="11" />  <circle cx="12" cy="14" r="8" /></svg><span>Time</span></a>
+    <a href="how-it-works-notes.html"><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z" />  <path d="M14 2v5a1 1 0 0 0 1 1h5" />  <path d="M10 9H8" />  <path d="M16 13H8" />  <path d="M16 17H8" /></svg><span>Notes</span></a>
+    <a href="how-it-works-habits.html"><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 9.536V7a4 4 0 0 1 4-4h1.5a.5.5 0 0 1 .5.5V5a4 4 0 0 1-4 4 4 4 0 0 0-4 4c0 2 1 3 1 5a5 5 0 0 1-1 3" />  <path d="M4 9a5 5 0 0 1 8 4 5 5 0 0 1-8-4" />  <path d="M5 21h14" /></svg><span>Habits</span></a>
+  </div></nav>
+
+  <div class="page-head area">
+    <h1>What you actually spent</h1>
+    <p class="sub">One timer, a readable log for each month, and a chart you can open up company by company.</p>
+  </div>
+
+  <section class="alt">
+    <div class="wrap">
+    <h2>Track</h2>
+
+    <article class="feature" id="timer">
+      <div>
+        <h3>Start the timer from a task</h3>
+        <p>Press play on a task in the plan. The Time tab shows it running at the top, and one press stops it.</p>
+      </div>
+      <figure class="clip">
+        <video class="for-light" src="assets/clips/timer-light.mp4" poster="assets/clips/timer-light.jpg" width="1200" height="800" muted playsinline loop preload="none" aria-label="Start the timer from a task, shown in the app"></video>
+        <video class="for-dark" src="assets/clips/timer-dark.mp4" poster="assets/clips/timer-dark.jpg" width="1200" height="800" muted playsinline loop preload="none" aria-label="Start the timer from a task, shown in the app"></video>
+        <button type="button"><svg class="to-play" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z"/></svg><svg class="to-pause" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="3" width="5" height="18" rx="1"/><rect x="14" y="3" width="5" height="18" rx="1"/></svg><span>Play</span></button>
+      </figure>
+      <div class="file live">
+        <div class="file-name">In your vault: Time Log - 2026-12.md</div>
+        <pre style="--rows:4"><code><span>## 2026-12-24</span><span>- 08:30–09:15 Acme/pilot: demo script</span><span data-in="1.5" data-out="6.7" hidden>- 10:00– Acme: send integration proposal</span><span class="new" data-in="6.7">- 10:00–10:00 Acme: send integration proposal</span></code></pre>
+      </div>
+    </article>
+
+    <article class="feature" id="timesub">
+      <div>
+        <h3>Groups and sub-projects</h3>
+        <p>Type <code>Acme/training: prepare the workshop</code> and press start. Acme is the company and training is the sub-project. A new name creates a new sub-project.</p>
+        <p>Fill in a start and end time instead to log something you already did.</p>
+      </div>
+      <figure class="clip">
+        <video class="for-light" src="assets/clips/timesub-light.mp4" poster="assets/clips/timesub-light.jpg" width="1200" height="800" muted playsinline loop preload="none" aria-label="Groups and sub-projects, shown in the app"></video>
+        <video class="for-dark" src="assets/clips/timesub-dark.mp4" poster="assets/clips/timesub-dark.jpg" width="1200" height="800" muted playsinline loop preload="none" aria-label="Groups and sub-projects, shown in the app"></video>
+        <button type="button"><svg class="to-play" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z"/></svg><svg class="to-pause" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="3" width="5" height="18" rx="1"/><rect x="14" y="3" width="5" height="18" rx="1"/></svg><span>Play</span></button>
+      </figure>
+      <div class="file live">
+        <div class="file-name">In your vault: Time Log - 2026-12.md</div>
+        <pre style="--rows:3"><code><span>## 2026-12-24</span><span>- 08:30–09:15 Acme/pilot: demo script</span><span class="new" data-in="4.7">- 10:01– Acme/training: prepare the workshop</span></code></pre>
+      </div>
+    </article>
+    </div>
+  </section>
+
+  <section>
+    <div class="wrap">
+    <h2>See it and send it</h2>
+
+    <article class="feature" id="chart">
+      <div>
+        <h3>The chart, and export</h3>
+        <p>The first level shows how your time splits between companies. Press one and the chart opens its sub-projects, while the list shows only those entries.</p>
+        <p>Then press export. The summary for that company is copied, day by day with a total, ready to paste into an invoice.</p>
+        <p>The tag buttons work here too, so you can look at work or volunteer time alone.</p>
+      </div>
+      <figure class="clip">
+        <video class="for-light" src="assets/clips/chart-light.mp4" poster="assets/clips/chart-light.jpg" width="1200" height="800" muted playsinline loop preload="none" aria-label="The chart, and export, shown in the app"></video>
+        <video class="for-dark" src="assets/clips/chart-dark.mp4" poster="assets/clips/chart-dark.jpg" width="1200" height="800" muted playsinline loop preload="none" aria-label="The chart, and export, shown in the app"></video>
+        <button type="button"><svg class="to-play" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z"/></svg><svg class="to-pause" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="3" width="5" height="18" rx="1"/><rect x="14" y="3" width="5" height="18" rx="1"/></svg><span>Play</span></button>
+      </figure>
+    </article>
+    </div>
+  </section>
+
+  <div class="band">
+    <h2>Next: Notes</h2>
+    <p>Nowspace opens and edits the markdown notes in your vault. There is no copy and nothing to sync: it is one file.</p>
+    <a class="btn btn-primary" href="how-it-works-notes.html">Open Notes</a>
+  </div>
+
+</main>
+
+<footer>
+  <div class="wrap">
+    <div class="foot">
+      <div class="col">
+        <a class="brand" href="index.html">
+          <svg viewBox="0 0 512 512" width="26" height="26" aria-hidden="true">
+            <circle cx="256" cy="256" r="195" style="stroke:var(--mark-ring)" stroke-width="14" fill="none"/>
+            <polygon points="256,61 228,228 284,228" style="fill:var(--mark-north)"/>
+            <polygon points="256,451 228,284 284,284" style="fill:var(--mark-point)"/>
+            <polygon points="451,256 284,228 284,284" style="fill:var(--mark-point)"/>
+            <polygon points="61,256 228,228 228,284" style="fill:var(--mark-point)"/>
+            <circle cx="256" cy="256" r="32" style="fill:var(--mark-dot)"/>
+            <circle cx="256" cy="256" r="15" style="fill:var(--bg)"/>
+          </svg>
+          Nowspace
+        </a>
+        <p>A calm, sovereign space for now. Your plans live in plain files on your own computer — no accounts, no cloud, no hidden hooks.</p>
+      </div>
+      <div class="links">
+        <div>
+          <h4>Nowspace</h4>
+          <a href="how-it-works.html">How it works</a>
+          <a href="philosophy.html">Philosophy</a>
+          <a href="getting-started.html">Getting started</a>
+          <a href="developers.html">For AI developers</a>
+          <a href="download.html">Download</a>
+        </div>
+        <div>
+          <h4>Project</h4>
+          <a href="https://github.com/JanLin/nowspace" rel="noopener" data-goatcounter-click="gh-footer-repo">GitHub</a>
+          <a href="https://github.com/JanLin/nowspace/releases" rel="noopener" data-goatcounter-click="gh-footer-releases">Releases</a>
+          <a href="https://github.com/JanLin/nowspace/issues" rel="noopener" data-goatcounter-click="gh-footer-issues">Report an issue</a>
+        </div>
+      </div>
+    </div>
+    <div class="legal">
+      <span>Nowspace is free to use and shared in the open — development sponsored by <a href="https://linaltec.com" rel="noopener">Linaltec AB</a>.</span>
+      <span>Cookieless analytics, nothing about your vault — <a href="privacy.html">privacy</a>.</span>
+    </div>
+  </div>
+</footer>
+
+<script src="assets/clips.js"></script>
+</body>
+</html>

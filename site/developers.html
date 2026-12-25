@@ -33,13 +33,12 @@
       </svg>
       Nowspace
     </a>
-    <button class="nav-toggle" aria-label="Menu" onclick="document.querySelector('.nav-links').classList.toggle('open')">☰</button>
-    <nav class="nav-links">
-      <a href="philosophy.html">Philosophy</a>
+    <button class="nav-toggle" type="button" aria-label="Menu" aria-expanded="false" onclick="this.setAttribute('aria-expanded',document.querySelector('.nav-links').classList.toggle('open'))"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+    <nav class="nav-links" aria-label="Main">
+      <a href="how-it-works.html">How it works</a>
       <a href="getting-started.html">Getting started</a>
-      <a class="active" href="developers.html">For AI developers</a>
-      <a href="https://github.com/JanLin/nowspace" rel="noopener" data-goatcounter-click="gh-nav">GitHub</a>
-      <a class="btn-nav" href="download.html">Download</a>
+      <a href="philosophy.html">Philosophy</a>
+      <a href="download.html">Download</a>
       <button class="theme-switch" type="button" aria-label="Switch theme" title="Switch between light and dark"
         onclick="(function(){var r=document.documentElement,d=r.getAttribute('data-theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'),n=d==='dark'?'light':'dark';r.setAttribute('data-theme',n);try{localStorage.setItem('nowspace-site-theme',n)}catch(e){}})()">
         <span class="sun"><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4" />  <path d="M12 2v2" />  <path d="M12 20v2" />  <path d="m4.93 4.93 1.41 1.41" />  <path d="m17.66 17.66 1.41 1.41" />  <path d="M2 12h2" />  <path d="M20 12h2" />  <path d="m6.34 17.66-1.41 1.41" />  <path d="m19.07 4.93-1.41 1.41" /></svg></span><span class="moon"><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401" /></svg></span>
@@ -51,22 +50,12 @@
 <main>
 
   <div class="page-head">
-    <svg class="compass" viewBox="0 0 512 512" aria-hidden="true">
-      <circle cx="256" cy="256" r="195" style="stroke:var(--mark-ring)" stroke-width="8" fill="none"/>
-      <polygon points="256,61 228,228 284,228" style="fill:var(--mark-north)"/>
-      <polygon points="256,451 228,284 284,284" style="fill:var(--mark-point)"/>
-      <polygon points="451,256 284,228 284,284" style="fill:var(--mark-point)"/>
-      <polygon points="61,256 228,228 228,284" style="fill:var(--mark-point)"/>
-      <circle cx="256" cy="256" r="32" style="fill:var(--mark-dot)"/>
-      <circle cx="256" cy="256" r="15" style="fill:var(--bg)"/>
-    </svg>
     <h1>For AI developers</h1>
     <p class="sub">Running agents multiplies the threads you have to hold in your head. Nowspace was built to take that weight off — a structured, calm way to track agent work, review output, and hand things over cleanly.</p>
   </div>
 
   <section>
     <div class="wrap">
-      <div class="kicker">The problem</div>
       <h2>Agents don't reduce your workload. They change its shape.</h2>
       <p class="lede">One developer can now run five parallel streams of work — but every stream still needs direction, review, and follow-up. The result is a new kind of stress: half-finished threads everywhere, context scattered across terminals and chats, and nothing you could hand to a colleague (or to tomorrow's you) without an hour of explaining.</p>
       <div class="grid">
@@ -91,7 +80,6 @@
 
   <section class="alt">
     <div class="wrap">
-      <div class="kicker">The approach</div>
       <h2>Plain files are the interface everyone shares</h2>
       <p class="lede">Nowspace's substrate is plain markdown in your own Obsidian vault — and that turns out to be exactly what agent work needs. Anything that can read a file can read your plan. Including your agents.</p>
       <ul class="checklist">
@@ -105,11 +93,24 @@
            rather than being half of a composite that shrinks on a phone. -->
       <div class="split" style="margin-top:44px; align-items:start">
         <div>
-          <div class="shot" style="margin-top:0"><a href="assets/app-plan.png" title="Open full size"><img src="assets/app-plan.png" alt="A day in the Nowspace app: agent-facing task groups per client, each task carrying an A/B/C priority"></a></div>
+          <div class="shot" style="margin-top:0"><img class="for-light" src="assets/plan-light.jpg" width="1200" height="982" alt="The Plan tab: a Thursday with tasks grouped by Acme, Rotary, Family and Health, and the day's notes beside them"><img class="for-dark" src="assets/plan-dark.jpg" width="1200" height="982" alt="The Plan tab: a Thursday with tasks grouped by Acme, Rotary, Family and Health, and the day's notes beside them"></div>
           <p class="caption">The app view your day is planned in.</p>
         </div>
         <div>
-          <div class="shot" style="margin-top:0"><a href="assets/vault-markdown.png" title="Open full size"><img src="assets/vault-markdown.png" alt="The same day as plain markdown: - [ ] checkbox lines with priorities and groups, and [[wiki-links]] pointing at agent output notes"></a></div>
+          <div class="file">
+            <div class="file-name">0-Inbox/Plan Week.md</div>
+            <pre><code>##### Thu 24
+* Acme:
+	- [ ] A1: send integration proposal
+	- [ ] B1: prep demo environment [[Pilot plan]]
+* Rotary:
+	- [ ] B2: confirm exchange host families
+	- [ ] C1: draft newsletter section
+* Family:
+	- [ ] A2: book summer cabin
+* Health:
+	- [ ] C2: evening run 5k</code></pre>
+          </div>
           <p class="caption">The same plan on disk. Checkbox lines and <code>[[wiki-links]]</code> — no schema to learn, and anything that can read a file can read it. This is what you hand an agent.</p>
         </div>
       </div>
@@ -118,7 +119,6 @@
 
   <section>
     <div class="wrap">
-      <div class="kicker">And for you, not just your agents</div>
       <h2>The human side keeps you sane</h2>
       <p class="lede">The same tools that make the philosophy work day to day apply doubly when you're orchestrating agents: focus and the pomodoro timer for one review at a time, ultra-focus to silence the other streams, the white elephant to break down the intimidating thread, and horizons instead of deadlines — so a day with your A-reviews done is a good day, whatever the agents got up to.</p>
       <div class="callout">
@@ -128,18 +128,9 @@
   </section>
 
   <div class="band">
-    <svg class="compass" viewBox="0 0 512 512" aria-hidden="true">
-      <circle cx="256" cy="256" r="195" style="stroke:var(--mark-ring)" stroke-width="8" fill="none"/>
-      <polygon points="256,61 228,228 284,228" style="fill:var(--mark-north)"/>
-      <polygon points="256,451 228,284 284,284" style="fill:var(--mark-point)"/>
-      <polygon points="451,256 284,228 284,284" style="fill:var(--mark-point)"/>
-      <polygon points="61,256 228,228 228,284" style="fill:var(--mark-point)"/>
-      <circle cx="256" cy="256" r="32" style="fill:var(--mark-dot)"/>
-      <circle cx="256" cy="256" r="15" style="fill:var(--bg)"/>
-    </svg>
     <h2>Put the threads down. Keep the thread.</h2>
     <p>Free and open — and if it doesn't fit your workflow, improvements are welcome on GitHub, time permitting.</p>
-    <div class="cta-row" style="display:flex; gap:14px; justify-content:center; flex-wrap:wrap">
+    <div class="actions">
       <a class="btn btn-primary" href="download.html">Download Nowspace</a>
       <a class="btn btn-ghost" href="https://github.com/JanLin/nowspace" rel="noopener" data-goatcounter-click="gh-developers-repo">View on GitHub</a>
     </div>
@@ -168,6 +159,7 @@
       <div class="links">
         <div>
           <h4>Nowspace</h4>
+          <a href="how-it-works.html">How it works</a>
           <a href="philosophy.html">Philosophy</a>
           <a href="getting-started.html">Getting started</a>
       <a href="developers.html">For AI developers</a>

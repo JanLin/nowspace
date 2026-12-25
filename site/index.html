@@ -33,13 +33,12 @@
       </svg>
       Nowspace
     </a>
-    <button class="nav-toggle" aria-label="Menu" onclick="document.querySelector('.nav-links').classList.toggle('open')">☰</button>
-    <nav class="nav-links">
-      <a href="philosophy.html">Philosophy</a>
+    <button class="nav-toggle" type="button" aria-label="Menu" aria-expanded="false" onclick="this.setAttribute('aria-expanded',document.querySelector('.nav-links').classList.toggle('open'))"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+    <nav class="nav-links" aria-label="Main">
+      <a href="how-it-works.html">How it works</a>
       <a href="getting-started.html">Getting started</a>
-      <a href="developers.html">For AI developers</a>
-      <a href="https://github.com/JanLin/nowspace" rel="noopener" data-goatcounter-click="gh-nav">GitHub</a>
-      <a class="btn-nav" href="download.html">Download</a>
+      <a href="philosophy.html">Philosophy</a>
+      <a href="download.html">Download</a>
       <button class="theme-switch" type="button" aria-label="Switch theme" title="Switch between light and dark"
         onclick="(function(){var r=document.documentElement,d=r.getAttribute('data-theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'),n=d==='dark'?'light':'dark';r.setAttribute('data-theme',n);try{localStorage.setItem('nowspace-site-theme',n)}catch(e){}})()">
         <span class="sun"><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4" />  <path d="M12 2v2" />  <path d="M12 20v2" />  <path d="m4.93 4.93 1.41 1.41" />  <path d="m17.66 17.66 1.41 1.41" />  <path d="M2 12h2" />  <path d="M20 12h2" />  <path d="m6.34 17.66-1.41 1.41" />  <path d="m19.07 4.93-1.41 1.41" /></svg></span><span class="moon"><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401" /></svg></span>
@@ -52,41 +51,26 @@
 
   <!-- Hero -->
   <div class="hero">
-    <svg class="compass" viewBox="0 0 512 512" aria-label="Nowspace compass">
-      <circle cx="256" cy="256" r="195" style="stroke:var(--mark-ring)" stroke-width="8" fill="none"/>
-      <circle cx="256" cy="256" r="230" style="stroke:var(--line)" stroke-width="1.5" fill="none"/>
-      <polygon points="256,61 228,228 284,228" style="fill:var(--mark-north)"/>
-      <polygon points="256,451 228,284 284,284" style="fill:var(--mark-point)"/>
-      <polygon points="451,256 284,228 284,284" style="fill:var(--mark-point)"/>
-      <polygon points="61,256 228,228 228,284" style="fill:var(--mark-point)"/>
-      <circle cx="256" cy="256" r="32" style="fill:var(--mark-dot)"/>
-      <circle cx="256" cy="256" r="15" style="fill:var(--bg)"/>
-    </svg>
-    <h1>A calm, sovereign space for <em>now</em></h1>
-    <p class="sub">Nowspace plans your day and week directly in plain markdown — the same <a href="https://obsidian.md" rel="noopener">Obsidian</a> vault you already keep, on a disk you control. Write it down, let go, and get back to your life; the system will still know everything when you return.</p>
-    <div class="cta-row">
-      <a class="btn btn-primary" href="download.html">Download — free</a>
-      <a class="btn btn-ghost" href="philosophy.html">Read the philosophy</a>
+    <div>
+      <h1>A calm, sovereign space for now</h1>
+      <p class="sub">Nowspace plans your day and week directly in plain markdown — the same <a href="https://obsidian.md" rel="noopener">Obsidian</a> vault you already keep, on a disk you control. Write it down, let go, and get back to your life. Like a bookmark in a book, your plan keeps your place.</p>
+      <div class="actions">
+        <a class="btn btn-primary" href="download.html">Download</a>
+        <a href="how-it-works.html">See how it works</a>
+      </div>
+      <p class="fine">Free and open. macOS, Windows, Linux and Docker. No account, no cloud.</p>
     </div>
-    <p class="fine">Free and open. macOS · Windows · Linux · Docker. No account. No cloud. No hidden hooks.</p>
+    <figure class="clip" id="tour">
+        <video class="for-light" src="assets/clips/hero-light.mp4" poster="assets/clips/hero-light.jpg" width="1200" height="800" muted playsinline loop preload="none" aria-label="The five tabs in turn: Plan, Bucket, Time, Notes and Habits, shown in the app"></video>
+        <video class="for-dark" src="assets/clips/hero-dark.mp4" poster="assets/clips/hero-dark.jpg" width="1200" height="800" muted playsinline loop preload="none" aria-label="The five tabs in turn: Plan, Bucket, Time, Notes and Habits, shown in the app"></video>
+        <button type="button"><svg class="to-play" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z"/></svg><svg class="to-pause" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="3" width="5" height="18" rx="1"/><rect x="14" y="3" width="5" height="18" rx="1"/></svg><span>Play</span></button>
+      </figure>
   </div>
-
-  <!-- Screenshot -->
-  <section>
-    <div class="wrap">
-      <div class="kicker">One day, three contexts</div>
-      <h2>It looks like an app. It behaves like your files.</h2>
-      <p class="lede">Day, week and weekend views with drag-and-drop planning, gentle A/B/C priorities, focus timers, and context fences that keep work, volunteer and private life from bleeding into each other.</p>
-      <div class="shot"><img src="assets/planning-day-view.png" alt="Nowspace day view — work, volunteer and personal tasks separated, with the day's notes beside them"></div>
-      <p class="caption">One day, three contexts — with the day's notes right beside the plan. (Staged demo data.)</p>
-    </div>
-  </section>
 
   <!-- What's in it -->
   <section class="alt">
     <div class="wrap">
-      <div class="kicker">What's in it</div>
-      <h2>Five tabs, and your own files underneath.</h2>
+      <h2>Five tabs, and your own files underneath</h2>
       <p class="lede">Nowspace is deliberately small — enough to run a day and a week properly, and nothing that needs managing on top. Every tab is a view onto markdown you already own.</p>
       <div class="grid">
         <div class="card">
@@ -120,172 +104,108 @@
           <p>Not a tab — the floor everything stands on. Nowspace reads and writes ordinary markdown in your <a href="https://obsidian.md" rel="noopener">Obsidian</a> vault: a task is a <code>- [ ]</code> line, a plan is a file. Edit it in Obsidian, in vim, on your phone; Nowspace picks the change up either way.</p>
         </div>
       </div>
-      <p class="caption" style="margin-top:28px">Plus Settings — which is mostly just the path to your vault.</p>
     </div>
   </section>
 
   <!-- How a day works -->
   <section>
     <div class="wrap">
-      <div class="kicker">How it actually goes</div>
       <h2>A day in Nowspace</h2>
-      <div class="split">
-        <div>
-          <ul class="checklist">
-            <li><strong>Something occurs to you.</strong> Type it and move on — no fields, no category, no questions. Capture is never gated, because the moment it is, your mind stops handing things over.</li>
-            <li><strong>You pick the one thing.</strong> The compass needle marks your focus and offers a 15 or 30 minute pomodoro. Ultra-focus draws the curtains on everything else.</li>
-            <li><strong>Something looks too big.</strong> The white elephant, the steps icon, breaks it into baby steps. The first step is usually laughably small — that's the point.</li>
-            <li><strong>Something is blocked.</strong> The hourglass says you're waiting on someone else, so it stops reading as your failure to act.</li>
-            <li><strong>The day ends.</strong> Nothing chases you. Unfinished work waits for the weekly review, where you have context and can actually decide.</li>
-          </ul>
-        </div>
-        <div>
-          <div class="callout">
-            <strong>No notifications. Anywhere. Ever.</strong> No badges, no red counts, no streaks you can break, no nudges engineered to pull you back. A reminder about something you failed three weeks running arrives when you can't act on it and does nothing except make the loop louder.
-          </div>
-          <p style="color:var(--text-soft)">Guilt is not a scheduling mechanism. The weekly review is the notification — a ritual you own, not a timer someone else set.</p>
-          <div style="margin-top:28px">
-            <a class="btn btn-ghost" href="getting-started.html">See how to get started →</a>
-          </div>
-        </div>
+      <p class="lede">The icons are the ones you will see in the app. <a href="how-it-works.html">See every feature</a>.</p>
+      <div class="day">
+      <ul class="rows" data-clip="day">
+        <li data-at="0"><strong><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 20h14"/><path d="M12 5v10"/><path d="M7 10h10"/></svg><span>Something occurs to you.</span></strong><span>Type it and move on — no fields, no category, no questions. Capture is never gated, because the moment it is, your mind stops handing things over.</span></li>
+        <li data-at="4.9"><strong><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 5h13" />  <path d="M13 12h8" />  <path d="M13 19h8" />  <path d="M3 10a2 2 0 0 0 2 2h3" />  <path d="M3 5v12a2 2 0 0 0 2 2h3" /></svg><span>Something looks too big.</span></strong><span>The white elephant, the steps icon, breaks it into baby steps. The first step is usually laughably small — that's the point.</span></li>
+        <li data-at="9.1"><strong><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 22h14" />  <path d="M5 2h14" />  <path d="M17 22v-4.172a2 2 0 0 0-.586-1.414L12 12l-4.414 4.414A2 2 0 0 0 7 17.828V22" />  <path d="M7 2v4.172a2 2 0 0 0 .586 1.414L12 12l4.414-4.414A2 2 0 0 0 17 6.172V2" /></svg><span>Something is blocked.</span></strong><span>The hourglass says you're waiting on someone else, so it stops reading as your failure to act.</span></li>
+        <li data-at="11.5"><strong><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 17 5-5-5-5" />  <path d="M4 18v-2a4 4 0 0 1 4-4h12" /></svg><span>The day ends.</span></strong><span>Nothing chases you. Carry forward shows what is still open from earlier days, and you choose what comes along. The rest waits for the weekly review.</span></li>
+        <li data-at="18.0"><strong><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 5.5l2.5 6.5h-5z" fill="currentColor"/><path d="M9.5 12l2.5 6.5 2.5-6.5"/></svg><span>You pick the one thing.</span></strong><span>The compass needle marks your focus and offers a 15 or 30 minute pomodoro. Ultra-focus draws the curtains on everything else.</span></li>
+      </ul>
+      <figure class="clip" id="day">
+        <video class="for-light" src="assets/clips/day-light.mp4" poster="assets/clips/day-light.jpg" width="1200" height="864" muted playsinline loop preload="none" aria-label="Adding a task, breaking one into steps, marking one as waiting, carrying one forward and focusing on one, shown in the app"></video>
+        <video class="for-dark" src="assets/clips/day-dark.mp4" poster="assets/clips/day-dark.jpg" width="1200" height="864" muted playsinline loop preload="none" aria-label="Adding a task, breaking one into steps, marking one as waiting, carrying one forward and focusing on one, shown in the app"></video>
+        <button type="button"><svg class="to-play" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z"/></svg><svg class="to-pause" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="3" width="5" height="18" rx="1"/><rect x="14" y="3" width="5" height="18" rx="1"/></svg><span>Play</span></button>
+      </figure>
       </div>
+      <p class="statement"><strong>No notifications. Anywhere. Ever.</strong> No badges, no red counts, no streaks you can break, no nudges engineered to pull you back. Guilt is not a scheduling mechanism. The weekly review is the notification — a ritual you own, not a timer someone else set.</p>
     </div>
   </section>
 
   <!-- Sovereignty -->
   <section class="alt" id="sovereign">
     <div class="wrap">
-      <div class="kicker">Sovereign by design</div>
       <h2>Your plan is a file. Your files are yours.</h2>
       <p class="lede">Everything Nowspace knows lives in plain, readable markdown in your own <a href="https://obsidian.md" rel="noopener">Obsidian</a> vault. This was a founding motivation, not an afterthought: a second brain you don't own is someone else's brain.</p>
-      <ul class="checklist">
-        <li><strong>Runs on your computer.</strong> You control access — nothing leaves your machine unless you explicitly ask it to.</li>
-        <li><strong>No accounts, no cloud, no lock-in.</strong> Open the folder in any editor and it's all just there. Stop using Nowspace tomorrow and you lose nothing.</li>
-        <li><strong>No hidden hooks.</strong> No telemetry, no analytics, no phoning home. The code is open — read it, build it yourself, verify it.</li>
-        <li><strong>No database.</strong> The plan you see in the app <em>is</em> the markdown file on disk. Two views of one life.</li>
-      </ul>
-
-      <!-- Two images rather than one wide composite: side by side on desktop,
-           each full width on a phone, where the combined shot was unreadable. -->
-      <div class="split" style="margin-top:44px; align-items:start">
+      <!-- The file is real text, not a picture of text: it follows the theme,
+           stays sharp and can be read on a phone. -->
+      <div class="split" style="align-items:start">
         <div>
-          <div class="shot" style="margin-top:0"><a href="assets/app-plan.png" title="Open full size"><img src="assets/app-plan.png" alt="A Thursday in the Nowspace day view: tasks grouped by Acme, Erik, Linaltec, Rotary, Family and Health, each with an A/B/C priority, and the day's notes beside them"></a></div>
-          <p class="caption">What you see in Nowspace.</p>
+      <figure class="clip">
+        <video class="for-light" src="assets/clips/addplace-light.mp4" poster="assets/clips/addplace-light.jpg" width="1200" height="906" muted playsinline loop preload="none" aria-label="Adding three tasks, at the top, at the bottom and right after another, shown in the app"></video>
+        <video class="for-dark" src="assets/clips/addplace-dark.mp4" poster="assets/clips/addplace-dark.jpg" width="1200" height="906" muted playsinline loop preload="none" aria-label="Adding three tasks, at the top, at the bottom and right after another, shown in the app"></video>
+        <button type="button"><svg class="to-play" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z"/></svg><svg class="to-pause" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="3" width="5" height="18" rx="1"/><rect x="14" y="3" width="5" height="18" rx="1"/></svg><span>Play</span></button>
+      </figure>
+          <p class="caption">What you see in Nowspace. Staged demo data.</p>
         </div>
         <div>
-          <div class="shot" style="margin-top:0"><a href="assets/vault-markdown.png" title="Open full size"><img src="assets/vault-markdown.png" alt="The same Thursday as plain markdown in Plan Week.md: a heading, then one - [ ] checkbox line per task with its priority and group, and wiki-links in the notes"></a></div>
-          <p class="caption">The same day, opened as <code>0-Inbox/Plan&nbsp;Week.md</code>. A task is one <code>-&nbsp;[&nbsp;]</code> line. That file <em>is</em> the plan — Nowspace stores nothing of its own.</p>
+      <div class="file live">
+        <div class="file-name">In your vault: Plan Week.md</div>
+        <pre style="--rows:10"><code><span>##### Thu 24</span><span>* Acme:</span><span class="new" data-in="5.5">	- [ ] B1: reply to the kickoff mail</span><span>	- [ ] A1: send integration proposal</span><span data-out="5.5" data-quiet hidden>	- [ ] B1: prep demo environment</span><span data-in="5.5" data-quiet>	- [ ] B2: prep demo environment</span><span class="new" data-in="9.2">	- [ ] B3: call the hosting supplier</span><span>* Rotary:</span><span data-out="5.5" data-quiet hidden>	- [ ] B2: confirm exchange host families</span><span data-in="5.5" data-out="9.2" data-quiet hidden>	- [ ] B3: confirm exchange host families</span><span data-in="9.2" data-quiet>	- [ ] B4: confirm exchange host families</span><span class="new" data-in="12.9">	- [ ] B5: order name badges</span><span>	- [ ] C1: draft newsletter section</span></code></pre>
+      </div>
+          <p class="caption">The same day on disk, changing as you watch. A task is one <code>- [ ]</code> line. That file <em>is</em> the plan — Nowspace stores nothing of its own.</p>
         </div>
       </div>
+      <ul class="rows">
+        <li><strong><span>Runs on your computer.</span></strong><span>You control access — nothing leaves your machine unless you explicitly ask it to.</span></li>
+        <li><strong><span>No accounts, no cloud, no lock-in.</span></strong><span>Open the folder in any editor and it's all just there. Stop using Nowspace tomorrow and you lose nothing.</span></li>
+        <li><strong><span>No hidden hooks.</span></strong><span>No telemetry, no analytics, no phoning home in the app. The code is open — read it, build it yourself, verify it.</span></li>
+        <li><strong><span>No database.</span></strong><span>The plan you see in the app <em>is</em> the markdown file on disk. Two views of one life.</span></li>
+      </ul>
     </div>
   </section>
 
   <!-- Philosophy teaser -->
   <section>
     <div class="wrap">
-      <div class="kicker">The philosophy</div>
-      <h2>So that <em style="color:var(--accent-soft)">now</em> can be calm</h2>
+      <h2>So that now can be calm</h2>
       <p class="lede">Nowspace exists so whatever is on your mind has a place to live that isn't your head. Capture a thought in seconds, trust that it's recorded, and return to your life. Once your mind believes the system, it stops rehearsing the list at night.</p>
-      <div class="grid">
-        <div class="card">
-          <span class="icon"><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 5.5l2.5 6.5h-5z" fill="currentColor"/><path d="M9.5 12l2.5 6.5 2.5-6.5"/></svg></span>
-          <h3>Focus, one thing at a time</h3>
-          <p>Focus and the pomodoro timer pick the one thing. Ultra-focus draws the curtains on everything else — what you can't see can't tempt you.</p>
-        </div>
-        <div class="card">
-          <span class="icon"><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 5h13" />  <path d="M13 12h8" />  <path d="M13 19h8" />  <path d="M3 10a2 2 0 0 0 2 2h3" />  <path d="M3 5v12a2 2 0 0 0 2 2h3" /></svg></span>
-          <h3>Big things shrink when split</h3>
-          <p>The white elephant breaks a task that feels too tough into baby steps. The first step is usually laughably small. That's the point.</p>
-        </div>
-        <div class="card">
-          <span class="icon"><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 2v3" />  <path d="m18 21 3-3h-6" />  <path d="M21 12.34V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h7.35" />  <path d="m21 18-3-3" />  <path d="M3 9h18" />  <path d="M8 2v3" /></svg></span>
-          <h3>Horizons, not deadlines</h3>
-          <p>No dates on tasks. Dates manufacture stress and expire into guilt. Tasks live on gentle horizons — this week, next week, someday — with simple A/B/C priorities.</p>
-        </div>
-        <div class="card">
-          <span class="icon"><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.426 2.426 0 0 0 3.42 0l6.58-6.58a2.426 2.426 0 0 0 0-3.42z" />  <circle cx="7.5" cy="7.5" r=".5" fill="currentColor" /></svg></span>
-          <h3>Contexts and fences</h3>
-          <p>Separate work, volunteer and private life. During work hours, show only work — and pin the rare private thing that genuinely must happen, as a deliberate exception.</p>
-        </div>
-      </div>
-      <div style="margin-top:36px">
-        <a class="btn btn-ghost" href="philosophy.html">Read the full philosophy →</a>
-      </div>
+      <ul class="rows">
+        <li><strong><span>Horizons, not deadlines</span></strong><span>No dates on tasks. Dates manufacture stress and expire into guilt. Tasks live on gentle horizons — this week, next week, someday — with simple A/B/C priorities.</span></li>
+        <li><strong><span>Contexts and fences</span></strong><span>Separate work, volunteer and private life. During work hours, show only work — and pin the rare private thing that genuinely must happen, as a deliberate exception.</span></li>
+      </ul>
+      <p class="actions"><a href="philosophy.html">Read the full philosophy</a></p>
     </div>
   </section>
 
-  <!-- AI developers -->
+  <!-- AI developers, open source -->
   <section class="alt">
     <div class="wrap">
-      <div class="kicker">For AI developers</div>
-      <h2>A calm surface for the age of agents</h2>
-      <p class="lede">Running AI agents means juggling parallel threads of work that all need review, notes, and clean handover. Because Nowspace's substrate is plain markdown, anything that can read a file can read your plan — including your agents. Their output lands as linked notes for review; your handover notes are files anyone (human or agent) can pick up.</p>
-      <div style="margin-top:32px">
-        <a class="btn btn-ghost" href="developers.html">How developers use Nowspace →</a>
-      </div>
-    </div>
-  </section>
-
-  <!-- Open source -->
-  <section>
-    <div class="wrap">
-      <div class="kicker">Free &amp; open</div>
-      <h2>Built in the open, shared for free</h2>
-      <p class="lede">Nowspace is developed in the open on GitHub. The tool is free to use — this is a .org, not a storefront. Found a bug, have an idea, or want to improve it? The repository is where it all happens.</p>
-      <div class="grid">
-        <div class="card">
-          <span class="icon"><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3" />  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />  <path d="m7 10 5 5 5-5" /></svg></span>
-          <h3>Get the latest release</h3>
-          <p>Desktop apps for macOS, Windows and Linux, or run it with Docker. <a href="download.html">Download page →</a></p>
+      <div class="split" style="margin-top:0; align-items:start">
+        <div>
+          <h2>A calm surface for the age of agents</h2>
+          <p class="lede">Because the substrate is plain markdown, anything that can read a file can read your plan — including your agents. Their output lands as linked notes for review; your handover notes are files anyone, human or agent, can pick up.</p>
+          <p class="actions"><a href="developers.html">How developers use Nowspace</a></p>
         </div>
-        <div class="card">
-          <span class="icon"><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z" />  <path d="m15 5 4 4" /></svg></span>
-          <h3>Improve it</h3>
-          <p>Issues, suggestions and pull requests are welcome at <a href="https://github.com/JanLin/nowspace" rel="noopener" data-goatcounter-click="gh-index-improve">github.com/JanLin/nowspace</a> — read when time allows, with no promise to respond or merge.</p>
-        </div>
-        <div class="card">
-          <span class="icon"><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21 21-4.34-4.34" />  <circle cx="11" cy="11" r="8" /></svg></span>
-          <h3>Verify it</h3>
-          <p>Sovereignty you can audit: read the source, build from source, and confirm for yourself there are no hidden hooks.</p>
+        <div>
+          <h2>Built in the open, shared for free</h2>
+          <p class="lede">This is a .org, not a storefront. Read the source, build it yourself, and confirm there are no hidden hooks. Issues, suggestions and pull requests are welcome — read when time allows, with no promise to respond or merge.</p>
+          <p class="actions"><a href="https://github.com/JanLin/nowspace" rel="noopener" data-goatcounter-click="gh-index-improve">Nowspace on GitHub</a></p>
         </div>
       </div>
     </div>
   </section>
 
   <!-- Sponsor -->
-  <section class="alt">
+  <section>
     <div class="wrap">
-      <div class="kicker">Sponsor</div>
       <h2>Backed by Linaltec AB</h2>
-      <div class="split">
-        <div>
-          <p class="lede">Nowspace is developed with the support of <a href="https://linaltec.com" rel="noopener">Linaltec AB</a>, and the connection isn't incidental. Linaltec's work sits at the seam between autonomous systems and the people accountable for them — and Nowspace is that same problem at desk scale.</p>
-          <p>An agent can work all night. A person still has to decide, in the morning, what actually mattered — and be able to explain it to a colleague, a client, or themselves next quarter. That handover needs somewhere durable to live, in a format no vendor controls.</p>
-        </div>
-        <div>
-          <div class="callout" style="margin-top:0">
-            <strong>Why a sponsor helps here.</strong> Funding keeps Nowspace free, open and unhurried — no subscription to defend, no growth metric to serve, and no reason to add the notifications and streaks that every other planner eventually reaches for.
-          </div>
-          <p style="color:var(--text-soft)">Sponsorship covers development time. It buys no influence over your data: there is still no account, no cloud, and nothing leaving your machine.</p>
-        </div>
-      </div>
+      <p class="lede">Nowspace is developed with the support of <a href="https://linaltec.com" rel="noopener">Linaltec AB</a>. Funding keeps it free, open and unhurried — no subscription to defend, no growth metric to serve, and no reason to add the notifications and streaks that every other planner eventually reaches for. It covers development time and buys no influence over your data.</p>
     </div>
   </section>
 
-  <!-- CTA band -->
   <div class="band">
-    <svg class="compass" viewBox="0 0 512 512" aria-hidden="true">
-      <circle cx="256" cy="256" r="195" style="stroke:var(--mark-ring)" stroke-width="8" fill="none"/>
-      <polygon points="256,61 228,228 284,228" style="fill:var(--mark-north)"/>
-      <polygon points="256,451 228,284 284,284" style="fill:var(--mark-point)"/>
-      <polygon points="451,256 284,228 284,284" style="fill:var(--mark-point)"/>
-      <polygon points="61,256 228,228 228,284" style="fill:var(--mark-point)"/>
-      <circle cx="256" cy="256" r="32" style="fill:var(--mark-dot)"/>
-      <circle cx="256" cy="256" r="15" style="fill:var(--bg)"/>
-    </svg>
     <h2>Give your mind somewhere to put things down</h2>
-    <p>Free, open, and yours. Install it in minutes and point it at your vault.</p>
-    <a class="btn btn-primary" href="download.html">Download Nowspace</a>
+    <p>Install it in minutes and point it at your vault.</p>
+    <a class="btn btn-primary" href="download.html">Download</a>
   </div>
 
 </main>
@@ -311,6 +231,7 @@
       <div class="links">
         <div>
           <h4>Nowspace</h4>
+          <a href="how-it-works.html">How it works</a>
           <a href="philosophy.html">Philosophy</a>
           <a href="getting-started.html">Getting started</a>
           <a href="developers.html">For AI developers</a>
@@ -331,5 +252,6 @@
   </div>
 </footer>
 
+<script src="assets/clips.js"></script>
 </body>
 </html>

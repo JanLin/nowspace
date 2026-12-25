@@ -70,7 +70,7 @@ const SECTIONS: { title: string; body: string[] }[] = [
     title: "Balance is a practice",
     body: [
       "Habits in Nowspace are subtle reminders, not chores — a nudge to give good habits a chance and bad ones a challenge.",
-      "And beyond the app: listen to your body. Don't let the desk, or the AI, overrule your life. The point of recording everything is to be able to stop thinking about it — take the mental break; the system will still know everything when you return.",
+      "And beyond the app: listen to your body. Don't let the desk, or the AI, overrule your life. The point of recording everything is to be able to stop thinking about it — take the mental break. Like a bookmark in a book, your plan keeps your place.",
     ],
   },
   {
