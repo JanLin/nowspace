@@ -33,13 +33,12 @@
       </svg>
       Nowspace
     </a>
-    <button class="nav-toggle" aria-label="Menu" onclick="document.querySelector('.nav-links').classList.toggle('open')">☰</button>
-    <nav class="nav-links">
-      <a href="philosophy.html">Philosophy</a>
+    <button class="nav-toggle" type="button" aria-label="Menu" aria-expanded="false" onclick="this.setAttribute('aria-expanded',document.querySelector('.nav-links').classList.toggle('open'))"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+    <nav class="nav-links" aria-label="Main">
+      <a href="how-it-works.html">How it works</a>
       <a href="getting-started.html">Getting started</a>
-      <a href="developers.html">For AI developers</a>
-      <a href="https://github.com/JanLin/nowspace" rel="noopener" data-goatcounter-click="gh-nav">GitHub</a>
-      <a class="btn-nav" href="download.html">Download</a>
+      <a href="philosophy.html">Philosophy</a>
+      <a href="download.html">Download</a>
       <button class="theme-switch" type="button" aria-label="Switch theme" title="Switch between light and dark"
         onclick="(function(){var r=document.documentElement,d=r.getAttribute('data-theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'),n=d==='dark'?'light':'dark';r.setAttribute('data-theme',n);try{localStorage.setItem('nowspace-site-theme',n)}catch(e){}})()">
         <span class="sun"><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4" />  <path d="M12 2v2" />  <path d="M12 20v2" />  <path d="m4.93 4.93 1.41 1.41" />  <path d="m17.66 17.66 1.41 1.41" />  <path d="M2 12h2" />  <path d="M20 12h2" />  <path d="m6.34 17.66-1.41 1.41" />  <path d="m19.07 4.93-1.41 1.41" /></svg></span><span class="moon"><svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401" /></svg></span>
@@ -50,16 +49,7 @@
 
 <main>
 
-  <div class="page-head">
-    <svg class="compass" viewBox="0 0 512 512" aria-hidden="true">
-      <circle cx="256" cy="256" r="195" style="stroke:var(--mark-ring)" stroke-width="8" fill="none"/>
-      <polygon points="256,61 228,228 284,228" style="fill:var(--mark-north)"/>
-      <polygon points="256,451 228,284 284,284" style="fill:var(--mark-point)"/>
-      <polygon points="451,256 284,228 284,284" style="fill:var(--mark-point)"/>
-      <polygon points="61,256 228,228 228,284" style="fill:var(--mark-point)"/>
-      <circle cx="256" cy="256" r="32" style="fill:var(--mark-dot)"/>
-      <circle cx="256" cy="256" r="15" style="fill:var(--bg)"/>
-    </svg>
+  <div class="page-head narrow">
     <h1>Privacy</h1>
     <p class="sub">Short version: this website counts page views without cookies, and the app collects nothing at all. The long version is below, because a sovereignty claim you can't check is just a slogan.</p>
   </div>
@@ -95,7 +85,7 @@
         <li>No advertising, retargeting pixels or social media trackers</li>
         <li>No profiling, and no automated decisions of any kind</li>
       </ul>
-      <p>Everything except the analytics script above is served from this domain. The compass is inline SVG and the fonts are whatever your system already has.</p>
+      <p>Everything except the analytics script above is served from this domain. The compass is inline SVG and the one web font, Fraunces, is served from this site.</p>
 
       <h2>Hosted instances</h2>
       <p>If you have been given access to a hosted Nowspace instance — a container running on someone else's machine rather than your own — then that arrangement is separate from this website and the terms of it come from whoever runs it. The downloadable app, which is what this site is about, keeps everything on your own computer.</p>
@@ -138,6 +128,7 @@
       <div class="links">
         <div>
           <h4>Nowspace</h4>
+          <a href="how-it-works.html">How it works</a>
           <a href="philosophy.html">Philosophy</a>
           <a href="getting-started.html">Getting started</a>
           <a href="developers.html">For AI developers</a>

@@ -27,6 +27,8 @@ over `file://` too.
 ```
 site/
   index.html              home
+  how-it-works.html       every feature by tab, as a table
+  how-it-works-*.html     one page per tab, a clip per feature
   getting-started.html    vault layout, first launch, macOS quarantine, Docker
   developers.html         the agent-management angle
   download.html           per-platform release links
@@ -34,7 +36,7 @@ site/
   philosophy.html         GENERATED — do not edit, do not commit
   templates/
     philosophy.html       the shell philosophy.html is rendered into
-  assets/                 style.css, screenshots, compass SVGs
+  assets/                 style.css, clips.js, clips, screenshots, compass SVGs
   build.py                docs/philosophy.md -> philosophy.html
   CNAME                   nowspace.org
 ```
