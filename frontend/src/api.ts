@@ -250,7 +250,7 @@ export interface DayNotesResponse {
 // BUCKET_SCHEMA_VERSION. Sent with every bucket write; the backend refuses
 // older senders (a stale PWA would otherwise flatten funnel fields), and
 // App.tsx compares it against /health to warn about skew at boot.
-export const CLIENT_SCHEMA_VERSION = 4;
+export const CLIENT_SCHEMA_VERSION = 5;
 
 export const api = {
   health: () => request<{ status: string; schema_version?: number }>("/health"),
@@ -473,7 +473,7 @@ export const api = {
     request<{
       plan_folder: string;         // where Nowspace keeps its files, vault-relative
       plan_folder_target: string;  // where "move" would put them
-      archive_folder: string;
+      past_folder: string;         // finished weeks and time logs
       vault_path: string;
       vault_root: string;
       reference_links: Record<string, string>;

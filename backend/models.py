@@ -23,7 +23,10 @@ from pydantic import BaseModel, ConfigDict
 #    format is unchanged — the bump exists so an installation too old to read
 #    that setting refuses to write rather than carrying on in the folder it
 #    knows, leaving two live week files for Syncthing to keep.
-BUCKET_SCHEMA_VERSION = 4
+# 5: finished weeks and time logs live in Past/ inside the plan folder
+#    (backend/past.py). The wire format is unchanged — the bump exists so an
+#    installation that would not find them refuses to write until updated.
+BUCKET_SCHEMA_VERSION = 5
 
 
 class Subtask(BaseModel):

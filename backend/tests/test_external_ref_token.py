@@ -121,11 +121,11 @@ def test_the_token_survives_a_carry_forward(client, vault):
 
 
 def test_the_token_survives_the_week_archive(client, vault):
-    """transition_week moves the file into 4-Archive/a0-Inbox."""
+    """transition_week moves the file into Past/Weeks."""
     _write_week(vault)
     r = client.post("/plan/transition-week")
     assert r.status_code == 200, r.text
 
-    archived = list((vault / "4-Archive" / "a0-Inbox").glob("Plan Week - *.md"))
-    assert archived, list((vault / "4-Archive" / "a0-Inbox").iterdir())
+    archived = list((vault / "0-Inbox" / "Past" / "Weeks").glob("Plan Week - *.md"))
+    assert archived, list((vault / "0-Inbox" / "Past" / "Weeks").iterdir())
     assert f"~x{REF}" in archived[0].read_text(encoding="utf-8")

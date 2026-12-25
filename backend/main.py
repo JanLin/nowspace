@@ -27,6 +27,14 @@ async def _lifespan(_app: FastAPI):
     never worth failing a startup for.
     """
     from backend.plan_readme import ensure
+    from backend.past import settle
+    try:
+        settle()
+    except Exception:
+        # Tidying is never worth failing a startup for: the old places are
+        # still read, and it tries again on the next read of the plan.
+        import logging
+        logging.getLogger("plan.past").exception("settling finished files failed")
     ensure()
     yield
 

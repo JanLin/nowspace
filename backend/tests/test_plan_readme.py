@@ -25,7 +25,7 @@ def test_it_states_where_the_folders_actually_are(vault, monkeypatch):
     config._vault_cfg_mtime = None
     text = render()
     assert "`5-Meta/Nowspace/`" in text
-    assert "`5-Meta/Nowspace/Archive/`" in text
+    assert "`5-Meta/Nowspace/Past/`" in text
     # The only thing still in the inbox here is the settings file, and the
     # README says so rather than pretending otherwise.
     assert "Lives in `0-Inbox/`." in text
@@ -57,11 +57,11 @@ def test_it_is_rewritten_when_the_folder_moves(vault, monkeypatch):
     monkeypatch.setattr(config, "_plan_folder_override", None)
     assert ensure() is True
     (vault / DEFAULT_PLAN_FOLDER / SETTINGS_FILE_NAME).write_text(
-        "```yaml\nplan:\n  archive_folder: 5-Meta/Nowspace/Archive\n```\n", encoding="utf-8")
+        "```yaml\nplan:\n  folder: 5-Meta/Nowspace\n```\n", encoding="utf-8")
     config._vault_cfg_cache = None
     config._vault_cfg_mtime = None
     assert ensure() is True
-    assert "5-Meta/Nowspace/Archive" in (config.vault_path / README_NAME).read_text(encoding="utf-8")
+    assert "5-Meta/Nowspace/Past" in (config.vault_path / README_NAME).read_text(encoding="utf-8")
 
 
 def test_a_broken_vault_never_fails_a_startup(vault, monkeypatch):

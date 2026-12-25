@@ -54,7 +54,7 @@ def test_the_message_names_the_folder_it_actually_searched(moved_plan, client):
     # A week nothing could have archived: two weeks back, no plan file at all.
     r = client.get("/plan/week?offset=-2")
     assert r.status_code == 404
-    assert "4-Archive/a0-Plan" in r.json()["detail"]
+    assert "0-Plan/Past/Weeks" in r.json()["detail"]
     assert "a0-Inbox" not in r.json()["detail"]
 
 
@@ -68,8 +68,8 @@ def test_looking_back_archives_the_week_still_sitting_in_plan_week(moved_plan, c
 
     assert r.status_code == 200, r.json()
     assert r.json()["is_archive"] is True
-    archived = moved_plan / "4-Archive/a0-Plan" / f"Plan Week - {year}-wk{week:02d}.md"
-    assert archived.exists(), "the finished week should now be in the archive"
+    archived = moved_plan / "0-Plan/Past/Weeks" / f"Plan Week - {year}-wk{week:02d}.md"
+    assert archived.exists(), "the finished week should now be in Past"
     assert not (moved_plan / "0-Plan" / "Plan Week.md").exists() or \
         f"wk{week:02d}" not in (moved_plan / "0-Plan" / "Plan Week.md").read_text()
 
@@ -78,7 +78,7 @@ def test_a_week_genuinely_absent_still_reports_absent(moved_plan, client):
     """Healing the rollover must not invent a week that was never there."""
     r = client.get("/plan/week?offset=-3")
     assert r.status_code == 404
-    assert "not found in 4-Archive/a0-Plan" in r.json()["detail"]
+    assert "not found in 0-Plan/Past/Weeks" in r.json()["detail"]
 
 
 def test_an_already_archived_week_is_still_found(moved_plan, client):
