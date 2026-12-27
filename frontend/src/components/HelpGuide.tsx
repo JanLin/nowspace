@@ -207,6 +207,8 @@ const SECTIONS: { id?: string; title: string; img?: string; imgAlt?: string; img
     title: "Safety nets",
     body: [
       "Everything autosaves a moment after you stop editing. If the file changed on disk meanwhile — another device, or an editor like Obsidian — Nowspace never overwrites silently: a banner offers Compare (see exactly what differs), Keep mine, or Reload.",
+      "Without a connection — a tunnel, a flight, a VPN that is off — a crossed-out cloud appears in the header, and you can go on editing this week, next week and the bucket, and moving tasks between them. Changes are kept on the device, also when you close the app, and a dot on the cloud says some are waiting. Rest the mouse on it, or tap it, to see what needs a connection: starting a new week, bringing over tasks from last week, notes, goals, time tracking and settings.",
+      "Back online with Nowspace open, your changes are merged into the files as they are by then, so what was done on another device stays too. Edits to a week that ended meanwhile go to that week. Only when the same text was changed in both places does the cloud stay, and lets you choose which to keep.",
       "When a new version of Nowspace is deployed, a pill appears offering a restart. Your data is never touched by updates — it's all in the vault files.",
     ],
   },

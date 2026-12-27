@@ -255,7 +255,7 @@ export default function NoteEditor({ initialPath, initialName, onClose, embedded
       serverContentRef.current = marked;
       setLastModified(res.modified);
       setHasUnsaved(false);
-      await api.saveBucket(newTasks, bucket.pinned_groups);
+      await api.saveBucket(newTasks, bucket.pinned_groups, bucket.mtime, bucket);
       window.dispatchEvent(new CustomEvent("bucket-changed"));
       setShowAPs(false);
     } catch (e) {

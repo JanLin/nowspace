@@ -14,7 +14,7 @@ from fastapi.responses import FileResponse
 load_dotenv(Path(__file__).resolve().parent.parent / ".env", override=True)
 
 from backend.config import config
-from backend.routers import plan, vault, notes, settings, habits, timelog, handoff, recurrence
+from backend.routers import plan, vault, notes, settings, habits, timelog, handoff, recurrence, offline
 from backend.addons import mount_addons
 
 @asynccontextmanager
@@ -57,6 +57,7 @@ app.include_router(habits.router)
 app.include_router(timelog.router)
 app.include_router(handoff.router)
 app.include_router(recurrence.router)
+app.include_router(offline.router)
 
 # Extensions, if this build includes any (backend/addons.py). Empty by
 # default; a listed module that raises on import costs one log line and its

@@ -1,6 +1,7 @@
 import React, { useState, useRef, useMemo, useEffect, useLayoutEffect } from "react";
 import type { RefObject } from "react";
-import { api, isOffline, type WeekPlanResponse, type DayTasks, type Task, type TaskLink, type Habit, type TimeEntry } from "../api";
+import { api, isOffline, SYNCED_EVENT, type WeekPlanResponse, type DayTasks, type Task, type TaskLink, type Habit, type TimeEntry } from "../api";
+import { OFFLINE_MTIME } from "../offline";
 import NotesPanel from "./NotesPanel";
 import DiaryPanel from "./DiaryPanel";
 import NoteFilePicker from "./NoteFilePicker";
@@ -787,7 +788,7 @@ export default function WeekPlan({ onOpenNote }: { onOpenNote: (path: string, na
       setDirty(true);
       // Immediate save for undo (don't wait for debounce)
       try {
-        const res = await api.saveWeekPlan(entry.days, dataOffsetRef.current, lastKnownMtime.current, isArchive);
+        const res = await api.saveWeekPlan(entry.days, dataOffsetRef.current, lastKnownMtime.current, isArchive, editedFrom());
         if (res.mtime) lastKnownMtime.current = res.mtime;
         baseDays.current = entry.days;
       } catch {
@@ -821,7 +822,7 @@ export default function WeekPlan({ onOpenNote }: { onOpenNote: (path: string, na
     if (entry.type === "tasks" || entry.type === "both") {
       setDirty(true);
       try {
-        const res = await api.saveWeekPlan(entry.days, dataOffsetRef.current, lastKnownMtime.current, isArchive);
+        const res = await api.saveWeekPlan(entry.days, dataOffsetRef.current, lastKnownMtime.current, isArchive, editedFrom());
         if (res.mtime) lastKnownMtime.current = res.mtime;
         baseDays.current = entry.days;
       } catch {
@@ -892,6 +893,9 @@ export default function WeekPlan({ onOpenNote }: { onOpenNote: (path: string, na
   /** The tasks as last read from or written to the file: what tells a change
    *  made elsewhere from one made here. */
   const baseDays = useRef<DayTasks[] | null>(null);
+  /** Sent along with a save: should it have to wait on this device, the
+   *  server merges it by what changed since `base`. */
+  const editedFrom = () => data ? { label: data.week_label, base: baseDays.current } : undefined;
 
   /** The file is newer than the last read. If its tasks are the ones we
    *  started from, the change was to something else in it (notes, goals): take
@@ -910,7 +914,8 @@ export default function WeekPlan({ onOpenNote }: { onOpenNote: (path: string, na
       if (isOffline() || seq !== fetchSeq.current || !mine || !mtime || disk.week_label !== mine.week_label) return false;
       const saved = sameWeek(disk.days, mine.days);
       if (!saved && !(baseDays.current && sameWeek(disk.days, baseDays.current))) return false;
-      baseDays.current = disk.days;
+      // The same tasks as on disk, with this device's handles on them
+      if (saved) baseDays.current = mine.days;
       lastKnownMtime.current = mtime;
       setData((d) => (d ? { ...d, goals: disk.goals } : d));
       if (saved) setDirty(false);
@@ -971,7 +976,7 @@ export default function WeekPlan({ onOpenNote }: { onOpenNote: (path: string, na
   // unsaved local edits → show the banner and let the save guard arbitrate.
   useEffect(() => {
     const check = async () => {
-      if (document.hidden || !data) return;
+      if (document.hidden || !data || isOffline()) return;
       // A week is on its way: checking the one being left would bring it back
       const seq = fetchSeq.current;
       if (fetchDone.current !== seq) return;
@@ -992,7 +997,19 @@ export default function WeekPlan({ onOpenNote }: { onOpenNote: (path: string, na
       }
       try {
         const r = await api.getWeekModified(dataOffsetRef.current);
-        if (seq !== fetchSeq.current) return;
+        if (seq !== fetchSeq.current || isOffline()) return;
+        // Read or saved without a connection, and there is one now. Edits
+        // still in hand go in by way of the merge; then read what came of it.
+        if (lastKnownMtime.current === OFFLINE_MTIME) {
+          const el = document.activeElement as HTMLElement | null;
+          const typing = !!el && (el.tagName === "INPUT" || el.tagName === "TEXTAREA" || el.isContentEditable);
+          if (dirty) saveWeek();
+          else if (!addingAt && !typing) {
+            fetchWeek(dataOffsetRef.current);
+            window.dispatchEvent(new CustomEvent("week-external-reload"));
+          }
+          return;
+        }
         // Same rule as the bucket: an unknown baseline means recordMtime
         // failed, and treating that as "unchanged" left the view frozen
         // until a reload. Adopt the reading, then re-read once.
@@ -1026,11 +1043,13 @@ export default function WeekPlan({ onOpenNote }: { onOpenNote: (path: string, na
     document.addEventListener("visibilitychange", onVisChange);
     window.addEventListener("focus", onFocus);
     window.addEventListener(WEEK_CHANGED_EVENT, onWeekChanged);
+    window.addEventListener(SYNCED_EVENT, onWeekChanged);
     const poll = setInterval(check, 30000);
     return () => {
       document.removeEventListener("visibilitychange", onVisChange);
       window.removeEventListener("focus", onFocus);
       window.removeEventListener(WEEK_CHANGED_EVENT, onWeekChanged);
+      window.removeEventListener(SYNCED_EVENT, onWeekChanged);
       clearInterval(poll);
     };
   }, [data, weekOffset, dirty, addingAt]);
@@ -1339,7 +1358,7 @@ export default function WeekPlan({ onOpenNote }: { onOpenNote: (path: string, na
         const current = await api.getBucket();
         const next = mutate(current);
         try {
-          await api.saveBucket(next, current.pinned_groups, current.mtime ?? null);
+          await api.saveBucket(next, current.pinned_groups, current.mtime ?? null, current);
           return;
         } catch (e) {
           const msg = e instanceof Error ? e.message : String(e);
@@ -1358,7 +1377,7 @@ export default function WeekPlan({ onOpenNote }: { onOpenNote: (path: string, na
         if (!current.tasks[idx]) return;
         const next = [...current.tasks];
         next[idx] = { ...next[idx], ...patch };
-        await api.saveBucket(next, current.pinned_groups, current.mtime ?? null);
+        await api.saveBucket(next, current.pinned_groups, current.mtime ?? null, current);
       });
       refreshBucket();
       window.dispatchEvent(new CustomEvent("bucket-changed"));
@@ -1988,7 +2007,7 @@ export default function WeekPlan({ onOpenNote }: { onOpenNote: (path: string, na
   const saveWeek = async () => {
     if (!data || readOnly) return;
     setSaving(true);
-    const save = () => api.saveWeekPlan(data.days, dataOffsetRef.current, lastKnownMtime.current, isArchive);
+    const save = () => api.saveWeekPlan(data.days, dataOffsetRef.current, lastKnownMtime.current, isArchive, editedFrom());
     try {
       const res = await save().catch(async (e) => {
         // Newer on disk: usually only its notes or goals, see settleWeek
@@ -2027,7 +2046,7 @@ export default function WeekPlan({ onOpenNote }: { onOpenNote: (path: string, na
     if (!data || readOnly) return;
     setSaving(true);
     try {
-      const res = await api.saveWeekPlan(data.days, dataOffsetRef.current, null, isArchive);
+      const res = await api.saveWeekPlan(data.days, dataOffsetRef.current, null, isArchive, editedFrom());
       setSaved(true);
       baseDays.current = data.days;
       if (weekDataRef.current?.days === data.days) setDirty(false);
@@ -2052,7 +2071,7 @@ export default function WeekPlan({ onOpenNote }: { onOpenNote: (path: string, na
     if (dirty && !autoSavePaused && !saving && data && !readOnly && !externalChange) {
       autoSaveTimerRef.current = setTimeout(() => {
         saveWeek();
-      }, 2000);
+      }, isOffline() ? 300 : 2000);  // offline it only has to reach this device
     }
     return () => {
       if (autoSaveTimerRef.current) clearTimeout(autoSaveTimerRef.current);
@@ -2454,7 +2473,10 @@ export default function WeekPlan({ onOpenNote }: { onOpenNote: (path: string, na
 
   /** A task as the other week's file should receive it: no pin, and only the
    *  steps still open. */
-  const crossWeekItem = (task: Task, targetDayIdx: number) => ({
+  const crossWeekItem = (task: Task, targetDayIdx: number, dir: 1 | -1) => ({
+    // Going back it is the same task that moves. Going forward the original
+    // stays behind as a stub, so what arrives is a new one.
+    k: dir === -1 ? task.k : undefined,
     text: task.text.replace(/\s*@pin\b/gi, ""),
     day: DAY_NAMES[targetDayIdx],
     subtasks: (task.subtasks ?? []).filter((st) => !st.done).map((st) => ({ text: st.text, done: false })),
@@ -2486,7 +2508,7 @@ export default function WeekPlan({ onOpenNote }: { onOpenNote: (path: string, na
     if (targetOffset < 0 || targetOffset > 1) return;
     const task = data.days[dayIdx]?.tasks[taskIdx];
     if (!task) return;
-    const item = crossWeekItem(task, targetDayIdx);
+    const item = crossWeekItem(task, targetDayIdx, dir);
     const writeTarget = async () => {
       // The carry route 404s unless the target week file is already there.
       if (targetOffset === 1) await api.createNextWeek();
@@ -2709,9 +2731,14 @@ export default function WeekPlan({ onOpenNote }: { onOpenNote: (path: string, na
 
   const sendToBucket = async (dayIdx: number, taskIdx: number, horizon: string = "") => {
     if (!data || readOnly) return;
+    const task = data.days[dayIdx]?.tasks[taskIdx];
+    if (!task) return;
     pushUndo("tasks");
     try {
-      const result = await api.moveToBucket(taskIdx, dayIdx, weekOffset, horizon);
+      // The move takes the task by its place in the file, so the file first
+      // has to be what is on screen
+      await flushIfDirty();
+      const result = await api.moveToBucket(task, taskIdx, dayIdx, weekOffset, horizon);
       setBucketCount(result.bucket_count);
       // Remove from local state
       const days = data.days.map((d, di) => {
@@ -2721,6 +2748,7 @@ export default function WeekPlan({ onOpenNote }: { onOpenNote: (path: string, na
         return { ...d, tasks };
       });
       setData({ ...data, days });
+      baseDays.current = days;
       // Notify Bucket component to refresh
       window.dispatchEvent(new CustomEvent("bucket-changed"));
     } catch (e) {
@@ -2740,8 +2768,9 @@ export default function WeekPlan({ onOpenNote }: { onOpenNote: (path: string, na
     if (indices.length === 0) return;
     try {
       // Send from highest index first so earlier indices stay valid
+      await flushIfDirty();
       for (const idx of indices.reverse()) {
-        await api.moveToBucket(idx, dayIdx, weekOffset);
+        await api.moveToBucket(day.tasks[idx], idx, dayIdx, weekOffset);
       }
       // Refresh state
       const weekResult = await api.getWeekPlan(weekOffset);
@@ -2762,9 +2791,11 @@ export default function WeekPlan({ onOpenNote }: { onOpenNote: (path: string, na
       // Flush pending edits + cancel the autosave first so a stale whole-file save
       // can't revert this partial backend write (same class of bug as carry-forward).
       await flushIfDirty();
-      await api.moveFromBucket(bucketIdx, dayIdx, weekOffset);
+      const item = bucketTasks[bucketIdx];
+      if (!item) return;
+      await api.moveFromBucket(item, bucketIdx, dayIdx, weekOffset);
       // Refresh both
-      const weekResult = await api.getWeekPlan(weekOffset);
+      let weekResult = await api.getWeekPlan(weekOffset);
       // If dropped on a group, re-prefix the last task added to that day
       if (targetGroup && weekResult.days[dayIdx]) {
         const dayTasks = weekResult.days[dayIdx].tasks;
@@ -2772,9 +2803,12 @@ export default function WeekPlan({ onOpenNote }: { onOpenNote: (path: string, na
           const lastTask = dayTasks[dayTasks.length - 1];
           const { group, label } = parseGroup(lastTask.text);
           if (group !== targetGroup) {
-            lastTask.text = `${targetGroup}: ${label}`;
+            const from = { label: weekResult.week_label, base: weekResult.days };
+            const regrouped = { ...lastTask, text: `${targetGroup}: ${label}` };
+            weekResult = { ...weekResult, days: weekResult.days.map((d, i) =>
+              i === dayIdx ? { ...d, tasks: [...d.tasks.slice(0, -1), regrouped] } : d) };
             // Save the re-prefixed version (freshly fetched — no stale-write guard needed)
-            await api.saveWeekPlan(weekResult.days, weekOffset);
+            await api.saveWeekPlan(weekResult.days, weekOffset, undefined, false, from);
           }
         }
       }
@@ -4348,7 +4382,7 @@ export default function WeekPlan({ onOpenNote }: { onOpenNote: (path: string, na
     const targetOffset = weekOffset + dir;
     if (targetOffset < 0 || targetOffset > 1) return;
     const goes = (t: Task) => parseGroup(t.text).group === groupName && !t.done;
-    const items = (data.days[fromDayIdx]?.tasks ?? []).filter(goes).map((t) => crossWeekItem(t, targetDayIdx));
+    const items = (data.days[fromDayIdx]?.tasks ?? []).filter(goes).map((t) => crossWeekItem(t, targetDayIdx, dir));
     if (items.length === 0) return;
     const writeTarget = async () => {
       if (targetOffset === 1) await api.createNextWeek();
@@ -6140,7 +6174,7 @@ export default function WeekPlan({ onOpenNote }: { onOpenNote: (path: string, na
               }`}
               style={!(saved || autoSavePaused || dirty) ? { backgroundColor: "var(--bg-secondary)", color: "var(--text-tertiary)" } : undefined}
             >
-              {saved ? <span className="inline-flex items-center gap-1"><Icon name="saved" size={12} />Saved</span> : saving ? "Saving…" : autoSavePaused ? <span className="inline-flex items-center gap-1"><Icon name="pause" size={12} />Paused</span> : dirty ? "Saving…" : "Auto-save"}
+              {saved ? <span className="inline-flex items-center gap-1"><Icon name="saved" size={12} />{isOffline() ? "On this device" : "Saved"}</span> : saving ? "Saving…" : autoSavePaused ? <span className="inline-flex items-center gap-1"><Icon name="pause" size={12} />Paused</span> : dirty ? "Saving…" : "Auto-save"}
             </button>
           )}
           {!readOnly && (

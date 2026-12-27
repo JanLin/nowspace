@@ -1,5 +1,6 @@
 import React, { useState, useRef, useEffect } from "react";
-import { api, isOffline } from "../api";
+import { api, isOffline, SYNCED_EVENT } from "../api";
+import { OFFLINE_MTIME } from "../offline";
 import type { BucketTask, BucketResponse, TaskLink, BucketStage, FunnelSettings, RecurrenceTemplate } from "../api";
 import {
   RepeatPopover, addDaysISO, emptyTemplate, intervalDays,
@@ -358,7 +359,7 @@ export default function Bucket({ onOpenNote }: { onOpenNote: (path: string, name
     setData({ tasks: entry.tasks, pinned_groups: entry.pinned_groups });
     setUndoCount(undoStack.current.length);
     try {
-      const res = await api.saveBucket(entry.tasks, entry.pinned_groups, lastKnownMtime.current);
+      const res = await api.saveBucket(entry.tasks, entry.pinned_groups, lastKnownMtime.current, base.current);
       base.current = entry;
       if (res.mtime) lastKnownMtime.current = res.mtime; else recordMtime();
     } catch (e) {
@@ -377,7 +378,7 @@ export default function Bucket({ onOpenNote }: { onOpenNote: (path: string, name
     setData({ tasks: entry.tasks, pinned_groups: entry.pinned_groups });
     setUndoCount(undoStack.current.length);
     try {
-      const res = await api.saveBucket(entry.tasks, entry.pinned_groups, lastKnownMtime.current);
+      const res = await api.saveBucket(entry.tasks, entry.pinned_groups, lastKnownMtime.current, base.current);
       base.current = entry;
       if (res.mtime) lastKnownMtime.current = res.mtime; else recordMtime();
     } catch (e) {
@@ -422,10 +423,18 @@ export default function Bucket({ onOpenNote }: { onOpenNote: (path: string, name
 
   useEffect(() => {
     const check = async () => {
-      if (document.hidden || !data) return;
+      if (document.hidden || !data || isOffline()) return;
       try {
         const r = await api.getBucketModified();
-        if (!r.mtime) return;
+        if (!r.mtime || isOffline()) return;
+        // The connection is back, see the same step in WeekPlan
+        if (lastKnownMtime.current === OFFLINE_MTIME) {
+          const el = document.activeElement as HTMLElement | null;
+          const typing = !!el && (el.tagName === "INPUT" || el.tagName === "TEXTAREA" || el.isContentEditable);
+          if (dirty) saveBucket();
+          else if (!typing) fetchBucket();
+          return;
+        }
         // An unknown baseline is not "unchanged". recordMtime swallows its
         // error, and this tab never unmounts — App hides it with a class —
         // so a single failed mtime read used to leave this null and the
@@ -452,10 +461,12 @@ export default function Bucket({ onOpenNote }: { onOpenNote: (path: string, name
     const onFocus = () => check();
     document.addEventListener("visibilitychange", onVisChange);
     window.addEventListener("focus", onFocus);
+    window.addEventListener(SYNCED_EVENT, onFocus);
     const poll = setInterval(check, 30000);
     return () => {
       document.removeEventListener("visibilitychange", onVisChange);
       window.removeEventListener("focus", onFocus);
+      window.removeEventListener(SYNCED_EVENT, onFocus);
       clearInterval(poll);
     };
   }, [data, dirty]);
@@ -473,7 +484,8 @@ export default function Bucket({ onOpenNote }: { onOpenNote: (path: string, name
       if (isOffline() || !mine || !disk.mtime) return false;
       const saved = sameBucket(disk, mine);
       if (!saved && !(base.current && sameBucket(disk, base.current))) return false;
-      base.current = disk;
+      // The same tasks as on disk, with this device's handles on them
+      if (saved) base.current = mine;
       lastKnownMtime.current = disk.mtime;
       if (saved) setDirty(false);
       setExternalChange(false);
@@ -503,7 +515,7 @@ export default function Bucket({ onOpenNote }: { onOpenNote: (path: string, name
   const saveBucket = async () => {
     if (!data) return;
     setSaving(true);
-    const save = () => api.saveBucket(data.tasks, data.pinned_groups, lastKnownMtime.current);
+    const save = () => api.saveBucket(data.tasks, data.pinned_groups, lastKnownMtime.current, base.current);
     try {
       const res = await save().catch(async (e) => {
         if (!(e instanceof Error && e.message.includes("changed on disk")) || !(await settleBucket())) throw e;
@@ -543,7 +555,7 @@ export default function Bucket({ onOpenNote }: { onOpenNote: (path: string, name
   useEffect(() => {
     if (autoSaveTimerRef.current) { clearTimeout(autoSaveTimerRef.current); autoSaveTimerRef.current = null; }
     if (dirty && !saving && data && !externalChange) {
-      autoSaveTimerRef.current = setTimeout(saveBucket, 2000);
+      autoSaveTimerRef.current = setTimeout(saveBucket, isOffline() ? 300 : 2000);
     }
     return () => { if (autoSaveTimerRef.current) clearTimeout(autoSaveTimerRef.current); };
   }, [dirty, saving, data, externalChange]);
@@ -1164,7 +1176,7 @@ export default function Bucket({ onOpenNote }: { onOpenNote: (path: string, name
     try {
       // Flush pending edits first — the move endpoint indexes into the file
       if (dirty) await saveBucket();
-      await api.moveFromBucket(taskIdx, dayIdx, 0);
+      await api.moveFromBucket(tasks[taskIdx], taskIdx, dayIdx, 0);
       await fetchBucket();
       window.dispatchEvent(new CustomEvent("week-changed"));
     } catch (e) { setError(e instanceof Error ? e.message : "Failed to move"); }
@@ -2594,7 +2606,7 @@ export default function Bucket({ onOpenNote }: { onOpenNote: (path: string, name
                 : dirty ? "bg-theme-active text-theme-active"
                 : ""
             }`} style={!saved && !dirty ? { background: 'var(--bg-secondary)', color: 'var(--text-tertiary)' } : undefined}>
-            {saved ? <span className="inline-flex items-center gap-1"><Icon name="saved" size={12} />Saved</span> : saving ? "Saving…" : dirty ? "Saving…" : "Auto-save"}
+            {saved ? <span className="inline-flex items-center gap-1"><Icon name="saved" size={12} />{isOffline() ? "On this device" : "Saved"}</span> : saving ? "Saving…" : dirty ? "Saving…" : "Auto-save"}
           </button>
           <div className="flex items-center gap-0.5">
             <button onClick={performUndo} disabled={undoStack.current.length === 0}

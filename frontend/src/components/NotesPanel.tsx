@@ -626,7 +626,7 @@ function APHarvest({ dayName, weekOffset, manualFile }: {
         });
         await api.writeNote(f.path, markHarvested(f.content, lines));
       }
-      await api.saveBucket(newTasks, bucket.pinned_groups);
+      await api.saveBucket(newTasks, bucket.pinned_groups, bucket.mtime, bucket);
       window.dispatchEvent(new CustomEvent("bucket-changed"));
       setConfirmDrop(false);
       setOpen(false);
