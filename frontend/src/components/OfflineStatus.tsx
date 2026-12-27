@@ -61,11 +61,11 @@ function ConnectionSymbol({ s }: { s: Status }) {
                 <p className="font-semibold" style={{ color: "var(--text)" }}>
                   Offline{s.at ? ` — plan from ${when(s.at)}` : ""}
                 </p>
-                <p>You can edit this week, next week and the bucket.{" "}
+                <p>You can edit this week, next week and the bucket, and move tasks between them.{" "}
                   {s.waiting ? "Your changes are kept on this device and sync when you reconnect."
                     : "Changes are kept on this device and sync when you reconnect."}</p>
-                <p>Needs a connection: starting a new week, moving tasks between the bucket and the week
-                  or to another week, notes, goals, time tracking and settings.</p>
+                <p>Needs a connection: starting a new week, bringing over tasks from last week, notes,
+                  goals, time tracking and settings.</p>
               </>
             ) : s.syncing ? (
               <p>Syncing the changes made offline…</p>

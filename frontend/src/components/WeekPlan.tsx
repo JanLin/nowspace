@@ -2473,7 +2473,10 @@ export default function WeekPlan({ onOpenNote }: { onOpenNote: (path: string, na
 
   /** A task as the other week's file should receive it: no pin, and only the
    *  steps still open. */
-  const crossWeekItem = (task: Task, targetDayIdx: number) => ({
+  const crossWeekItem = (task: Task, targetDayIdx: number, dir: 1 | -1) => ({
+    // Going back it is the same task that moves. Going forward the original
+    // stays behind as a stub, so what arrives is a new one.
+    k: dir === -1 ? task.k : undefined,
     text: task.text.replace(/\s*@pin\b/gi, ""),
     day: DAY_NAMES[targetDayIdx],
     subtasks: (task.subtasks ?? []).filter((st) => !st.done).map((st) => ({ text: st.text, done: false })),
@@ -2505,7 +2508,7 @@ export default function WeekPlan({ onOpenNote }: { onOpenNote: (path: string, na
     if (targetOffset < 0 || targetOffset > 1) return;
     const task = data.days[dayIdx]?.tasks[taskIdx];
     if (!task) return;
-    const item = crossWeekItem(task, targetDayIdx);
+    const item = crossWeekItem(task, targetDayIdx, dir);
     const writeTarget = async () => {
       // The carry route 404s unless the target week file is already there.
       if (targetOffset === 1) await api.createNextWeek();
@@ -2728,9 +2731,14 @@ export default function WeekPlan({ onOpenNote }: { onOpenNote: (path: string, na
 
   const sendToBucket = async (dayIdx: number, taskIdx: number, horizon: string = "") => {
     if (!data || readOnly) return;
+    const task = data.days[dayIdx]?.tasks[taskIdx];
+    if (!task) return;
     pushUndo("tasks");
     try {
-      const result = await api.moveToBucket(taskIdx, dayIdx, weekOffset, horizon);
+      // The move takes the task by its place in the file, so the file first
+      // has to be what is on screen
+      await flushIfDirty();
+      const result = await api.moveToBucket(task, taskIdx, dayIdx, weekOffset, horizon);
       setBucketCount(result.bucket_count);
       // Remove from local state
       const days = data.days.map((d, di) => {
@@ -2740,6 +2748,7 @@ export default function WeekPlan({ onOpenNote }: { onOpenNote: (path: string, na
         return { ...d, tasks };
       });
       setData({ ...data, days });
+      baseDays.current = days;
       // Notify Bucket component to refresh
       window.dispatchEvent(new CustomEvent("bucket-changed"));
     } catch (e) {
@@ -2759,8 +2768,9 @@ export default function WeekPlan({ onOpenNote }: { onOpenNote: (path: string, na
     if (indices.length === 0) return;
     try {
       // Send from highest index first so earlier indices stay valid
+      await flushIfDirty();
       for (const idx of indices.reverse()) {
-        await api.moveToBucket(idx, dayIdx, weekOffset);
+        await api.moveToBucket(day.tasks[idx], idx, dayIdx, weekOffset);
       }
       // Refresh state
       const weekResult = await api.getWeekPlan(weekOffset);
@@ -2781,9 +2791,11 @@ export default function WeekPlan({ onOpenNote }: { onOpenNote: (path: string, na
       // Flush pending edits + cancel the autosave first so a stale whole-file save
       // can't revert this partial backend write (same class of bug as carry-forward).
       await flushIfDirty();
-      await api.moveFromBucket(bucketIdx, dayIdx, weekOffset);
+      const item = bucketTasks[bucketIdx];
+      if (!item) return;
+      await api.moveFromBucket(item, bucketIdx, dayIdx, weekOffset);
       // Refresh both
-      const weekResult = await api.getWeekPlan(weekOffset);
+      let weekResult = await api.getWeekPlan(weekOffset);
       // If dropped on a group, re-prefix the last task added to that day
       if (targetGroup && weekResult.days[dayIdx]) {
         const dayTasks = weekResult.days[dayIdx].tasks;
@@ -2791,9 +2803,12 @@ export default function WeekPlan({ onOpenNote }: { onOpenNote: (path: string, na
           const lastTask = dayTasks[dayTasks.length - 1];
           const { group, label } = parseGroup(lastTask.text);
           if (group !== targetGroup) {
-            lastTask.text = `${targetGroup}: ${label}`;
+            const from = { label: weekResult.week_label, base: weekResult.days };
+            const regrouped = { ...lastTask, text: `${targetGroup}: ${label}` };
+            weekResult = { ...weekResult, days: weekResult.days.map((d, i) =>
+              i === dayIdx ? { ...d, tasks: [...d.tasks.slice(0, -1), regrouped] } : d) };
             // Save the re-prefixed version (freshly fetched — no stale-write guard needed)
-            await api.saveWeekPlan(weekResult.days, weekOffset);
+            await api.saveWeekPlan(weekResult.days, weekOffset, undefined, false, from);
           }
         }
       }
@@ -4367,7 +4382,7 @@ export default function WeekPlan({ onOpenNote }: { onOpenNote: (path: string, na
     const targetOffset = weekOffset + dir;
     if (targetOffset < 0 || targetOffset > 1) return;
     const goes = (t: Task) => parseGroup(t.text).group === groupName && !t.done;
-    const items = (data.days[fromDayIdx]?.tasks ?? []).filter(goes).map((t) => crossWeekItem(t, targetDayIdx));
+    const items = (data.days[fromDayIdx]?.tasks ?? []).filter(goes).map((t) => crossWeekItem(t, targetDayIdx, dir));
     if (items.length === 0) return;
     const writeTarget = async () => {
       if (targetOffset === 1) await api.createNextWeek();

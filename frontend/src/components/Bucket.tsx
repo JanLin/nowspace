@@ -1176,7 +1176,7 @@ export default function Bucket({ onOpenNote }: { onOpenNote: (path: string, name
     try {
       // Flush pending edits first — the move endpoint indexes into the file
       if (dirty) await saveBucket();
-      await api.moveFromBucket(taskIdx, dayIdx, 0);
+      await api.moveFromBucket(tasks[taskIdx], taskIdx, dayIdx, 0);
       await fetchBucket();
       window.dispatchEvent(new CustomEvent("week-changed"));
     } catch (e) { setError(e instanceof Error ? e.message : "Failed to move"); }

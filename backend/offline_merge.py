@@ -158,6 +158,18 @@ def _pair_renamed(left: list[dict], right: list[dict], found: dict[int, int]) ->
             taken.add(j)
 
 
+def match_file(base: list[dict], theirs: list[dict], bucket: bool, similar: bool = True) -> dict[int, int]:
+    """Which item of the file each item of `base` is by now. The handle only
+    fits items the route brought in from another file (a move). Without
+    `similar`, only what is certain."""
+    if bucket:
+        return _pair(base, theirs, [_key, _item_id, _text])
+    found = _pair(base, theirs, [_key, _day_text, _text])
+    if similar:
+        _pair_renamed(base, theirs, found)
+    return found
+
+
 def _key(item: dict):
     return item.get("k") or None
 
@@ -207,11 +219,9 @@ class Merge:
     def _run(self, base: list[dict], mine: list[dict], theirs: list[dict]) -> None:
         if self.bucket:
             bm = _pair(base, mine, [_key, _item_id, _text])
-            bt = _pair(base, theirs, [_item_id, _text])
         else:
             bm = _pair(base, mine, [_key, _day_text, _text])
-            bt = _pair(base, theirs, [_day_text, _text])
-            _pair_renamed(base, theirs, bt)
+        bt = match_file(base, theirs, self.bucket)
 
         # What an earlier sync of these same edits already put in the file
         mine_left = [j for j in range(len(mine)) if j not in bm.values()]

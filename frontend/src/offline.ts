@@ -1,4 +1,5 @@
-import type { BucketTask, DayTasks, Task, WeekPlanResponse } from "./api";
+import type { BucketTask, DayTasks, Subtask, Task, WeekPlanResponse } from "./api";
+import { groupPrefix, stripBucketMeta } from "./contexts";
 
 /* What this device keeps so the plan can be edited without a connection.
 
@@ -17,7 +18,8 @@ export const OFFLINE_MTIME = -1;
 
 export type BucketSide = { tasks: BucketTask[]; pinned_groups: string[] };
 export type WeekEdits = { base: DayTasks[]; mine: DayTasks[] };
-export type BucketEdits = { base: BucketSide; mine: BucketSide };
+/** left: what was scheduled into a week, as it was when it left. */
+export type BucketEdits = { base: BucketSide; mine: BucketSide; left?: Record<string, BucketTask> };
 type WeekCopy = { week: WeekPlanResponse; at: string };
 type BucketCopy = BucketSide & { at: string };
 
@@ -41,6 +43,7 @@ const BUCKET_EDITS = `${P}bucket-edits`;
 const WEEKS = `${P}weeks`;
 const ISSUES = `${P}issues`;
 const LIMIT = `${P}shaping-limit`;
+const FUNNEL = `${P}funnel`;
 
 function read<T>(key: string): T | null {
   try {
@@ -65,15 +68,30 @@ const keysUnder = (prefix: string) => {
 /* ── A handle on every task ────────────────────────────────────────
    Week lines have no identity in the file. A handle given when they are read
    follows a task through renames and moves on this device, so a renamed task
-   is known to be the same one. It never reaches a file. */
+   is known to be the same one, and so is one that went to another file. It
+   never reaches a file. A task read again keeps the handle it had. */
 
 let counter = 0;
 const session = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 const withKey = <T extends { k?: string }>(t: T): T => ({ ...t, k: `${session}-${++counter}` });
 const withoutKey = <T extends { k?: string }>(t: T): T => { const c = { ...t }; delete c.k; return c; };
-export const keyDays = (days: DayTasks[]) => days.map((d) => ({ ...d, tasks: d.tasks.map(withKey) }));
+const handlesOf = (known: { k?: string; id: string }[]) => {
+  const free = new Map<string, string[]>();
+  for (const t of known) if (t.k) free.set(t.id, [...(free.get(t.id) || []), t.k]);
+  return <T extends { k?: string }>(t: T, id: string): T => {
+    const k = free.get(id)?.shift();
+    return k ? { ...t, k } : withKey(t);
+  };
+};
+export const keyDays = (days: DayTasks[], before: DayTasks[] = []) => {
+  const keyed = handlesOf(before.flatMap((d) => d.tasks.map((t) => ({ k: t.k, id: `${d.day}|${t.text}` }))));
+  return days.map((d) => ({ ...d, tasks: d.tasks.map((t) => keyed(t, `${d.day}|${t.text}`)) }));
+};
 export const unkeyDays = (days: DayTasks[]) => days.map((d) => ({ ...d, tasks: d.tasks.map(withoutKey) }));
-export const keyTasks = (tasks: BucketTask[]) => tasks.map(withKey);
+export const keyTasks = (tasks: BucketTask[], before: BucketTask[] = []) => {
+  const keyed = handlesOf(before.map((t) => ({ k: t.k, id: t.text })));
+  return tasks.map((t) => keyed(t, t.text));
+};
 export const unkeyTasks = (tasks: BucketTask[]) => tasks.map(withoutKey);
 
 /* ── Copies ───────────────────────────────────────────────────────── */
@@ -119,8 +137,142 @@ export function keepBucket(base: BucketSide, mine: BucketSide) {
   const no = refusal((before?.mine ?? base).tasks, mine.tasks);
   if (no) throw new Error(no);
   const side = (b: BucketSide) => ({ tasks: b.tasks, pinned_groups: b.pinned_groups });
-  mustWrite(BUCKET_EDITS, { base: before?.base ?? side(base), mine: side(mine) });
+  mustWrite(BUCKET_EDITS, { base: before?.base ?? side(base), mine: side(mine), left: before?.left });
   announce();
+}
+
+/* ── Moves ────────────────────────────────────────────────────────
+   A task that goes to another file takes its handle along. That is how the
+   server knows it moved, and was not deleted here and thought up there. */
+
+/** Both files or neither. */
+function mustWriteAll(writes: [string, unknown][]) {
+  const before = writes.map(([key]) => [key, read<unknown>(key)] as const);
+  try { for (const [key, value] of writes) mustWrite(key, value); }
+  catch (e) {
+    for (const [key, value] of before) if (value === null) drop(key); else tryWrite(key, value);
+    throw e;
+  }
+  announce();
+}
+
+function weekHeld(label: string | undefined): [string, WeekEdits] {
+  const base = weekCopy(label)?.week.days;
+  const edits = label ? weekEdits(label) : null;
+  if (!edits && !base) throw new Error("Offline — that week isn't on this device yet. Open it once while connected.");
+  return [WEEK_EDITS + label, edits ?? { base: base!, mine: base! }];
+}
+function bucketHeld(): BucketEdits {
+  const edits = bucketEdits();
+  if (edits) return edits;
+  const copy = bucketCopy();
+  if (!copy) throw new Error("Offline — the bucket isn't on this device yet. Open it once while connected.");
+  const side = { tasks: copy.tasks, pinned_groups: copy.pinned_groups };
+  return { base: side, mine: side };
+}
+
+/** By its handle: the list on screen can be older than the one kept here. */
+function find<T extends { k?: string; text: string }>(tasks: T[], task: T): number {
+  const at = task.k ? tasks.findIndex((t) => t.k === task.k) : -1;
+  return at >= 0 ? at : tasks.findIndex((t) => t.text === task.text);
+}
+function without(days: DayTasks[], dayIdx: number, task: Task): [DayTasks[], Task] {
+  const at = find(days[dayIdx]?.tasks ?? [], task);
+  if (at < 0) throw new Error("That task is no longer there");
+  return [days.map((d, i) => i === dayIdx ? { ...d, tasks: d.tasks.filter((_, j) => j !== at) } : d),
+    days[dayIdx].tasks[at]];
+}
+/** After the last task of its own group, else at the end. */
+function placed<T extends { text: string }>(tasks: T[], task: T): T[] {
+  const group = groupPrefix(task.text).toLowerCase();
+  let at = tasks.length;
+  if (group) tasks.forEach((t, i) => { if (groupPrefix(t.text).toLowerCase() === group) at = i + 1; });
+  return [...tasks.slice(0, at), task, ...tasks.slice(at)];
+}
+
+/* The two forms of a task, as the server makes them (_week_task_to_bucket and
+   _bucket_task_to_week): the size and the recurrence ride along as tokens. */
+const token = (text: string, re: RegExp) => text.match(re)?.[1]?.toLowerCase() ?? "";
+function asBucketTask(t: Task, horizon: string): BucketTask {
+  const estimate = token(t.text, /~e:?([sml])\b/i) as BucketTask["estimate"];
+  const today = new Date().toLocaleDateString("sv");  // local date, ISO form
+  return {
+    k: t.k, text: stripBucketMeta(t.text), priority: t.priority || "C", horizon: estimate ? horizon : "",
+    focused: t.focused, waiting: t.waiting, subtasks: t.subtasks, stage: estimate ? "ready" : "captured", estimate,
+    ready_since: estimate ? today : "", stage_entered_at: today,
+    recurrence_id: token(t.text, /~r([0-9a-f]{6})\b/i), due_date: token(t.text, /~du(\d{4}-\d{2}-\d{2})\b/i),
+  };
+}
+const weekTask = (t: Partial<Task> & { text: string }): Task => ({
+  done: false, source_file: "", context: "", tags: [], priority: "C", pillars: [], subtasks: [],
+  focused: false, waiting: false, links: [], clean_text: "", ...t,
+});
+const asWeekTask = (t: BucketTask): Task => weekTask({
+  k: t.k, priority: t.priority || "C", focused: t.focused, waiting: t.waiting, subtasks: t.subtasks,
+  text: [stripBucketMeta(t.text), t.estimate && `~e${t.estimate}`, t.recurrence_id && `~r${t.recurrence_id}`,
+    t.recurrence_id && t.due_date && `~du${t.due_date}`].filter(Boolean).join(" "),
+});
+
+/** The ready gate only stands down in Basic mode, and only if we know it. */
+export const rememberFunnel = (on?: boolean) => { if (on !== undefined) tryWrite(FUNNEL, on); };
+
+export function parkHere(label: string | undefined, dayIdx: number, task: Task, horizon: string): number {
+  const [key, week] = weekHeld(label);
+  const bucket = bucketHeld();
+  const [mine, taken] = without(week.mine, dayIdx, task);
+  const tasks = placed(bucket.mine.tasks, asBucketTask(taken.k ? taken : withKey(taken), horizon));
+  mustWriteAll([[BUCKET_EDITS, { ...bucket, mine: { ...bucket.mine, tasks } }], [key, { ...week, mine }]]);
+  return tasks.length;
+}
+
+export function scheduleHere(label: string | undefined, dayIdx: number, task: BucketTask): number {
+  const [key, week] = weekHeld(label);
+  const bucket = bucketHeld();
+  const at = find(bucket.mine.tasks, task);
+  if (at < 0) throw new Error("That item is no longer in the bucket");
+  const held = bucket.mine.tasks[at];
+  const item = held.k ? held : withKey(held);
+  if (read<boolean>(FUNNEL) !== false && item.stage !== "ready") {
+    throw new Error("Only Ready items can be scheduled — give it a next action and a size first");
+  }
+  const tasks = bucket.mine.tasks.filter((_, i) => i !== at);
+  const mine = week.mine.map((d, i) => i === dayIdx ? { ...d, tasks: [...d.tasks, asWeekTask(item)] } : d);
+  mustWriteAll([[key, { ...week, mine }],
+    [BUCKET_EDITS, { ...bucket, mine: { ...bucket.mine, tasks }, left: { ...bucket.left, [item.k!]: item } }]]);
+  return tasks.length;
+}
+
+/** k: the handle, when the task leaves the week it was in. */
+export type CarriedTask = { text: string; day: string; subtasks: Subtask[]; focused: boolean; waiting: boolean; priority: string; k?: string };
+const openTask = (days: DayTasks[], text: string) => {
+  const wanted = text.trim().toLowerCase();
+  const day = days.findIndex((d) => d.tasks.some((t) => !t.done && t.text.trim().toLowerCase() === wanted));
+  return day < 0 ? null : { day, task: days[day].tasks.find((t) => !t.done && t.text.trim().toLowerCase() === wanted)! };
+};
+
+/** Put tasks in a week, and take them out of `from` when that is given. */
+export function carryHere(tasks: CarriedTask[], label: string | undefined, from?: string) {
+  const [key, week] = weekHeld(label);
+  const source = from ? weekHeld(from) : null;
+  let mine = week.mine;
+  let rest = source?.[1].mine ?? [];
+  for (const { day, ...t } of tasks) {
+    const was = source && openTask(rest, t.text);
+    if (was) rest = without(rest, was.day, was.task)[0];
+    const carried = weekTask({ ...t, priority: t.priority || "C", k: was?.task.k ?? t.k });
+    mine = mine.map((d) => d.day.toLowerCase() === day.toLowerCase()
+      ? { ...d, tasks: placed(d.tasks, carried.k ? carried : withKey(carried)) } : d);
+  }
+  mustWriteAll([[key, { ...week, mine }], ...(source ? [[source[0], { ...source[1], mine: rest }] as [string, unknown]] : [])]);
+}
+
+export function resolveHere(text: string, label: string | undefined, action: "done" | "delete") {
+  const [key, week] = weekHeld(label);
+  const was = openTask(week.mine, text);
+  if (!was) throw new Error("Task not found in source week");
+  const mine = action === "delete" ? without(week.mine, was.day, was.task)[0]
+    : week.mine.map((d) => ({ ...d, tasks: d.tasks.map((t) => t === was.task ? { ...t, done: true } : t) }));
+  mustWriteAll([[key, { ...week, mine }]]);
 }
 
 /* The funnel's gates, as the server applies them (_validate_funnel_save).
@@ -170,10 +322,18 @@ export function settleEdits(sent: ReturnType<typeof collectEdits>) {
     const now = read<{ base: T; mine: T }>(key);
     if (!now) return;
     if (JSON.stringify(now.mine) === JSON.stringify(was.mine)) drop(key);
-    else tryWrite(key, { base: was.mine, mine: now.mine });
+    else tryWrite(key, { ...now, base: was.mine });
   };
-  for (const w of sent.weeks) settle(WEEK_EDITS + w.week_label, w);
-  if (sent.bucket) settle(BUCKET_EDITS, sent.bucket);
+  // The copies too: they are what shows if the connection goes again before
+  // the files have been re-read
+  for (const w of sent.weeks) {
+    settle(WEEK_EDITS + w.week_label, w);
+    patchWeek(w.week_label, { days: w.mine });
+  }
+  if (sent.bucket) {
+    settle(BUCKET_EDITS, sent.bucket);
+    rememberBucket(sent.bucket.mine);
+  }
 }
 
 /* ── What the header shows ────────────────────────────────────────── */

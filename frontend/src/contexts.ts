@@ -98,7 +98,7 @@ export function parseSub(label: string): { sub: string; label: string } {
 }
 
 /** Group-prefix extraction (mirrors the parseGroup rule used by the views) */
-function groupPrefix(rawText: string): string {
+export function groupPrefix(rawText: string): string {
   const text = stripGroupCtxTag(rawText);
   const idx = text.indexOf(":");
   if (idx > 1 && idx < 30) {

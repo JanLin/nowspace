@@ -69,6 +69,8 @@ document.addEventListener("visibilitychange", probe);
 type SyncAnswer = {
   weeks: { week_label: string; conflicts: { day: string; task: Task; mine: string }[] }[];
   bucket: { conflicts: { task: BucketTask; mine: string }[]; refused: { task: BucketTask; reason: string }[] } | null;
+  /** week: where the task is now; "" is the bucket. */
+  moves_refused: { week: string; day: string; task: Task | BucketTask; reason: string }[];
 };
 const postSync = (body: Pick<ReturnType<typeof store.collectEdits>, "weeks" | "bucket">) =>
   request<SyncAnswer>("/plan/sync", {
@@ -91,6 +93,7 @@ function syncNow(): Promise<void> {
       for (const w of r.weeks) for (const c of w.conflicts) issues.push({ kind: "text", week: w.week_label, ...c });
       for (const c of r.bucket?.conflicts || []) issues.push({ kind: "text", ...c });
       for (const c of r.bucket?.refused || []) issues.push({ kind: "refused", ...c });
+      for (const c of r.moves_refused) issues.push({ kind: "refused", ...c, week: c.week || undefined });
       store.addIssues(issues);
       window.dispatchEvent(new CustomEvent(SYNCED_EVENT));
     } catch (e) {
@@ -146,7 +149,7 @@ async function getWeek(offset: number): Promise<WeekPlanResponse> {
     throw e;
   }
   if (isOffline()) return weekHere(offset) ?? week;
-  week = { ...week, offset, days: store.keyDays(week.days) };
+  week = { ...week, offset, days: store.keyDays(week.days, store.weekCopy(week.week_label)?.week.days) };
   store.rememberWeek(week);
   if (offset === 0) void keepNextWeek();
   const edits = store.weekEdits(week.week_label);  // the server would not take them
@@ -209,7 +212,7 @@ async function getBucket(): Promise<BucketResponse> {
     throw e;
   }
   if (isOffline()) return bucketHere() ?? { ...bucket, mtime: OFFLINE_MTIME };
-  bucket = { ...bucket, tasks: store.keyTasks(bucket.tasks) };
+  bucket = { ...bucket, tasks: store.keyTasks(bucket.tasks, store.bucketCopy()?.tasks) };
   store.rememberBucket(bucket);
   return store.bucketEdits() ? bucketHere()! : bucket;
 }
@@ -235,6 +238,28 @@ async function saveBucket(tasks: BucketTask[], pinned_groups: string[], expected
     return r;
   } catch (e) {
     if (e instanceof OfflineError && base) return keep();
+    throw e;
+  }
+}
+
+/** Move a task between files. The server takes one by its place in the file,
+ *  so while either file has edits waiting here, the move joins them. */
+async function move<T>(offsets: number[], path: string, body: object, here: () => T, alsoBucket = true): Promise<T> {
+  const possible = offsets.every((o) => o >= 0);
+  const waiting = (alsoBucket && store.bucketEdits()) || offsets.some((o) => store.weekEdits(store.labelAt(o) || ""));
+  if (possible && (isOffline() || waiting)) {
+    const r = here();
+    if (!isOffline()) void syncNow();
+    return r;
+  }
+  try {
+    const r = await request<T>(path, { method: "POST", body: JSON.stringify(body), ...(possible ? soon() : {}) });
+    // The copies kept here have to know, should the connection go next
+    for (const o of offsets) if (o >= 0) void getWeek(o).catch(() => {});
+    return r;
+  } catch (e) {
+    // It may have arrived, and only the answer got lost: the sync will see
+    if (e instanceof OfflineError && possible) return here();
     throw e;
   }
 }
@@ -535,35 +560,41 @@ export const api = {
   saveBucket: (tasks: BucketTask[], pinned_groups: string[], expectedMtime?: number | null, base?: store.BucketSide | null) =>
     saveBucket(tasks, pinned_groups, expectedMtime, base),
 
-  moveToBucket: (task_index: number, day_idx: number, week_offset: number = 0, horizon: string = "") =>
-    request<{ status: string; bucket_count: number }>("/plan/bucket/move", {
-      method: "POST",
-      body: JSON.stringify({ task_index, direction: "to_bucket", day_idx, week_offset, horizon, schema_version: CLIENT_SCHEMA_VERSION }),
-    }),
+  // task: the one at task_index, for when the move has to wait on this device
+  moveToBucket: (task: Task, task_index: number, day_idx: number, week_offset: number = 0, horizon: string = "") =>
+    move([week_offset], "/plan/bucket/move",
+      { task_index, direction: "to_bucket", day_idx, week_offset, horizon, schema_version: CLIENT_SCHEMA_VERSION },
+      () => ({ status: "kept", bucket_count: store.parkHere(store.labelAt(week_offset), day_idx, task, horizon) })),
 
-  moveFromBucket: (task_index: number, day_idx: number, week_offset: number = 0) =>
-    request<{ status: string; bucket_count: number }>("/plan/bucket/move", {
-      method: "POST",
-      body: JSON.stringify({ task_index, direction: "from_bucket", day_idx, week_offset, schema_version: CLIENT_SCHEMA_VERSION }),
-    }),
+  moveFromBucket: (task: BucketTask, task_index: number, day_idx: number, week_offset: number = 0) =>
+    move([week_offset], "/plan/bucket/move",
+      { task_index, direction: "from_bucket", day_idx, week_offset, schema_version: CLIENT_SCHEMA_VERSION },
+      () => ({ status: "kept", bucket_count: store.scheduleHere(store.labelAt(week_offset), day_idx, task) })),
 
   // Carry forward
-  getCarryForward: (offset: number = -1) =>
-    request<{ tasks: { text: string; from_day: string; subtasks: Subtask[]; focused: boolean; waiting: boolean; priority: string }[]; week_label: string; found: boolean }>(
-      `/plan/carry-forward?offset=${offset}`
-    ),
+  getCarryForward: async (offset: number = -1): Promise<{ tasks: { text: string; from_day: string; subtasks: Subtask[]; focused: boolean; waiting: boolean; priority: string }[]; week_label: string; found: boolean }> => {
+    const here = offset >= 0 && isOffline() ? weekHere(offset) : null;
+    if (!here) return request(`/plan/carry-forward?offset=${offset}`);
+    return {
+      found: true, week_label: here.week_label.replace(/^Week /, ""),
+      tasks: here.days.flatMap((d) => d.tasks.filter((t) => !t.done).map((t) => ({
+        text: t.text, from_day: d.day, subtasks: t.subtasks.filter((s) => !s.done),
+        focused: t.focused, waiting: t.waiting, priority: t.priority || "C",
+      }))),
+    };
+  },
 
   resolveCarry: (text: string, sourceOffset: number, action: "done" | "delete") =>
-    request<{ status: string }>("/plan/carry-forward/resolve", {
-      method: "POST",
-      body: JSON.stringify({ text, source_offset: sourceOffset, action }),
-    }),
+    move<{ status: string }>([sourceOffset], "/plan/carry-forward/resolve", { text, source_offset: sourceOffset, action },
+      () => { store.resolveHere(text, store.labelAt(sourceOffset), action); return { status: action }; }, false),
 
-  carryForward: (tasks: { text: string; day: string; subtasks: { text: string; done: boolean }[]; focused: boolean; waiting: boolean; priority: string }[], offset: number = 0, sourceOffset?: number) =>
-    request<{ status: string; count: number }>("/plan/carry-forward", {
-      method: "POST",
-      body: JSON.stringify({ tasks, offset, source_offset: sourceOffset }),
-    }),
+  carryForward: (tasks: store.CarriedTask[], offset: number = 0, sourceOffset?: number) =>
+    move<{ status: string; count: number }>(sourceOffset === undefined ? [offset] : [offset, sourceOffset],
+      "/plan/carry-forward", { tasks: tasks.map((t) => ({ ...t, k: undefined })), offset, source_offset: sourceOffset },
+      () => {
+        store.carryHere(tasks, store.labelAt(offset), sourceOffset === undefined ? undefined : store.labelAt(sourceOffset));
+        return { status: "kept", count: tasks.length };
+      }, false),
 
   // Vault
   vaultSearch: (q: string, limit: number = 10) =>
@@ -697,7 +728,7 @@ export const api = {
        *  baseline — where a registered surface finds its enabled switch.
        *  Absent on a backend older than the seam. */
       addons?: Record<string, unknown>;
-    }>("/api/settings").then((s) => { store.rememberShapingLimit(s.funnel?.binding_limit); return s; }),
+    }>("/api/settings").then((s) => { store.rememberShapingLimit(s.funnel?.binding_limit); store.rememberFunnel(s.app?.funnel); return s; }),
 
   // funnel is a real field on the route (routers/settings.py) — the type
   // just didn't list it, so the call that sets it never type-checked.
