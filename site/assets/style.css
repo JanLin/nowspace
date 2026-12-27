@@ -378,6 +378,24 @@ pre code { background: none; border: none; padding: 0; }
 .tabs svg { width: 18px; height: 18px; }
 .page-head.area { padding-top: 64px; }
 
+/* A small screen gets the clip filmed on a phone, with the lines that change
+   directly under it. Height is kept to what one screen shows. */
+.on-phone { display: none; }
+@media (min-width: 601px) {
+  :root body .clip video.phone, .file.phone { display: none !important; }
+}
+@media (max-width: 600px) {
+  :root body .clip video.wide, .file.wide { display: none !important; }
+  .on-phone { display: block; }
+  /* in the guide the header scrolls away and the tabs stay, for the room */
+  body:has(.tabs) > header { position: static; }
+  .tabs { top: 0; }
+  .clip video.phone, .clip .file.phone { max-width: 390px; margin-left: auto; margin-right: auto; }
+  .clip .file.phone { margin-top: 8px; }
+  .file.phone .file-name { padding: 4px 12px; }
+  .file.phone pre { padding: 8px 12px; font-size: 0.75rem; line-height: 20px; }
+  .file.live.phone pre { min-height: calc(var(--rows) * 20px + 16px); }
+}
 /* The reference table: every feature, by tab */
 .ref { width: 100%; border-collapse: collapse; text-align: left; }
 .ref thead th { padding: 0 0 8px; color: var(--text-faint); font-size: 0.875rem; font-weight: 500; }
@@ -397,17 +415,21 @@ pre code { background: none; border: none; padding: 0; }
   .ref .what { display: block; }
 }
 
-/* A day in Nowspace: one clip, and the row it has reached */
-.day { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 48px; align-items: start; margin-top: 40px; }
-.day .rows { margin-top: 0; }
-.day .rows li { grid-template-columns: minmax(0, 1fr); gap: 4px; padding: 16px 0; }
-.day .rows li > span { font-size: 1rem; line-height: 26px; }
-.day .rows li.now svg { color: var(--accent); }
-.day .rows li.now > strong { color: var(--accent-soft); }
-.day .clip { position: sticky; top: 96px; }
+/* A day in Nowspace: one moment at a time. The words come first; the clip
+   fades in once half of it is on screen and out again as you move on.
+   clips.js adds .fades, so without it, or with less motion, clips just show. */
+.day { margin-top: 64px; }
+.moment { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 32px 48px; align-items: center; }
+.moment + .moment { margin-top: 128px; }
+.moment h3 { display: flex; gap: 12px; }
+.moment h3 svg { flex: none; width: 24px; height: 24px; margin-top: 3px; color: var(--text-soft); }
+.moment p { color: var(--text-soft); }
+.day.fades .clip { opacity: 0; transition: opacity 0.6s ease; }
+.day.fades .clip.here, .day.fades .clip:focus-within { opacity: 1; }
 @media (max-width: 820px) {
-  .day { grid-template-columns: minmax(0, 1fr); gap: 32px; }
-  .day .clip { position: static; order: -1; }
+  .day { margin-top: 48px; }
+  .moment { grid-template-columns: minmax(0, 1fr); gap: 24px; }
+  .moment + .moment { margin-top: 96px; }
 }
 
 /* Callout */
