@@ -13,7 +13,10 @@ SPEC={ # clip: (file, [(heading, groups or None)]) — None shows the whole file
 'timer':(LOG,[('## 2026-12-24',None)]),'timesub':(LOG,[('## 2026-12-24',None)]),
 'sidebyside':('1-Projects/Acme/Acme onboarding.md',None),'scissors':('1-Projects/Acme/Acme onboarding.md',None),
 'newnote':('1-Projects/Acme/Launch checklist.md',None),'habits':(PW,[(T,['Health','Habit'])]),
+'habitpause':(B+'Plan Week Habits.md',[('## Mind',None),('## Soul',None)]),
 }
+# A phone clip can take another way to the same result
+PHONE={'week':(PW,[(T,['Rotary']),('##### Sat 26',['Rotary'])]),'habitpause':(B+'Plan Week Habits.md',[('## Body',None)])}
 def excerpt(text,picks):
     if text is None: return ['\0This file does not exist yet']
     L=[re.sub(r'(\s~\S+)+$','',l) for l in text.rstrip('\n').split('\n')]
@@ -37,9 +40,9 @@ def ops(a,b):
     if [a[i] for i in ia]!=[b[i] for i in ib] or not ia or ia[0] or ib[0]: ia=ib=[0]
     for x0,x1,y0,y1 in zip(ia,ia[1:]+[len(a)],ib,ib[1:]+[len(b)]):
         for op,a0,a1,b0,b1 in difflib.SequenceMatcher(None,a[x0:x1],b[y0:y1],autojunk=False).get_opcodes(): yield op,a0+x0,a1+x0,b0+y0,b1+y0
-def lines(name):
-    f,picks=SPEC[name]; snaps=[]
-    for s in json.load(open(OUT+name+'-dark.files.json')):
+def lines(name,phone=False):
+    f,picks=phone and PHONE.get(name) or SPEC[name]; snaps=[]
+    for s in json.load(open(OUT+name+('-phone' if phone else '')+'-dark.files.json')):
         e=excerpt(s['files'].get(f),picks)
         if not snaps or snaps[-1][1]!=e: snaps.append((round(s['t'],1),e))
     assert len(snaps)>1,name
@@ -63,9 +66,21 @@ def lines(name):
         live=new
         assert [d['x'] for d in live]==e and [d['x'] for d in all if d['o'] is None]==e,name
     return f,all
-def block(name):
+def near(all):
+    # a phone shows the lines that change and what they sit under, so clip and file fit one screen
+    depth=lambda l:0 if l.startswith('#') else 1+len(l)-len(l.lstrip('\t')); keep=set()
+    for n,d in enumerate(all):
+        if not (d['i'] or d['o'] is not None) or d['q'] or d.get('oq'): continue
+        keep.add(n); at=depth(d['x'])
+        for k in range(n-1,-1,-1):
+            if at==0: break
+            g=depth(all[k]['x'])
+            if g<at or (g==at and k+1 in keep and all[k].get('oq') and all[k+1]['q']): keep.add(k); at=g
+    return [d for n,d in enumerate(all) if n in keep and d['x'].strip()]
+def block(name,phone=False):
     if name not in SPEC: return ''
-    f,all=lines(name); o=[]
+    f,all=lines(name,phone); o=[]
+    if phone: all=near(all)
     GO=1.2
     ts=sorted({d['i'] for d in all}); rows=max(sum(d['i']<=t and (d['o'] is None or d['o']+(0 if d.get('oq') else GO)>t) for d in all) for t in ts)
     for d in all:
@@ -73,7 +88,7 @@ def block(name):
         cls=' class="new"' if d['i'] and not d['q'] and d['o'] is None else ''
         x=d['x']; x='<i>'+x[1:]+'</i>' if x.startswith('\0') else html.escape(x,quote=False) or ' '
         o.append(f'<span{cls}{a}{" hidden" if d["o"] is not None else ""}>{x}</span>')
-    return f'\n      <div class="file live">\n        <div class="file-name">In your vault: {f.split("/")[-1]}</div>\n        <pre style="--rows:{rows}"><code>{"".join(o)}</code></pre>\n      </div>'
+    return f'\n      <div class="file live {"phone" if phone else "wide"}">\n        <div class="file-name">In your vault: {f.split("/")[-1]}</div>\n        <pre style="--rows:{rows}"><code>{"".join(o)}</code></pre>\n      </div>'
 if __name__=='__main__':
     for n in SPEC:
         f,a=lines(n);print('##',n,f)

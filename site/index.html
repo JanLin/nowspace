@@ -61,8 +61,10 @@
       <p class="fine">Free and open. macOS, Windows, Linux and Docker. No account, no cloud.</p>
     </div>
     <figure class="clip" id="tour">
-        <video class="for-light" src="assets/clips/hero-light.mp4" poster="assets/clips/hero-light.jpg" width="1200" height="800" muted playsinline loop preload="none" aria-label="The five tabs in turn: Plan, Bucket, Time, Notes and Habits, shown in the app"></video>
-        <video class="for-dark" src="assets/clips/hero-dark.mp4" poster="assets/clips/hero-dark.jpg" width="1200" height="800" muted playsinline loop preload="none" aria-label="The five tabs in turn: Plan, Bucket, Time, Notes and Habits, shown in the app"></video>
+        <video class="wide for-light" src="assets/clips/hero-light.mp4" data-poster="assets/clips/hero-light.jpg" width="1200" height="800" muted playsinline loop preload="none" aria-label="The five tabs in turn: Plan, Bucket, Time, Notes and Habits, shown in the app"></video>
+        <video class="wide for-dark" src="assets/clips/hero-dark.mp4" data-poster="assets/clips/hero-dark.jpg" width="1200" height="800" muted playsinline loop preload="none" aria-label="The five tabs in turn: Plan, Bucket, Time, Notes and Habits, shown in the app"></video>
+        <video class="phone for-light" src="assets/clips/hero-phone-light.mp4" data-poster="assets/clips/hero-phone-light.jpg" width="780" height="1200" muted playsinline loop preload="none" aria-label="The five tabs in turn: Plan, Bucket, Time, Notes and Habits, shown in the app on a phone"></video>
+        <video class="phone for-dark" src="assets/clips/hero-phone-dark.mp4" data-poster="assets/clips/hero-phone-dark.jpg" width="780" height="1200" muted playsinline loop preload="none" aria-label="The five tabs in turn: Plan, Bucket, Time, Notes and Habits, shown in the app on a phone"></video>
         <button type="button"><svg class="to-play" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z"/></svg><svg class="to-pause" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="3" width="5" height="18" rx="1"/><rect x="14" y="3" width="5" height="18" rx="1"/></svg><span>Play</span></button>
       </figure>
   </div>
@@ -112,19 +114,73 @@
     <div class="wrap">
       <h2>A day in Nowspace</h2>
       <p class="lede">The icons are the ones you will see in the app. <a href="how-it-works.html">See every feature</a>.</p>
+      <!-- One moment at a time: the words, then the clip, which fades as you move on -->
       <div class="day">
-      <ul class="rows" data-clip="day">
-        <li data-at="0"><strong><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 20h14"/><path d="M12 5v10"/><path d="M7 10h10"/></svg><span>Something occurs to you.</span></strong><span>Type it and move on — no fields, no category, no questions. Capture is never gated, because the moment it is, your mind stops handing things over.</span></li>
-        <li data-at="4.9"><strong><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 5h13" />  <path d="M13 12h8" />  <path d="M13 19h8" />  <path d="M3 10a2 2 0 0 0 2 2h3" />  <path d="M3 5v12a2 2 0 0 0 2 2h3" /></svg><span>Something looks too big.</span></strong><span>The white elephant, the steps icon, breaks it into baby steps. The first step is usually laughably small — that's the point.</span></li>
-        <li data-at="9.1"><strong><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 22h14" />  <path d="M5 2h14" />  <path d="M17 22v-4.172a2 2 0 0 0-.586-1.414L12 12l-4.414 4.414A2 2 0 0 0 7 17.828V22" />  <path d="M7 2v4.172a2 2 0 0 0 .586 1.414L12 12l4.414-4.414A2 2 0 0 0 17 6.172V2" /></svg><span>Something is blocked.</span></strong><span>The hourglass says you're waiting on someone else, so it stops reading as your failure to act.</span></li>
-        <li data-at="11.5"><strong><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 17 5-5-5-5" />  <path d="M4 18v-2a4 4 0 0 1 4-4h12" /></svg><span>The day ends.</span></strong><span>Nothing chases you. Carry forward shows what is still open from earlier days, and you choose what comes along. The rest waits for the weekly review.</span></li>
-        <li data-at="18.0"><strong><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 5.5l2.5 6.5h-5z" fill="currentColor"/><path d="M9.5 12l2.5 6.5 2.5-6.5"/></svg><span>You pick the one thing.</span></strong><span>The compass needle marks your focus and offers a 15 or 30 minute pomodoro. Ultra-focus draws the curtains on everything else.</span></li>
-      </ul>
-      <figure class="clip" id="day">
-        <video class="for-light" src="assets/clips/day-light.mp4" poster="assets/clips/day-light.jpg" width="1200" height="864" muted playsinline loop preload="none" aria-label="Adding a task, breaking one into steps, marking one as waiting, carrying one forward and focusing on one, shown in the app"></video>
-        <video class="for-dark" src="assets/clips/day-dark.mp4" poster="assets/clips/day-dark.jpg" width="1200" height="864" muted playsinline loop preload="none" aria-label="Adding a task, breaking one into steps, marking one as waiting, carrying one forward and focusing on one, shown in the app"></video>
+        <article class="moment">
+          <div>
+            <h3><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 20h14"/><path d="M12 5v10"/><path d="M7 10h10"/></svg><span>Something occurs to you.</span></h3>
+            <p>Type it and move on — no fields, no category, no questions. Capture is never gated, because the moment it is, your mind stops handing things over.</p>
+          </div>
+      <figure class="clip">
+        <video class="wide for-light" src="assets/clips/add-light.mp4" data-poster="assets/clips/add-light.jpg" width="1200" height="800" muted playsinline loop preload="none" aria-label="Add a task, shown in the app"></video>
+        <video class="wide for-dark" src="assets/clips/add-dark.mp4" data-poster="assets/clips/add-dark.jpg" width="1200" height="800" muted playsinline loop preload="none" aria-label="Add a task, shown in the app"></video>
+        <video class="phone for-light" src="assets/clips/add-phone-light.mp4" data-poster="assets/clips/add-phone-light.jpg" width="780" height="940" muted playsinline loop preload="none" aria-label="Add a task, shown in the app on a phone"></video>
+        <video class="phone for-dark" src="assets/clips/add-phone-dark.mp4" data-poster="assets/clips/add-phone-dark.jpg" width="780" height="940" muted playsinline loop preload="none" aria-label="Add a task, shown in the app on a phone"></video>
         <button type="button"><svg class="to-play" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z"/></svg><svg class="to-pause" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="3" width="5" height="18" rx="1"/><rect x="14" y="3" width="5" height="18" rx="1"/></svg><span>Play</span></button>
       </figure>
+        </article>
+        <article class="moment">
+          <div>
+            <h3><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 5.5l2.5 6.5h-5z" fill="currentColor"/><path d="M9.5 12l2.5 6.5 2.5-6.5"/></svg><span>You pick the one thing.</span></h3>
+            <p>The compass needle marks your focus and offers a 15 or 30 minute pomodoro. Ultra-focus draws the curtains on everything else.</p>
+          </div>
+      <figure class="clip">
+        <video class="wide for-light" src="assets/clips/focus-light.mp4" data-poster="assets/clips/focus-light.jpg" width="1200" height="906" muted playsinline loop preload="none" aria-label="Pomodoro and ultra focus, shown in the app"></video>
+        <video class="wide for-dark" src="assets/clips/focus-dark.mp4" data-poster="assets/clips/focus-dark.jpg" width="1200" height="906" muted playsinline loop preload="none" aria-label="Pomodoro and ultra focus, shown in the app"></video>
+        <video class="phone for-light" src="assets/clips/focus-phone-light.mp4" data-poster="assets/clips/focus-phone-light.jpg" width="780" height="940" muted playsinline loop preload="none" aria-label="Pomodoro and ultra focus, shown in the app on a phone"></video>
+        <video class="phone for-dark" src="assets/clips/focus-phone-dark.mp4" data-poster="assets/clips/focus-phone-dark.jpg" width="780" height="940" muted playsinline loop preload="none" aria-label="Pomodoro and ultra focus, shown in the app on a phone"></video>
+        <button type="button"><svg class="to-play" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z"/></svg><svg class="to-pause" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="3" width="5" height="18" rx="1"/><rect x="14" y="3" width="5" height="18" rx="1"/></svg><span>Play</span></button>
+      </figure>
+        </article>
+        <article class="moment">
+          <div>
+            <h3><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 5h13" />  <path d="M13 12h8" />  <path d="M13 19h8" />  <path d="M3 10a2 2 0 0 0 2 2h3" />  <path d="M3 5v12a2 2 0 0 0 2 2h3" /></svg><span>Something looks too big.</span></h3>
+            <p>The white elephant, the steps icon, breaks it into baby steps. The first step is usually laughably small — that's the point.</p>
+          </div>
+      <figure class="clip">
+        <video class="wide for-light" src="assets/clips/steps-light.mp4" data-poster="assets/clips/steps-light.jpg" width="1200" height="800" muted playsinline loop preload="none" aria-label="Break it into steps, shown in the app"></video>
+        <video class="wide for-dark" src="assets/clips/steps-dark.mp4" data-poster="assets/clips/steps-dark.jpg" width="1200" height="800" muted playsinline loop preload="none" aria-label="Break it into steps, shown in the app"></video>
+        <video class="phone for-light" src="assets/clips/steps-phone-light.mp4" data-poster="assets/clips/steps-phone-light.jpg" width="780" height="940" muted playsinline loop preload="none" aria-label="Break it into steps, shown in the app on a phone"></video>
+        <video class="phone for-dark" src="assets/clips/steps-phone-dark.mp4" data-poster="assets/clips/steps-phone-dark.jpg" width="780" height="940" muted playsinline loop preload="none" aria-label="Break it into steps, shown in the app on a phone"></video>
+        <button type="button"><svg class="to-play" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z"/></svg><svg class="to-pause" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="3" width="5" height="18" rx="1"/><rect x="14" y="3" width="5" height="18" rx="1"/></svg><span>Play</span></button>
+      </figure>
+        </article>
+        <article class="moment">
+          <div>
+            <h3><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 22h14" />  <path d="M5 2h14" />  <path d="M17 22v-4.172a2 2 0 0 0-.586-1.414L12 12l-4.414 4.414A2 2 0 0 0 7 17.828V22" />  <path d="M7 2v4.172a2 2 0 0 0 .586 1.414L12 12l4.414-4.414A2 2 0 0 0 17 6.172V2" /></svg><span>Something is blocked.</span></h3>
+            <p>The hourglass says you're waiting on someone else, so it stops reading as your failure to act.</p>
+          </div>
+      <figure class="clip">
+        <video class="wide for-light" src="assets/clips/waiting-light.mp4" data-poster="assets/clips/waiting-light.jpg" width="1200" height="800" muted playsinline loop preload="none" aria-label="Mark it as waiting, shown in the app"></video>
+        <video class="wide for-dark" src="assets/clips/waiting-dark.mp4" data-poster="assets/clips/waiting-dark.jpg" width="1200" height="800" muted playsinline loop preload="none" aria-label="Mark it as waiting, shown in the app"></video>
+        <video class="phone for-light" src="assets/clips/waiting-phone-light.mp4" data-poster="assets/clips/waiting-phone-light.jpg" width="780" height="940" muted playsinline loop preload="none" aria-label="Mark it as waiting, shown in the app on a phone"></video>
+        <video class="phone for-dark" src="assets/clips/waiting-phone-dark.mp4" data-poster="assets/clips/waiting-phone-dark.jpg" width="780" height="940" muted playsinline loop preload="none" aria-label="Mark it as waiting, shown in the app on a phone"></video>
+        <button type="button"><svg class="to-play" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z"/></svg><svg class="to-pause" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="3" width="5" height="18" rx="1"/><rect x="14" y="3" width="5" height="18" rx="1"/></svg><span>Play</span></button>
+      </figure>
+        </article>
+        <article class="moment">
+          <div>
+            <h3><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 17 5-5-5-5" />  <path d="M4 18v-2a4 4 0 0 1 4-4h12" /></svg><span>The day ends.</span></h3>
+            <p>Nothing chases you. Carry forward shows what is still open from earlier days, and you choose what comes along. The rest waits for the weekly review.</p>
+          </div>
+      <figure class="clip">
+        <video class="wide for-light" src="assets/clips/carry-light.mp4" data-poster="assets/clips/carry-light.jpg" width="1200" height="720" muted playsinline loop preload="none" aria-label="Carry forward, shown in the app"></video>
+        <video class="wide for-dark" src="assets/clips/carry-dark.mp4" data-poster="assets/clips/carry-dark.jpg" width="1200" height="720" muted playsinline loop preload="none" aria-label="Carry forward, shown in the app"></video>
+        <video class="phone for-light" src="assets/clips/carry-phone-light.mp4" data-poster="assets/clips/carry-phone-light.jpg" width="780" height="940" muted playsinline loop preload="none" aria-label="Carry forward, shown in the app on a phone"></video>
+        <video class="phone for-dark" src="assets/clips/carry-phone-dark.mp4" data-poster="assets/clips/carry-phone-dark.jpg" width="780" height="940" muted playsinline loop preload="none" aria-label="Carry forward, shown in the app on a phone"></video>
+        <button type="button"><svg class="to-play" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z"/></svg><svg class="to-pause" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="3" width="5" height="18" rx="1"/><rect x="14" y="3" width="5" height="18" rx="1"/></svg><span>Play</span></button>
+      </figure>
+        </article>
       </div>
       <p class="statement"><strong>No notifications. Anywhere. Ever.</strong> No badges, no red counts, no streaks you can break, no nudges engineered to pull you back. Guilt is not a scheduling mechanism. The weekly review is the notification — a ritual you own, not a timer someone else set.</p>
     </div>
@@ -140,14 +196,20 @@
       <div class="split" style="align-items:start">
         <div>
       <figure class="clip">
-        <video class="for-light" src="assets/clips/addplace-light.mp4" poster="assets/clips/addplace-light.jpg" width="1200" height="906" muted playsinline loop preload="none" aria-label="Adding three tasks, at the top, at the bottom and right after another, shown in the app"></video>
-        <video class="for-dark" src="assets/clips/addplace-dark.mp4" poster="assets/clips/addplace-dark.jpg" width="1200" height="906" muted playsinline loop preload="none" aria-label="Adding three tasks, at the top, at the bottom and right after another, shown in the app"></video>
+        <video class="wide for-light" src="assets/clips/addplace-light.mp4" data-poster="assets/clips/addplace-light.jpg" width="1200" height="906" muted playsinline loop preload="none" aria-label="Adding three tasks, at the top, at the bottom and right after another, shown in the app"></video>
+        <video class="wide for-dark" src="assets/clips/addplace-dark.mp4" data-poster="assets/clips/addplace-dark.jpg" width="1200" height="906" muted playsinline loop preload="none" aria-label="Adding three tasks, at the top, at the bottom and right after another, shown in the app"></video>
+        <video class="phone for-light" src="assets/clips/addplace-phone-light.mp4" data-poster="assets/clips/addplace-phone-light.jpg" width="780" height="1060" muted playsinline loop preload="none" aria-label="Adding three tasks, at the top, at the bottom and right after another, shown in the app on a phone"></video>
+        <video class="phone for-dark" src="assets/clips/addplace-phone-dark.mp4" data-poster="assets/clips/addplace-phone-dark.jpg" width="780" height="1060" muted playsinline loop preload="none" aria-label="Adding three tasks, at the top, at the bottom and right after another, shown in the app on a phone"></video>
+      <div class="file live phone">
+        <div class="file-name">In your vault: Plan Week.md</div>
+        <pre style="--rows:6"><code><span>##### Thu 24</span><span>* Acme:</span><span class="new" data-in="5.5">	- [ ] B1: reply to the kickoff mail</span><span class="new" data-in="9.0">	- [ ] B3: call the hosting supplier</span><span>* Rotary:</span><span class="new" data-in="12.7">	- [ ] B5: order name badges</span></code></pre>
+      </div>
         <button type="button"><svg class="to-play" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z"/></svg><svg class="to-pause" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="3" width="5" height="18" rx="1"/><rect x="14" y="3" width="5" height="18" rx="1"/></svg><span>Play</span></button>
       </figure>
           <p class="caption">What you see in Nowspace. Staged demo data.</p>
         </div>
         <div>
-      <div class="file live">
+      <div class="file live wide">
         <div class="file-name">In your vault: Plan Week.md</div>
         <pre style="--rows:10"><code><span>##### Thu 24</span><span>* Acme:</span><span class="new" data-in="5.5">	- [ ] B1: reply to the kickoff mail</span><span>	- [ ] A1: send integration proposal</span><span data-out="5.5" data-quiet hidden>	- [ ] B1: prep demo environment</span><span data-in="5.5" data-quiet>	- [ ] B2: prep demo environment</span><span class="new" data-in="9.2">	- [ ] B3: call the hosting supplier</span><span>* Rotary:</span><span data-out="5.5" data-quiet hidden>	- [ ] B2: confirm exchange host families</span><span data-in="5.5" data-out="9.2" data-quiet hidden>	- [ ] B3: confirm exchange host families</span><span data-in="9.2" data-quiet>	- [ ] B4: confirm exchange host families</span><span class="new" data-in="12.9">	- [ ] B5: order name badges</span><span>	- [ ] C1: draft newsletter section</span></code></pre>
       </div>

@@ -1,8 +1,8 @@
-// node rec.mjs <instance> <dark|light|both> name,name…
+// node rec.mjs <instance> <dark|light|both> name,name… [phone]
 import {spawn} from 'node:child_process';import fs from 'node:fs';import os from 'node:os';import path from 'node:path';import {fileURLToPath} from 'node:url';
-const H=path.dirname(fileURLToPath(import.meta.url)),N=process.argv[2],themes=process.argv[3]==='both'?['dark','light']:[process.argv[3]],names=process.argv[4].split(',');
+const H=path.dirname(fileURLToPath(import.meta.url)),N=process.argv[2],themes=process.argv[3]==='both'?['dark','light']:[process.argv[3]],names=process.argv[4].split(','),PHONE=process.argv[5]==='phone';
 const V=`${H}/i${N}/vault`,BASE=`http://localhost:814${N}/`,OUT=H+'/out',C=os.homedir()+'/Library/Caches/ms-playwright/chromium_headless_shell-1255/chrome-headless-shell-mac-arm64/chrome-headless-shell';
-const demos=(await import(H+'/demos.mjs')).default,sleep=t=>new Promise(r=>setTimeout(r,t));fs.mkdirSync(OUT,{recursive:true});
+const demos=(await import(H+(PHONE?'/demos-phone.mjs':'/demos.mjs'))).default,sleep=t=>new Promise(r=>setTimeout(r,t));fs.mkdirSync(OUT,{recursive:true});
 const chrome=spawn(C,['--remote-debugging-port=934'+N,'--user-data-dir='+H+'/i'+N+'/chrome','--hide-scrollbars','about:blank'],{stdio:'ignore'});
 let ws;for(let i=0;i<60&&!ws;i++){await sleep(200);try{const t=(await(await fetch(`http://127.0.0.1:934${N}/json`)).json()).find(t=>t.type==='page');ws=new WebSocket(t.webSocketDebuggerUrl);await new Promise((r,x)=>{ws.onopen=r;ws.onerror=x})}catch{ws=null}}
 let id=0,dragData=null;const P=new Map();ws.onmessage=e=>{const m=JSON.parse(e.data);if(m.method==='Input.dragIntercepted')dragData=m.params.data;if(m.id){const[a,b]=P.get(m.id);P.delete(m.id);m.error?b(new Error(m.error.message)):a(m.result)}};
@@ -39,8 +39,8 @@ try{await cdp('Page.enable');await cdp('Input.setInterceptDrags',{enabled:true})
 await cdp('Page.addScriptToEvaluateOnNewDocument',{source:`{const R=Date,off=new R(2026,11,24,10,0).getTime()-${1000*fs.readFileSync(`${H}/i${N}/epoch`,'utf8')};const F=function(...a){return new.target?(a.length?new R(...a):new R(R.now()+off)):new R(R.now()+off).toString()};F.prototype=R.prototype;F.now=()=>R.now()+off;F.parse=R.parse;F.UTC=R.UTC;Object.defineProperty(F,Symbol.hasInstance,{value:x=>x instanceof R});window.Date=F}try{localStorage.setItem('nowspace-tour-seen','1');localStorage.setItem('nowspace-theme','system')}catch{}`});
 for(const name of names)for(const theme of themes){const d=demos[name];if(!d){console.log('no demo',name);continue}
  for(const e of fs.readdirSync(V))fs.rmSync(V+'/'+e,{recursive:true,force:true});fs.cpSync(H+'/seed',V,{recursive:true});d.seed?.(api);
- const[vw,vh]=d.size??[900,600],[cx,cy,w,h]=d.clip??[0,0,vw,vh],scale=1200/w;await cdp('Emulation.setDeviceMetricsOverride',{width:vw,height:vh,deviceScaleFactor:scale,mobile:false});await cdp('Emulation.setEmulatedMedia',{features:[{name:'prefers-color-scheme',value:theme}]});
- await cdp('Page.navigate',{url:'about:blank'});await sleep(150);await cdp('Storage.clearDataForOrigin',{origin:BASE.slice(0,-1),storageTypes:'local_storage'});await cdp('Page.navigate',{url:BASE+(d.hash??'')});await sleep(2200);mx=cx+w*.55;my=cy+h*.8;await mouse('mouseMoved',mx,my);
+ const[vw,vh]=d.size??(PHONE?[390,470]:[900,600]),[cx,cy,w,h]=d.clip??[0,0,vw,vh],scale=PHONE?2:1200/w,W=w*scale,base=`${OUT}/${name}${PHONE?'-phone':''}-${theme}`;await cdp('Emulation.setDeviceMetricsOverride',{width:vw,height:vh,deviceScaleFactor:scale,mobile:PHONE});await cdp('Emulation.setTouchEmulationEnabled',{enabled:PHONE});await cdp('Emulation.setEmulatedMedia',{features:[{name:'prefers-color-scheme',value:theme}]});
+ await cdp('Page.navigate',{url:'about:blank'});await sleep(150);await cdp('Storage.clearDataForOrigin',{origin:BASE.slice(0,-1),storageTypes:'local_storage'});await cdp('Page.navigate',{url:BASE+(d.hash??'')});await sleep(2200);mx=cx+w*(PHONE?.5:.55);my=cy+h*(PHONE?.93:.8);await mouse('mouseMoved',mx,my);
  let err;try{await d.setup?.(api)}catch(e){err=e}await sleep(400);const before=files();
  const dir=`${H}/i${N}/f`;fs.rmSync(dir,{recursive:true,force:true});fs.mkdirSync(dir);cur=[];taps=[];marks=[];const fr=[];let run=true;t0=Date.now();mark();
  const cap=(async()=>{while(run){const s=now(),r=await cdp('Page.captureScreenshot',{format:'jpeg',quality:93,clip:{x:cx,y:cy,width:w,height:h,scale:1}});fs.writeFileSync(`${dir}/${fr.length}.jpg`,Buffer.from(r.data,'base64'));fr.push([(s+now())/2,fr.length])}})();
@@ -48,10 +48,10 @@ for(const name of names)for(const theme of themes){const d=demos[name];if(!d){co
  const watch=(async()=>{while(run){const f=files(),t=now();if(JSON.stringify(f)!==JSON.stringify(last)){log.push({t,files:f});last=f}await sleep(80)}})();
  await sleep(500);if(!err)try{await d.run(api)}catch(e){err=e}await sleep(d.hold??1400);
  for(let i=0;i<40&&log.length>1&&now()-log.at(-1).t<1.6;i++)await sleep(100);mark();const dur=now();run=false;await cap;await watch;drag=false;await sleep(1400);
- fr[0][0]=0;fs.writeFileSync(dir+'/frames.json',JSON.stringify({w:1200,h:Math.round(h*scale/2)*2,fps:30,dur,scale,dark:theme==='dark',frames:fr,cur:cur.map(([t,x,y])=>[t,x-cx,y-cy]),taps}));
- const code=await new Promise(r=>spawn(H+'/enc',[dir,`${OUT}/${name}-${theme}.mp4`],{stdio:'inherit'}).on('close',r));
- fs.writeFileSync(`${OUT}/${name}-${theme}.files.json`,JSON.stringify(log));
- if(marks.length)fs.writeFileSync(`${OUT}/${name}-${theme}.marks.json`,JSON.stringify(marks));
- let msg=`${name} ${theme} ${err?'ERR '+err.message:'ok'} ${dur.toFixed(1)}s files@${log.slice(1).map(l=>l.t.toFixed(1))}${JSON.stringify(files())===JSON.stringify(last)?'':' LATE'} ${(fr.length/dur).toFixed(0)}fps enc${code}${marks.length?' '+JSON.stringify(marks):''} ${(fs.statSync(`${OUT}/${name}-${theme}.mp4`).size/1024)|0}KB`;if(err)bad++;
+ fr[0][0]=0;fs.writeFileSync(dir+'/frames.json',JSON.stringify({w:W,r:PHONE?13:10,h:Math.round(h*scale/2)*2,fps:30,dur,scale,dark:theme==='dark',frames:fr,cur:cur.map(([t,x,y])=>[t,x-cx,y-cy]),taps}));
+ const code=await new Promise(r=>spawn(H+'/enc',[dir,base+'.mp4'],{stdio:'inherit'}).on('close',r));
+ fs.writeFileSync(base+'.files.json',JSON.stringify(log));
+ if(marks.length)fs.writeFileSync(base+'.marks.json',JSON.stringify(marks));
+ let msg=`${name} ${theme} ${err?'ERR '+err.message:'ok'} ${dur.toFixed(1)}s files@${log.slice(1).map(l=>l.t.toFixed(1))}${JSON.stringify(files())===JSON.stringify(last)?'':' LATE'} ${(fr.length/dur).toFixed(0)}fps enc${code}${marks.length?' '+JSON.stringify(marks):''} ${(fs.statSync(base+'.mp4').size/1024)|0}KB`;if(err)bad++;
  if(theme===themes[0]){const after=files();for(const f of new Set([...Object.keys(before),...Object.keys(after)])){if((before[f]??'')===(after[f]??''))continue;const b=(before[f]??'').split('\n'),a=(after[f]??'').split('\n');msg+=`\n  ${f}`;for(const l of b)if(!a.includes(l))msg+='\n   - '+l;for(const l of a)if(!b.includes(l))msg+='\n   + '+l}}
  console.log(msg)}}finally{chrome.kill()}process.exit(bad?1:0);

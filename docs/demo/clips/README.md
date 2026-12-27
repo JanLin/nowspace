@@ -14,6 +14,11 @@ contact sheet for review. Each instance has its own copy of `seed/`, so several
 can record at once; never point one at a real vault. Clip scripts are in
 `demos.mjs`.
 
+Add `phone` at the end to film the phone version of a clip, `out/<clip>-phone-*`,
+from `demos-phone.mjs`. It is the app's own phone layout at 390 wide. The site
+shows it up to 600 px, with only the lines that change under it
+(`live.block(name, True)`). Record both versions when a feature changes.
+
 The demo clock stands at Thursday 24 December 2026, 10:00 (`run.py` for the
 server, `rec.mjs` for the page), so the seed week always matches. The poster is
 the first frame, because clips on the site play by themselves.
