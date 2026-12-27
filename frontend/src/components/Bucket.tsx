@@ -36,7 +36,7 @@ import {
   stripCtxTokens, stripGroupCtxTag, ctxFeatureEnabled,
   taskVisibleInCtxSelection, loadCtxSelection, saveCtxSelection,
   stripBucketMeta, bucketEnteredWeek, bucketAgeKey, isMonthHorizon, dueHorizon,
-  BUCKET_META_RE, bucketAnchorKey,
+  BUCKET_META_RE, bucketAnchorKey, linksToKeep,
 } from "../contexts";
 import { Icon, Disclosure } from "./Icon";
 
@@ -832,6 +832,9 @@ export default function Bucket({ onOpenNote }: { onOpenNote: (path: string, name
     // The edit input shows the label with @tokens stripped — re-append the
     // original tokens unless the user typed their own into the new text.
     let text = newText;
+    // Linked notes are an icon beside the text, never in the edit input
+    const links = linksToKeep(old.text, "", text);
+    if (links.length) text = `${text} ${links.join(" ")}`;
     if (!/@(w|v|p|pin)\b/i.test(text)) {
       const oldTokens = old.text.match(/\s*@(w|v|p|pin)\b/gi);
       if (oldTokens) text = `${text} ${oldTokens.map((t) => t.trim()).join(" ")}`;

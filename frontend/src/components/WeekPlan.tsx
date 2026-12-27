@@ -21,7 +21,7 @@ import { useAppMode } from "../appMode";
 import {
   type CtxName, type CtxMap, type CtxTags, type CtxSelection, CTX_TOKEN_RE, DEFAULT_CTX_TAGS,
   ctxTokenOf, ctxEdgeColor, ctxChipClass, allContextNames,
-  stripCtxTokens, stripGroupCtxTag, stripBucketMeta, isPinnedText, isEpicText, resolveContext, ctxFeatureEnabled,
+  stripCtxTokens, stripGroupCtxTag, stripBucketMeta, linksToKeep, BUCKET_META_RE, isPinnedText, isEpicText, resolveContext, ctxFeatureEnabled,
   taskVisibleInCtxSelection, loadCtxSelection, saveCtxSelection, dueHorizon, parseSub,
 } from "../contexts";
 import { PLAN_HOME_EVENT, PLAN_OPEN_EVENT, PLAN_AT_HOME_EVENT, LAST_MULTIDAY_KEY } from "../planEvents";
@@ -1834,13 +1834,13 @@ export default function WeekPlan({ onOpenNote }: { onOpenNote: (path: string, na
 
   // Swipe left/right in day view changes the day (touch screens)
   const swipeStart = useRef<{ x: number; y: number } | null>(null);
-  const onDayTouchStart = (e: React.TouchEvent) => {
+  const onDayTouchStart = (e: React.TouchEvent | TouchEvent) => {
     const target = e.target as HTMLElement;
     // Don't hijack text editing/selection surfaces
     if (target.closest("textarea, input, [contenteditable]")) { swipeStart.current = null; return; }
     swipeStart.current = { x: e.touches[0].clientX, y: e.touches[0].clientY };
   };
-  const onDayTouchEnd = (e: React.TouchEvent) => {
+  const onDayTouchEnd = (e: React.TouchEvent | TouchEvent) => {
     const s = swipeStart.current;
     swipeStart.current = null;
     if (!s) return;
@@ -1848,13 +1848,34 @@ export default function WeekPlan({ onOpenNote }: { onOpenNote: (path: string, na
     const dy = e.changedTouches[0].clientY - s.y;
     // Decisive horizontal gesture only — vertical scrolling stays untouched
     if (Math.abs(dx) > 70 && Math.abs(dx) > 2.5 * Math.abs(dy)) {
-      navigateDay(dx < 0 ? 1 : -1);
+      swipeDay(dx < 0 ? 1 : -1);
     }
   };
 
+  // A swipe, unlike a press on a day button, does not take focus from a field
+  // being typed in. Leave the field first, so it saves to the day it is on,
+  // and step on the next tick, when that save has rendered. One step at a
+  // time: a second swipe while a week is loading would count from the wrong day.
+  const navigateDayRef = useRef<(direction: -1 | 1) => Promise<void>>(async () => {});
+  const steppingDay = useRef(false);
+  const swipeDay = (direction: -1 | 1) => {
+    if (steppingDay.current) return;
+    steppingDay.current = true;
+    const field = document.activeElement as HTMLElement | null;
+    if (field?.closest("main") && field.matches("textarea, input, [contenteditable]")) field.blur();
+    setTimeout(() => {
+      navigateDayRef.current(direction).finally(() => { steppingDay.current = false; });
+    });
+  };
+
   const navigateDay = async (direction: -1 | 1) => {
+    // In a multi-day view, step from the window on screen: near the week's
+    // end it is clamped, and the selected day may sit anywhere inside it.
+    const atWeekEnd = windowed && direction === 1 && visibleDays.includes(6);
+    const newIdx = atWeekEnd ? 7 : (windowed ? visibleDays[0] : selectedDayIdx) + direction;
+    // Next week is as far ahead as the plan goes
+    if (newIdx > 6 && weekOffset >= 1) return;
     setSlideDir(direction);
-    const newIdx = selectedDayIdx + direction;
     if (newIdx >= 0 && newIdx <= 6) {
       setSelectedDayIdx(newIdx);
     } else if (newIdx < 0) {
@@ -2810,17 +2831,26 @@ export default function WeekPlan({ onOpenNote }: { onOpenNote: (path: string, na
     const days = data.days.map((d, di) => {
       if (di !== dayIdx) return d;
       const tasks = [...d.tasks];
+      const old = tasks[taskIdx];
+      // Nor does it show linked notes (they are an icon on the row) or the
+      // tilde tokens, like the size a scheduled item takes back to the bucket.
+      const links = linksToKeep(old.text, getDisplayText(old), trimmed);
+      if (links.length) trimmed = `${trimmed} ${links.join(" ")}`;
       // The edit input shows the label with @tokens stripped — re-append the
       // original tokens unless the user typed their own into the new text.
       if (!/@(w|v|p|pin|epic)\b/i.test(trimmed)) {
-        const oldTokens = tasks[taskIdx].text.match(CTX_TOKEN_RE);
+        const oldTokens = old.text.match(CTX_TOKEN_RE);
         if (oldTokens) trimmed = `${trimmed} ${oldTokens.map((t) => t.trim()).join(" ")}`;
       }
-      // Preserve group prefix if the task had one and user edited only the label.
-      // Clear clean_text so getDisplayText reads from the updated text instead of
-      // the now-stale server-side clean version (otherwise the rendered label
-      // reverts to what the server originally parsed, making the edit look lost).
-      tasks[taskIdx] = { ...tasks[taskIdx], text: trimmed, clean_text: "" };
+      const meta = old.text.match(new RegExp(BUCKET_META_RE.source, "gi"));
+      if (meta) trimmed = `${trimmed} ${meta.map((t) => t.trim()).join(" ")}`;
+      // Re-derive clean_text and links from the new text: the server's versions
+      // are stale now, and the row would show the old label or raw brackets.
+      const parsed = withWikiLinks(trimmed);
+      tasks[taskIdx] = {
+        ...old, text: trimmed, clean_text: parsed.clean_text,
+        links: parsed.links.map((l) => old.links?.find((o) => o.name === l.name) ?? l),
+      };
       return { ...d, tasks };
     });
     applyTaskChange(days);
@@ -3439,6 +3469,29 @@ export default function WeekPlan({ onOpenNote }: { onOpenNote: (path: string, na
   // answer to "what am I looking at" is in the same place in every mode.
   const windowed = viewMode === "2day" || viewMode === "3day";
 
+  // The view is only as tall as its tasks, so the empty space below (and
+  // beside) it belongs to <main>. A swipe there changes the day as well.
+  // Only touches on the bare page count: the view handles its own, and
+  // panels and sheets are not a place to swipe days. No dependency list —
+  // the handlers close over the current day and week.
+  const rootRef = useRef<HTMLDivElement>(null);
+  useEffect(() => { navigateDayRef.current = navigateDay; });
+  useEffect(() => {
+    const root = rootRef.current;
+    const main = root?.closest("main");
+    if (!root || !main || !(viewMode === "day" || windowed)) return;
+    const onBarePage = (e: TouchEvent) =>
+      root.offsetParent !== null && (e.target as HTMLElement).contains(root);
+    const start = (e: TouchEvent) => { if (onBarePage(e)) onDayTouchStart(e); };
+    const end = (e: TouchEvent) => { if (onBarePage(e)) onDayTouchEnd(e); };
+    main.addEventListener("touchstart", start, { passive: true });
+    main.addEventListener("touchend", end, { passive: true });
+    return () => {
+      main.removeEventListener("touchstart", start);
+      main.removeEventListener("touchend", end);
+    };
+  });
+
   // Columns the screen can carry. A span keeps all of them and scrolls; a
   // window gives up the ones that would come out narrower than a readable
   // column. Two is the floor — one column is the Day view, and someone who
@@ -3468,6 +3521,65 @@ export default function WeekPlan({ onOpenNote }: { onOpenNote: (path: string, na
   const [gridEl, setGridEl] = useState<HTMLDivElement | null>(null);
   const [gridWrapEl, setGridWrapEl] = useState<HTMLDivElement | null>(null);
   const [gridWrapWidth, setGridWrapWidth] = useState(0);
+
+  // Two fingers sideways on a trackpad: the same step, one day per swipe.
+  // A trackpad sends a stream of wheel events that coasts on for a second
+  // after the fingers lift, so once a swipe has counted the rest of it is
+  // ignored — until it goes quiet, turns round, or speeds up again after
+  // slowing down, which is a new swipe.
+  const wheelSwipe = useRef({ x: 0, y: 0, at: 0, firedAt: 0, peak: 0, low: 0, scrolled: false });
+  useEffect(() => {
+    const root = rootRef.current;
+    const main = root?.closest("main");
+    if (!root || !main) return;
+    const onWheel = (e: WheelEvent) => {
+      if (root.offsetParent === null || e.ctrlKey) return; // another tab, or a pinch
+      const unit = e.deltaMode === 1 ? 16 : 1;
+      const dx = e.deltaX * unit, dy = e.deltaY * unit;
+      const sideways = Math.abs(dx) > Math.abs(dy);
+      const target = e.target as HTMLElement;
+
+      const g = wheelSwipe.current;
+      const speed = Math.abs(dx);
+      const quiet = e.timeStamp - g.at > 150;
+      const turned = g.x * dx < 0 && speed > 4;
+      const again = g.firedAt > 0 && e.timeStamp - g.firedAt > 350
+        && g.low < g.peak * 0.35 && speed > g.low * 2 + 10;
+      if (quiet || turned || again) Object.assign(g, { x: 0, y: 0, firedAt: 0, peak: 0, low: 0, scrolled: false });
+      g.at = e.timeStamp;
+
+      // Something under the pointer that scrolls sideways keeps the gesture,
+      // all of it: reaching its end is not a request for the next day.
+      if (sideways) {
+        for (let el: HTMLElement | null = target; el && el !== main; el = el.parentElement) {
+          if (el.scrollWidth <= el.clientWidth + 1 || !/auto|scroll/.test(getComputedStyle(el).overflowX)) continue;
+          g.scrolled = true;
+          if (dx > 0 ? el.scrollLeft + el.clientWidth < el.scrollWidth - 1 : el.scrollLeft > 0) return;
+        }
+        // Never the browser's back or forward, in any view of the Plan
+        if (e.cancelable) e.preventDefault();
+      }
+
+      if (g.firedAt) {
+        if (speed > g.peak) { g.peak = speed; g.low = speed; }
+        else g.low = Math.min(g.low, speed);
+        return;
+      }
+      g.x += dx;
+      g.y += dy;
+      if (g.scrolled || !(viewMode === "day" || windowed)) return;
+      // Same ground as a finger: the view itself and the bare page around it
+      if (!(target.contains(root) || splitterContainer.current?.contains(target) || gridWrapEl?.contains(target))) return;
+      if (Math.abs(g.x) > 60 && Math.abs(g.x) > 2 * Math.abs(g.y)) {
+        g.firedAt = e.timeStamp;
+        g.peak = g.low = speed;
+        swipeDay(g.x > 0 ? 1 : -1);
+      }
+    };
+    main.addEventListener("wheel", onWheel, { passive: false });
+    return () => main.removeEventListener("wheel", onWheel);
+  });
+
   useEffect(() => {
     if (!gridWrapEl) return;
     const ro = new ResizeObserver(([e]) => setGridWrapWidth(e.contentRect.width));
@@ -5203,7 +5315,7 @@ export default function WeekPlan({ onOpenNote }: { onOpenNote: (path: string, na
   }, [topRowEl]);
 
   return (
-    <div>
+    <div ref={rootRef}>
 
     {/* Error + filters: always full width. NOTE: the pinned toolbar is
         position:sticky — it must stay a direct child of the component root,
@@ -5350,7 +5462,10 @@ export default function WeekPlan({ onOpenNote }: { onOpenNote: (path: string, na
               const dayStepper = viewMode === "day" || windowed;
               const multi = viewMode !== "day";
               return (
-              <div ref={dayStrip} className="flex items-center min-w-0 overflow-x-auto no-scrollbar" role="group" aria-label="Days of the week">
+              /* overflow-x-auto clips vertically too, and at desktop height
+                 the dots hang below the buttons: pb-1.5 gives them room to
+                 show, -mb-1.5 keeps the row's height and centring as is. */
+              <div ref={dayStrip} className={`flex items-center min-w-0 overflow-x-auto no-scrollbar ${wide ? "pb-1.5 -mb-1.5" : ""}`} role="group" aria-label="Days of the week">
                 {data.days.map((d, i) => {
                   const isSelected = dayStepper && i === selectedDayIdx;
                   const isToday = weekOffset === 0 && i === todayIdx;
