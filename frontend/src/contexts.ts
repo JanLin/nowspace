@@ -200,6 +200,14 @@ export function stripBucketMeta(text: string): string {
   return text.replace(BUCKET_META_RE, "").trim();
 }
 
+/** The [[note links]] an edit would lose: the ones in the task's text that the
+    edit field did not show (they appear as an icon instead) and the new text
+    does not carry. A link the field did show and that is gone was deleted. */
+export function linksToKeep(oldText: string, shown: string, edited: string): string[] {
+  const links = oldText.match(/\[\[[^\]]+\]\]/g) || [];
+  return [...new Set(links)].filter((l) => !shown.includes(l) && !edited.includes(l));
+}
+
 /** Stable anchor for scroll-to-task reveals: the ~i identity when present,
     else the cleaned text. Must match on both the search side and the row
     (data-task-anchor) side. */

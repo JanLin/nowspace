@@ -566,7 +566,10 @@ export default function App() {
       )}
 
       {/* Scrollable content */}
-      <main className="flex-1 overflow-y-auto px-2 sm:px-4 py-2 sm:py-4">
+      {/* On the Plan a sideways swipe changes the day, so it must not also be
+          the browser's back gesture. Everywhere else it still is: that is how
+          you get back to the Plan from a note you opened there. */}
+      <main className={`flex-1 overflow-y-auto px-2 sm:px-4 py-2 sm:py-4 ${view === "week" ? "overscroll-x-none" : ""}`}>
         <div className="mx-auto max-w-6xl">
           <div className={view === "week" ? "" : "hidden"}>
             <WeekPlan onOpenNote={showNote} />
