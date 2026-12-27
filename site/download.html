@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Download Nowspace — free for macOS, Windows &amp; Linux</title>
 <meta name="description" content="Download the latest Nowspace release for macOS, Windows or Linux, or run it with Docker. Free, open, and it runs entirely on your own computer.">
-<link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
-<link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+<link rel="icon" type="image/svg+xml" href="assets/favicon.svg?v=2">
+<link rel="apple-touch-icon" href="assets/apple-touch-icon.png?v=2">
 <meta property="og:title" content="Download Nowspace — free for macOS, Windows &amp; Linux">
 <meta property="og:site_name" content="Nowspace">
 <meta property="og:type" content="website">
@@ -23,11 +23,17 @@
   <div class="wrap nav">
     <a class="brand" href="index.html">
       <svg viewBox="0 0 512 512" width="30" height="30" aria-hidden="true">
+        <defs>
+          <linearGradient id="rose-n" gradientUnits="userSpaceOnUse" x1="256" y1="256" x2="256" y2="61"><stop offset=".14" style="stop-color:var(--mark-north)"/><stop offset=".5" style="stop-color:var(--mark-north)"/><stop offset="1" style="stop-color:var(--mark-north)"/></linearGradient>
+          <linearGradient id="rose-s" gradientUnits="userSpaceOnUse" x1="256" y1="256" x2="256" y2="451"><stop offset=".14" style="stop-color:var(--mark-point)"/><stop offset=".5" style="stop-color:var(--mark-point)"/><stop offset="1" style="stop-color:var(--mark-point)"/></linearGradient>
+          <linearGradient id="rose-e" gradientUnits="userSpaceOnUse" x1="256" y1="256" x2="451" y2="256"><stop offset=".14" style="stop-color:var(--mark-point)"/><stop offset=".5" style="stop-color:var(--mark-point)"/><stop offset="1" style="stop-color:var(--mark-point)"/></linearGradient>
+          <linearGradient id="rose-w" gradientUnits="userSpaceOnUse" x1="256" y1="256" x2="61" y2="256"><stop offset=".14" style="stop-color:var(--mark-point)"/><stop offset=".5" style="stop-color:var(--mark-point)"/><stop offset="1" style="stop-color:var(--mark-point)"/></linearGradient>
+        </defs>
         <circle cx="256" cy="256" r="195" style="stroke:var(--mark-ring)" stroke-width="14" fill="none"/>
-        <polygon points="256,61 228,228 284,228" style="fill:var(--mark-north)"/>
-        <polygon points="256,451 228,284 284,284" style="fill:var(--mark-point)"/>
-        <polygon points="451,256 284,228 284,284" style="fill:var(--mark-point)"/>
-        <polygon points="61,256 228,228 228,284" style="fill:var(--mark-point)"/>
+        <polygon points="256,61 228,228 256,256 284,228" fill="url(#rose-n)"/>
+        <polygon points="256,451 284,284 256,256 228,284" fill="url(#rose-s)"/>
+        <polygon points="451,256 284,228 256,256 284,284" fill="url(#rose-e)"/>
+        <polygon points="61,256 228,284 256,256 228,228" fill="url(#rose-w)"/>
         <circle cx="256" cy="256" r="32" style="fill:var(--mark-dot)"/>
         <circle cx="256" cy="256" r="15" style="fill:var(--bg)"/>
       </svg>
@@ -121,10 +127,10 @@
         <a class="brand" href="index.html">
           <svg viewBox="0 0 512 512" width="26" height="26" aria-hidden="true">
             <circle cx="256" cy="256" r="195" style="stroke:var(--mark-ring)" stroke-width="14" fill="none"/>
-            <polygon points="256,61 228,228 284,228" style="fill:var(--mark-north)"/>
-            <polygon points="256,451 228,284 284,284" style="fill:var(--mark-point)"/>
-            <polygon points="451,256 284,228 284,284" style="fill:var(--mark-point)"/>
-            <polygon points="61,256 228,228 228,284" style="fill:var(--mark-point)"/>
+            <polygon points="256,61 228,228 256,256 284,228" fill="url(#rose-n)"/>
+            <polygon points="256,451 284,284 256,256 228,284" fill="url(#rose-s)"/>
+            <polygon points="451,256 284,228 256,256 284,284" fill="url(#rose-e)"/>
+            <polygon points="61,256 228,284 256,256 228,228" fill="url(#rose-w)"/>
             <circle cx="256" cy="256" r="32" style="fill:var(--mark-dot)"/>
             <circle cx="256" cy="256" r="15" style="fill:var(--bg)"/>
           </svg>

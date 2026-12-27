@@ -33,7 +33,10 @@
   --mark-point: #6e685d;
   --mark-dot: #0f6f63;
   /* …and its four colours, one per point */
-  --rose-n: #0f6f63; --rose-e: #b07a10; --rose-s: #b3401f; --rose-w: #2f78c4;
+  --rose-n1: #569e92; --rose-n2: #0f6f63; --rose-n3: #004d42;
+  --rose-e1: #e0ad5f; --rose-e2: #b07a10; --rose-e3: #8a5600;
+  --rose-s1: #e3785a; --rose-s2: #b3401f; --rose-s3: #8a1500;
+  --rose-w1: #6aaaf2; --rose-w2: #2f78c4; --rose-w3: #00549d;
 
   --font-display: "Fraunces", Georgia, serif;
   --radius: 8px;
@@ -55,7 +58,11 @@
   --mark-ring: #6b655b;
   --mark-north: #efece6;
   --mark-point: #b5aea3;
-  --mark-dot: #3fb5a3; --rose-n: #3fb5a3; --rose-e: #edc76f; --rose-s: #e07a55; --rose-w: #6fa8e0;
+  --mark-dot: #3fb5a3;
+  --rose-n1: #71d3c2; --rose-n2: #3fb5a3; --rose-n3: #008070;
+  --rose-e1: #ffe99a; --rose-e2: #edc76f; --rose-e3: #b69136;
+  --rose-s1: #fc9d7b; --rose-s2: #e07a55; --rose-s3: #a64620;
+  --rose-w1: #94c8fc; --rose-w2: #6fa8e0; --rose-w3: #3c74a9;
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
@@ -74,7 +81,11 @@
     --mark-ring: #6b655b;
     --mark-north: #efece6;
     --mark-point: #b5aea3;
-    --mark-dot: #3fb5a3; --rose-n: #3fb5a3; --rose-e: #edc76f; --rose-s: #e07a55; --rose-w: #6fa8e0;
+    --mark-dot: #3fb5a3;
+    --rose-n1: #71d3c2; --rose-n2: #3fb5a3; --rose-n3: #008070;
+    --rose-e1: #ffe99a; --rose-e2: #edc76f; --rose-e3: #b69136;
+    --rose-s1: #fc9d7b; --rose-s2: #e07a55; --rose-s3: #a64620;
+    --rose-w1: #94c8fc; --rose-w2: #6fa8e0; --rose-w3: #3c74a9;
   }
 }
 
@@ -115,18 +126,20 @@ header {
 .brand:hover { text-decoration: none; }
 .brand svg { display: block; }
 /* The compass fades slowly between its greys and its four colours, point by
-   point. It never turns, and it holds still for anyone who asks for that. */
+   point. In colour each point is lit from the centre: brightest beside the hub,
+   deepest at the tip. It never turns, and it holds still for anyone who asks.
+   The header's gradients also colour the compass in the footer. */
+#rose-n { --grey: var(--mark-north); --c1: var(--rose-n1); --c2: var(--rose-n2); --c3: var(--rose-n3); }
+#rose-e { --grey: var(--mark-point); --c1: var(--rose-e1); --c2: var(--rose-e2); --c3: var(--rose-e3); --wait: 1s; }
+#rose-s { --grey: var(--mark-point); --c1: var(--rose-s1); --c2: var(--rose-s2); --c3: var(--rose-s3); --wait: 2s; }
+#rose-w { --grey: var(--mark-point); --c1: var(--rose-w1); --c2: var(--rose-w2); --c3: var(--rose-w3); --wait: 3s; }
+.brand stop:nth-child(1) { --lit: var(--c1); }
+.brand stop:nth-child(2) { --lit: var(--c2); }
+.brand stop:nth-child(3) { --lit: var(--c3); }
 @media (prefers-reduced-motion: no-preference) {
-  .brand polygon { animation: 12s ease-in-out infinite alternate; }
-  .brand polygon:nth-of-type(1) { animation-name: rose-n; }
-  .brand polygon:nth-of-type(3) { animation-name: rose-e; animation-delay: 1s; }
-  .brand polygon:nth-of-type(2) { animation-name: rose-s; animation-delay: 2s; }
-  .brand polygon:nth-of-type(4) { animation-name: rose-w; animation-delay: 3s; }
+  .brand stop { animation: rose 12s ease-in-out var(--wait, 0s) infinite alternate; }
 }
-@keyframes rose-n { 0%, 20% { fill: var(--mark-north); } 75%, 100% { fill: var(--rose-n); } }
-@keyframes rose-e { 0%, 20% { fill: var(--mark-point); } 75%, 100% { fill: var(--rose-e); } }
-@keyframes rose-s { 0%, 20% { fill: var(--mark-point); } 75%, 100% { fill: var(--rose-s); } }
-@keyframes rose-w { 0%, 20% { fill: var(--mark-point); } 75%, 100% { fill: var(--rose-w); } }
+@keyframes rose { 0%, 20% { stop-color: var(--grey); } 75%, 100% { stop-color: var(--lit); } }
 .nav-links { display: flex; align-items: center; gap: 26px; }
 .nav-links a {
   color: var(--text-soft); font-size: 1rem; font-weight: 500;
