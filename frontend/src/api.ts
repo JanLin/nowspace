@@ -1,3 +1,6 @@
+import * as store from "./offline";
+import { OFFLINE_MTIME, type SyncIssue } from "./offline";
+
 // API base: dev talks to the local uvicorn; the Tauri app talks to its
 // bundled sidecar; a production build served by the backend itself uses
 // relative URLs, so it works from any host (LAN, Tailscale, phone).
@@ -5,15 +8,20 @@
 const BASE_URL = import.meta.env.VITE_API_URL || (import.meta.env.DEV ? "http://localhost:8000" : __API_BASE__);
 
 // Offline awareness: the service worker marks cache-fallback responses
-// with X-Nowspace-Offline (when that data was fetched). State changes are
-// broadcast as window events for the app-level banner.
-let offlineNow = false;
+// with X-Nowspace-Offline, and without one a request simply fails. Both mean
+// the server cannot be reached, whatever the device says about its network.
 /** True when the last answer came from the cache instead of the server. */
-export const isOffline = () => offlineNow;
-function setOffline(state: boolean, at?: string | null) {
-  if (state === offlineNow) return;
-  offlineNow = state;
-  window.dispatchEvent(new CustomEvent(state ? "nowspace-offline" : "nowspace-online", { detail: { at: at || null } }));
+export const isOffline = () => store.offlineStatus().offline;
+/** Edits have reached the server, or it can be reached again: re-read. */
+export const SYNCED_EVENT = "nowspace-synced";
+
+class OfflineError extends Error {}
+
+function setOffline(state: boolean) {
+  if (state === isOffline()) return;
+  store.setStatus({ offline: state });
+  if (state) setTimeout(probe, 3000);  // a single lost request is not an outage
+  else void syncNow().then(() => window.dispatchEvent(new CustomEvent(SYNCED_EVENT)));
 }
 
 async function request<T>(path: string, options?: RequestInit): Promise<T> {
@@ -23,20 +31,212 @@ async function request<T>(path: string, options?: RequestInit): Promise<T> {
       headers: { "Content-Type": "application/json" },
       ...options,
     });
-  } catch (e) {
-    setOffline(true, null);
+  } catch {
+    setOffline(true);
     const method = (options?.method || "GET").toUpperCase();
-    if (method !== "GET") throw new Error("Offline — this change can't be saved right now");
-    throw e instanceof Error ? e : new Error("Network unavailable");
+    throw new OfflineError(method !== "GET"
+      ? "Offline — this change needs a connection"
+      : "Offline — this isn't kept on this device");
   }
-  const cachedAt = res.headers.get("X-Nowspace-Offline");
-  if (cachedAt !== null) setOffline(true, cachedAt);
-  else setOffline(false);
+  setOffline(res.headers.get("X-Nowspace-Offline") !== null);
   if (!res.ok) {
     const err = await res.json().catch(() => ({ detail: res.statusText }));
     throw new Error(err.detail || res.statusText);
   }
   return res.json();
+}
+
+/** For the writes that can wait on this device: a connection that hangs, as
+ *  with a VPN that is down, counts as none. */
+const soon = (ms = 10000) => ({ signal: AbortSignal.timeout(ms) });
+
+/* Finding the way back. The device's own "online" event only says there is a
+   network, so the server is asked. */
+let probing = false;
+async function probe() {
+  if (probing || document.hidden || !(isOffline() || store.hasEdits())) return;
+  probing = true;
+  try {
+    await request("/health", soon(8000));
+    if (!isOffline()) await syncNow();
+  } catch { /* still away */ } finally { probing = false; }
+}
+setInterval(probe, 15000);
+window.addEventListener("online", probe);
+window.addEventListener("focus", probe);
+document.addEventListener("visibilitychange", probe);
+
+type SyncAnswer = {
+  weeks: { week_label: string; conflicts: { day: string; task: Task; mine: string }[] }[];
+  bucket: { conflicts: { task: BucketTask; mine: string }[]; refused: { task: BucketTask; reason: string }[] } | null;
+};
+const postSync = (body: Pick<ReturnType<typeof store.collectEdits>, "weeks" | "bucket">) =>
+  request<SyncAnswer>("/plan/sync", {
+    method: "POST", body: JSON.stringify({ ...body, schema_version: CLIENT_SCHEMA_VERSION }), ...soon(20000),
+  });
+
+/** Hand over what was edited offline. Safe to repeat: the server recognises
+ *  edits it already has, so a lost answer costs nothing. */
+let syncing: Promise<void> | null = null;
+function syncNow(): Promise<void> {
+  if (syncing) return syncing;
+  if (!store.hasEdits()) return Promise.resolve();
+  syncing = (async () => {
+    store.setStatus({ syncing: true, error: "" });
+    try {
+      const sent = store.collectEdits();
+      const r = await postSync(sent);
+      store.settleEdits(sent);
+      const issues: Omit<SyncIssue, "id">[] = [];
+      for (const w of r.weeks) for (const c of w.conflicts) issues.push({ kind: "text", week: w.week_label, ...c });
+      for (const c of r.bucket?.conflicts || []) issues.push({ kind: "text", ...c });
+      for (const c of r.bucket?.refused || []) issues.push({ kind: "refused", ...c });
+      store.addIssues(issues);
+      window.dispatchEvent(new CustomEvent(SYNCED_EVENT));
+    } catch (e) {
+      if (!(e instanceof OfflineError)) store.setStatus({ error: e instanceof Error ? e.message : "Sync failed" });
+    } finally {
+      syncing = null;
+      store.setStatus({ syncing: false });
+    }
+  })();
+  return syncing;
+}
+
+/** Settle one issue. Keeping this device's text is itself a sync, of a single
+ *  renamed task, so it finds the task wherever it is by now. */
+export async function settleIssue(issue: SyncIssue, keepMine: boolean) {
+  if (keepMine && issue.mine) {
+    const was = { ...issue.task, k: "one" };
+    const now = { ...was, text: issue.mine };
+    await postSync(issue.week
+      ? { weeks: [{ week_label: issue.week, base: [{ day: issue.day || "", heading: "", tasks: [was as Task] }],
+          mine: [{ day: issue.day || "", heading: "", tasks: [now as Task] }] }], bucket: null }
+      : { weeks: [], bucket: { base: { tasks: [was as BucketTask], pinned_groups: [] },
+          mine: { tasks: [now as BucketTask], pinned_groups: [] } } });
+  }
+  store.dropIssue(issue.id);
+  window.dispatchEvent(new CustomEvent("bucket-changed"));
+  window.dispatchEvent(new CustomEvent(SYNCED_EVENT));
+}
+
+/* ── Week and bucket, with or without a connection ────────────────── */
+
+function weekHere(offset: number): WeekPlanResponse | null {
+  const copy = store.weekCopy(store.labelAt(offset));
+  if (!copy) return null;
+  return { ...copy.week, offset, days: store.weekEdits(copy.week.week_label)?.mine ?? copy.week.days };
+}
+
+async function getWeek(offset: number): Promise<WeekPlanResponse> {
+  const read = () => request<WeekPlanResponse>(`/plan/week?offset=${offset}`);
+  if (offset < 0) return read();
+  if (isOffline()) {
+    const here = weekHere(offset);
+    if (here) { void probe(); return here; }
+  }
+  let week: WeekPlanResponse;
+  try {
+    week = await read();
+    // Edits go in first: reading past them would show the plan without them
+    if (!isOffline() && store.weekEdits(week.week_label)) { await syncNow(); week = await read(); }
+  } catch (e) {
+    const here = e instanceof OfflineError ? weekHere(offset) : null;
+    if (here) return here;
+    throw e;
+  }
+  if (isOffline()) return weekHere(offset) ?? week;
+  week = { ...week, offset, days: store.keyDays(week.days) };
+  store.rememberWeek(week);
+  if (offset === 0) void keepNextWeek();
+  const edits = store.weekEdits(week.week_label);  // the server would not take them
+  return edits ? { ...week, days: edits.mine } : week;
+}
+
+/** Next week comes along with this one, if there is one, so that it is here
+ *  when the connection is not. */
+let nextWeekAt = 0;
+async function keepNextWeek() {
+  if (store.weekCopy(store.labelAt(1)) && Date.now() - nextWeekAt < 5 * 60000) return;
+  nextWeekAt = Date.now();
+  try {
+    const r = await request<{ weeks: string[]; current: string }>("/plan/weeks");
+    if (!isOffline() && r.weeks.some((w) => w > r.current)) await getWeek(1);
+  } catch { /* next time */ }
+}
+
+async function saveWeek(days: DayTasks[], offset: number, expectedMtime: number | null | undefined,
+  allowArchive: boolean, from?: { label: string; base: DayTasks[] | null }): Promise<{ status: string; mtime?: number }> {
+  const keep = (): { status: string; mtime?: number } => {
+    store.keepWeek(from!.label, from!.base!, days);
+    if (!isOffline()) void syncNow();
+    return { status: "kept", mtime: OFFLINE_MTIME };
+  };
+  const canKeep = offset >= 0 && !!from?.base;
+  if (canKeep && (isOffline() || expectedMtime === OFFLINE_MTIME || store.weekEdits(from!.label))) return keep();
+  try {
+    const r = await request<{ status: string; mtime?: number }>("/plan/save-week", {
+      method: "POST",
+      body: JSON.stringify({ days: store.unkeyDays(days), offset, expected_mtime: expectedMtime ?? null, allow_archive: allowArchive }),
+      ...soon(),
+    });
+    if (from && offset >= 0) store.patchWeek(from.label, { days });
+    return r;
+  } catch (e) {
+    if (e instanceof OfflineError && canKeep) return keep();
+    throw e;
+  }
+}
+
+function bucketHere(): BucketResponse | null {
+  const b = store.bucketEdits()?.mine ?? store.bucketCopy();
+  return b ? { tasks: b.tasks, pinned_groups: b.pinned_groups, mtime: OFFLINE_MTIME } : null;
+}
+
+async function getBucket(): Promise<BucketResponse> {
+  const read = () => request<BucketResponse>("/plan/bucket");
+  if (isOffline()) {
+    const here = bucketHere();
+    if (here) { void probe(); return here; }
+  }
+  let bucket: BucketResponse;
+  try {
+    if (store.bucketEdits()) await syncNow();
+    bucket = await read();
+  } catch (e) {
+    const here = e instanceof OfflineError ? bucketHere() : null;
+    if (here) return here;
+    throw e;
+  }
+  if (isOffline()) return bucketHere() ?? { ...bucket, mtime: OFFLINE_MTIME };
+  bucket = { ...bucket, tasks: store.keyTasks(bucket.tasks) };
+  store.rememberBucket(bucket);
+  return store.bucketEdits() ? bucketHere()! : bucket;
+}
+
+async function saveBucket(tasks: BucketTask[], pinned_groups: string[], expectedMtime?: number | null,
+  base?: store.BucketSide | null): Promise<{ status: string; mtime?: number }> {
+  const keep = (): { status: string; mtime?: number } => {
+    store.keepBucket(base!, { tasks, pinned_groups });
+    if (!isOffline()) void syncNow();
+    return { status: "kept", mtime: OFFLINE_MTIME };
+  };
+  if (base && (isOffline() || expectedMtime === OFFLINE_MTIME || store.bucketEdits())) return keep();
+  try {
+    const r = await request<{ status: string; mtime?: number }>("/plan/bucket/save", {
+      method: "POST",
+      body: JSON.stringify({
+        tasks: store.unkeyTasks(tasks), pinned_groups, expected_mtime: expectedMtime ?? null,
+        schema_version: CLIENT_SCHEMA_VERSION,
+      }),
+      ...soon(),
+    });
+    store.rememberBucket({ tasks, pinned_groups });
+    return r;
+  } catch (e) {
+    if (e instanceof OfflineError && base) return keep();
+    throw e;
+  }
 }
 
 export interface Subtask {
@@ -63,6 +263,7 @@ export interface Task {
   waiting: boolean;
   links: TaskLink[];
   clean_text: string;
+  k?: string;  // this device's handle on it, see offline.ts
 }
 
 export interface GoalsResponse {
@@ -110,6 +311,7 @@ export interface BucketTask {
   recurrence_id?: string;   // 6-hex template id; "" = not recurring
   due_date?: string;        // ISO date, calendar instances only — a quiet
                             // fact, never an overdue signal
+  k?: string;               // this device's handle on it, see offline.ts
 }
 
 export interface RecurrenceTemplate {
@@ -267,16 +469,17 @@ export const api = {
     request<{ status: string; count: number }>("/plan/goals", {
       method: "PUT",
       body: JSON.stringify({ goals, offset }),
-    }),
+    }).then((r) => { store.patchWeek(store.labelAt(offset), { goals }); return r; }),
 
   getPreviousWeekGoals: (currentOffset: number = 0) =>
     request<WeekPlanResponse>(`/plan/week?offset=${currentOffset - 1}`).then(r => r.goals).catch(() => [] as string[]),
 
-  getWeekPlan: (offset: number = 0) =>
-    request<WeekPlanResponse>(`/plan/week?offset=${offset}`),
+  getWeekPlan: (offset: number = 0) => getWeek(offset),
 
-  getWeekModified: (offset: number = 0) =>
-    request<{ mtime: number | null }>(`/plan/week-modified?offset=${offset}`),
+  getWeekModified: async (offset: number = 0) => {
+    const r = isOffline() ? null : await request<{ mtime: number | null }>(`/plan/week-modified?offset=${offset}`);
+    return !r || isOffline() ? { mtime: OFFLINE_MTIME } : r;
+  },
 
   // Which weeks hold a file, for the week picker's calendar. null when the
   // backend is older than the route (Syncthing version skew across
@@ -289,16 +492,25 @@ export const api = {
   // allowArchive: only ever true when the owner has unlocked a past week.
   // The flag travels with the write because this route replaces every day
   // section of the file — see SaveWeekRequest.allow_archive.
-  saveWeekPlan: (days: DayTasks[], offset: number = 0, expectedMtime?: number | null, allowArchive = false) =>
-    request<{ status: string; mtime?: number }>("/plan/save-week", {
-      method: "POST",
-      body: JSON.stringify({ days, offset, expected_mtime: expectedMtime ?? null, allow_archive: allowArchive }),
-    }),
+  // from: which week this is and what its tasks were before the edits, for
+  // when the save has to wait on this device.
+  saveWeekPlan: (days: DayTasks[], offset: number = 0, expectedMtime?: number | null, allowArchive = false,
+    from?: { label: string; base: DayTasks[] | null }) =>
+    saveWeek(days, offset, expectedMtime, allowArchive, from),
 
-  createNextWeek: () =>
-    request<{ status: string; week_label: string }>("/plan/create-next-week", {
-      method: "POST",
-    }),
+  createNextWeek: async () => {
+    try {
+      if (isOffline()) throw new OfflineError();
+      return await request<{ status: string; week_label: string }>("/plan/create-next-week", { method: "POST" });
+    } catch (e) {
+      if (!(e instanceof OfflineError)) throw e;
+      const label = store.labelAt(1);
+      if (!label || !store.weekCopy(label)) {
+        throw new Error("Offline — next week isn't on this device yet. Open it once while connected.");
+      }
+      return { status: "kept", week_label: label };
+    }
+  },
 
   transitionWeek: () =>
     request<{ status: string; archived: string; new_week: string }>("/plan/transition-week", {
@@ -312,19 +524,16 @@ export const api = {
     }),
 
   // Bucket
-  getBucket: () => request<BucketResponse>("/plan/bucket"),
+  getBucket: () => getBucket(),
 
-  getBucketModified: () =>
-    request<{ mtime: number | null }>("/plan/bucket-modified"),
+  getBucketModified: async () => {
+    const r = isOffline() ? null : await request<{ mtime: number | null }>("/plan/bucket-modified");
+    return !r || isOffline() ? { mtime: OFFLINE_MTIME } : r;
+  },
 
-  saveBucket: (tasks: BucketTask[], pinned_groups: string[], expectedMtime?: number | null) =>
-    request<{ status: string; mtime?: number }>("/plan/bucket/save", {
-      method: "POST",
-      body: JSON.stringify({
-        tasks, pinned_groups, expected_mtime: expectedMtime ?? null,
-        schema_version: CLIENT_SCHEMA_VERSION,
-      }),
-    }),
+  // base: the bucket before the edits, for when the save has to wait here
+  saveBucket: (tasks: BucketTask[], pinned_groups: string[], expectedMtime?: number | null, base?: store.BucketSide | null) =>
+    saveBucket(tasks, pinned_groups, expectedMtime, base),
 
   moveToBucket: (task_index: number, day_idx: number, week_offset: number = 0, horizon: string = "") =>
     request<{ status: string; bucket_count: number }>("/plan/bucket/move", {
@@ -488,7 +697,7 @@ export const api = {
        *  baseline — where a registered surface finds its enabled switch.
        *  Absent on a backend older than the seam. */
       addons?: Record<string, unknown>;
-    }>("/api/settings"),
+    }>("/api/settings").then((s) => { store.rememberShapingLimit(s.funnel?.binding_limit); return s; }),
 
   // funnel is a real field on the route (routers/settings.py) — the type
   // just didn't list it, so the call that sets it never type-checked.

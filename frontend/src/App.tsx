@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef, useCallback } from "react";
+import OfflineStatus from "./components/OfflineStatus";
 import Nav from "./components/Nav";
 import WeekPlan from "./components/WeekPlan";
 import Bucket from "./components/Bucket";
@@ -306,21 +307,6 @@ export default function App() {
     return mins >= (isNaN(ch) ? 21 : ch) * 60 + (isNaN(cm) ? 0 : cm) || mins < 5 * 60;
   })();
 
-  // Offline banner: api.ts broadcasts state changes when the service
-  // worker starts (or stops) serving cache fallbacks. false = online,
-  // string/null = offline (string carries the cached data's timestamp).
-  const [offlineAt, setOfflineAt] = useState<string | null | false>(false);
-  useEffect(() => {
-    const off = (e: Event) => setOfflineAt((e as CustomEvent).detail?.at ?? null);
-    const on = () => setOfflineAt(false);
-    window.addEventListener("nowspace-offline", off);
-    window.addEventListener("nowspace-online", on);
-    return () => {
-      window.removeEventListener("nowspace-offline", off);
-      window.removeEventListener("nowspace-online", on);
-    };
-  }, []);
-
   // Task search: 🔍 in the header or ⌘K / Ctrl-K. Picking a hit switches
   // to the owning tab and fires nowspace-reveal so the view scrolls to and
   // flashes the task.
@@ -470,6 +456,7 @@ export default function App() {
               {funnelOn && isEvening && <span className="text-xs -ml-1" aria-hidden="true">🌒</span>}
             </button>
           </header>
+          <OfflineStatus />
           <Nav
             current={compassLit ? null : view}
             onChange={(v) => {
@@ -508,16 +495,6 @@ export default function App() {
             <>The Nowspace server on this machine is out of date — update it
               (desktop app: rebuild the backend) before editing the bucket.</>
           )}
-        </div>
-      )}
-
-      {/* Offline banner */}
-      {offlineAt !== false && (
-        <div className="px-3 py-1.5 text-center text-xs font-medium"
-          style={{ backgroundColor: "var(--bg-tertiary)", color: "var(--text-secondary)", borderBottom: "1px solid var(--border)" }}>
-          Offline — showing your plan as of{" "}
-          {offlineAt ? new Date(offlineAt).toLocaleString([], { hour: "2-digit", minute: "2-digit", day: "numeric", month: "short" }) : "your last visit"}.
-          Changes won't be saved until you're back online.
         </div>
       )}
 

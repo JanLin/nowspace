@@ -722,6 +722,58 @@ async def get_week_plan(offset: int = 0):
     return resp
 
 
+def _with_day_sections(original: str, days: list) -> str:
+    """The week file's text with its day sections replaced by `days`; goals,
+    notes and everything else around them stay as they are."""
+    lines = original.split("\n")
+
+    # Find the first day heading and the end boundary (Notes / * * *)
+    heading_re_local = re.compile(r"^#{3,6}\s+(.+)")
+    all_day_words = {
+        "monday", "mon", "tuesday", "tues", "tue", "wednesday", "wed",
+        "thursday", "thur", "thu", "friday", "fri", "saturday", "sat", "sunday", "sun",
+    }
+    first_day_idx = None
+    end_idx = None
+
+    for i, line in enumerate(lines):
+        m = heading_re_local.match(line.strip())
+        if m:
+            heading_text = m.group(1).strip().lower()
+            # strip emphasis so "**fri**" still reads as a day word
+            heading_words = {w.strip("*_") for w in heading_text.split()}
+            if heading_words & all_day_words:
+                if first_day_idx is None:
+                    first_day_idx = i
+            elif first_day_idx is not None and end_idx is None:
+                # Non-day heading after days started — this is the boundary
+                if heading_text in {"notes"} or heading_text.rstrip(":") in {"notes"}:
+                    end_idx = i
+                    break
+        if line.strip() == "* * *" and first_day_idx is not None:
+            end_idx = i
+            break
+
+    if first_day_idx is None:
+        raise HTTPException(status_code=404, detail="No day headings found in Plan Week.md")
+    if end_idx is None:
+        end_idx = len(lines)
+
+    # Build new day sections (grouped by prefix like "Rotary: task" → "* Rotary:" + indented)
+    day_lines: list[str] = []
+    for day_data in days:
+        day_lines.append(day_data.heading or f"##### {day_data.day.capitalize()}")
+        # Inline group teaching: learn "wallet@w:"-style tags and clean them
+        for task in day_data.tasks:
+            task.text = _learn_and_clean_group_tag(task.text)
+        day_lines.extend(_format_tasks_grouped(day_data.tasks))
+        # No blank line between days — matches original format
+
+    # Reconstruct file
+    new_lines = lines[:first_day_idx] + day_lines + [""] + lines[end_idx:]
+    return "\n".join(new_lines)
+
+
 @router.post("/save-week")
 async def save_week_plan(req: SaveWeekRequest):
     """Write all days back to the week file, replacing the day sections."""
@@ -762,55 +814,9 @@ async def save_week_plan(req: SaveWeekRequest):
     if req.expected_mtime is not None:
         _vault_io.write_guard(plan_file, req.expected_mtime, what="Week file")
 
-    original = _vault_io.read_text(plan_file)
-    lines = original.split("\n")
-
-    # Find the first day heading and the end boundary (Notes / * * *)
-    heading_re_local = re.compile(r"^#{3,6}\s+(.+)")
-    all_day_words = {
-        "monday", "mon", "tuesday", "tues", "tue", "wednesday", "wed",
-        "thursday", "thur", "thu", "friday", "fri", "saturday", "sat", "sunday", "sun",
-    }
-    first_day_idx = None
-    end_idx = None
-
-    for i, line in enumerate(lines):
-        m = heading_re_local.match(line.strip())
-        if m:
-            heading_text = m.group(1).strip().lower()
-            # strip emphasis so "**fri**" still reads as a day word
-            heading_words = {w.strip("*_") for w in heading_text.split()}
-            if heading_words & all_day_words:
-                if first_day_idx is None:
-                    first_day_idx = i
-            elif first_day_idx is not None and end_idx is None:
-                # Non-day heading after days started — this is the boundary
-                if heading_text in {"notes"} or heading_text.rstrip(":") in {"notes"}:
-                    end_idx = i
-                    break
-        if line.strip() == "* * *" and first_day_idx is not None:
-            end_idx = i
-            break
-
-    if first_day_idx is None:
-        raise HTTPException(status_code=404, detail="No day headings found in Plan Week.md")
-    if end_idx is None:
-        end_idx = len(lines)
-
-    # Build new day sections (grouped by prefix like "Rotary: task" → "* Rotary:" + indented)
-    day_lines: list[str] = []
-    for day_data in req.days:
-        day_lines.append(day_data.heading or f"##### {day_data.day.capitalize()}")
-        # Inline group teaching: learn "wallet@w:"-style tags and clean them
-        for task in day_data.tasks:
-            task.text = _learn_and_clean_group_tag(task.text)
-        day_lines.extend(_format_tasks_grouped(day_data.tasks))
-        # No blank line between days — matches original format
-
-    # Reconstruct file
-    new_lines = lines[:first_day_idx] + day_lines + [""] + lines[end_idx:]
+    content = _with_day_sections(_vault_io.read_text(plan_file), req.days)
     mtime = _vault_io.write_text_guarded(
-        plan_file, "\n".join(new_lines), req.expected_mtime, what="Week file"
+        plan_file, content, req.expected_mtime, what="Week file"
     )
 
     return {"status": "saved", "days": len(req.days), "mtime": mtime}

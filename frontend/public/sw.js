@@ -6,9 +6,9 @@
 //
 // Layer 2 (data): API GETs are network-first; when the backend is
 // unreachable (offline, or Tailscale down) the last good response is
-// served instead, marked with X-Nowspace-Offline so the app can show the
-// read-only banner with the data's age. Writes are never intercepted —
-// they fail honestly.
+// served instead, marked with X-Nowspace-Offline so the app knows. Writes
+// are never intercepted: src/api.ts keeps the ones that can wait, the rest
+// fail honestly.
 //
 // Deliberately NOT cached: /version.json and /update-check, so the
 // update pill never reports from cache.
@@ -111,10 +111,11 @@ self.addEventListener("fetch", (e) => {
     return;
   }
 
-  // API data: network-first, last-good fallback marked offline
+  // API data: network-first, last-good fallback marked offline. A connection
+  // that hangs (a VPN that is down) gets eight seconds, then counts as none.
   if (DATA_PREFIXES.some((p) => url.pathname.startsWith(p))) {
     e.respondWith(
-      fetch(req)
+      fetch(req, { signal: AbortSignal.timeout(8000) })
         .then((res) => {
           if (res.ok) stamped(res.clone()).then((s) => caches.open(DATA).then((c) => c.put(req, s)));
           return res;
