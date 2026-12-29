@@ -24,6 +24,10 @@ function setOffline(state: boolean) {
   else void syncNow().then(() => window.dispatchEvent(new CustomEvent(SYNCED_EVENT)));
 }
 
+/** No answer, or only a proxy's (tailscale serve) for a server that is down.
+ *  Nowspace itself never sends these. The service worker reads them the same. */
+const serverDown = (res: Response) => res.status >= 502 && res.status <= 504;
+
 async function request<T>(path: string, options?: RequestInit): Promise<T> {
   let res: Response;
   try {
@@ -31,6 +35,7 @@ async function request<T>(path: string, options?: RequestInit): Promise<T> {
       headers: { "Content-Type": "application/json" },
       ...options,
     });
+    if (serverDown(res)) throw new Error("server down");
   } catch {
     setOffline(true);
     const method = (options?.method || "GET").toUpperCase();

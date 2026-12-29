@@ -32,3 +32,10 @@ if ("serviceWorker" in navigator && !import.meta.env.DEV) {
     navigator.serviceWorker.register("/sw.js").catch(() => { /* offline support is best-effort */ });
   });
 }
+
+// Installed as an app, ask the device not to clear the plan and the unsynced
+// edits when it runs short of space. Only there: some browsers put it to the
+// user as a question, which a visit in a tab has not earned.
+if (window.matchMedia("(display-mode: standalone)").matches) {
+  void navigator.storage?.persist?.().catch(() => { /* its choice */ });
+}

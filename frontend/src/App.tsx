@@ -16,7 +16,8 @@ import Tour from "./components/Tour";
 import HelpGuide from "./components/HelpGuide";
 import Philosophy from "./components/Philosophy";
 import { useTheme } from "./useTheme";
-import { api, CLIENT_SCHEMA_VERSION, type NoteTab } from "./api";
+import { api, CLIENT_SCHEMA_VERSION, isOffline, SYNCED_EVENT, type NoteTab } from "./api";
+import { hasPlanHere } from "./offline";
 import { useAppMode, useAddonSettings } from "./appMode";
 import { surfaces, surfaceEnabled, _registerSurfaceOpener } from "./surfaces";
 import SurfaceBoundary from "./components/SurfaceBoundary";
@@ -211,6 +212,8 @@ export default function App() {
   // Wait for the backend before mounting anything that fetches. The desktop
   // app boots its bundled backend at launch, which can take ~15s to unpack —
   // without this gate every initial fetch fails once and never retries.
+  // In a browser there is nothing to wait for: with a plan kept on this
+  // device the app opens on that, and catches up when the server is back.
   useEffect(() => {
     let cancelled = false;
     const started = Date.now();
@@ -224,7 +227,11 @@ export default function App() {
           }
           return;
         } catch {
-          if (Date.now() - started > 15000) setSlowStart(true);
+          if (!__IS_TAURI__ && hasPlanHere()) {
+            if (!cancelled) setBackendUp(true);
+            return;
+          }
+          if (Date.now() - started > (__IS_TAURI__ ? 15000 : 3000)) setSlowStart(true);
           await new Promise((r) => setTimeout(r, 800));
         }
       }
@@ -258,10 +265,13 @@ export default function App() {
     return () => clearInterval(t);
   }, [backendUp]);
 
-  // Once the backend is up, check if vault is configured and valid
+  // Once the backend is up, check if vault is configured and valid. Opened
+  // offline without the settings at hand, it asks again once connected.
+  const settingsRead = useRef(false);
   useEffect(() => {
     if (!backendUp) return;
-    api.getSettings().then((s) => {
+    const load = () => api.getSettings().then((s) => {
+      settingsRead.current = true;
       if (s.funnel?.evening_cutoff) setEveningCutoff(s.funnel.evening_cutoff);
       // Restore the shared note strip once — a later load must not stamp on
       // tabs opened since, and never triggers a write of what we just read
@@ -283,9 +293,19 @@ export default function App() {
         setView("settings");
       }
     }).catch(() => {
+      // Not reachable says nothing about the vault, and a plan was read from it
+      if (isOffline() && hasPlanHere()) { setVaultReady(true); return; }
       setVaultReady(false);
       setView("settings");
     });
+    void load();
+    const connected = () => {
+      if (settingsRead.current) return;
+      api.health().then(applySkew).catch(() => {});
+      void load();
+    };
+    window.addEventListener(SYNCED_EVENT, connected);
+    return () => window.removeEventListener(SYNCED_EVENT, connected);
   }, [backendUp]);
   const { theme, setTheme, dark } = useTheme();
 
@@ -402,8 +422,9 @@ export default function App() {
         <p className="text-sm" style={{ color: "var(--text-secondary)" }}>Starting Nowspace…</p>
         {slowStart && (
           <p className="text-xs max-w-xs text-center" style={{ color: "var(--text-secondary)" }}>
-            Still waiting for the backend on port 8000. The desktop app starts
-            its own — first launch can take a little while.
+            {__IS_TAURI__
+              ? "Still waiting for the backend on port 8000. The desktop app starts its own — first launch can take a little while."
+              : "The server can't be reached, and this device has no copy of the plan yet. Nowspace opens by itself once connected."}
           </p>
         )}
       </div>

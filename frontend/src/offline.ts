@@ -112,6 +112,8 @@ export function rememberWeek(week: WeekPlanResponse) {
   for (const k of keysUnder(WEEK_COPY)) if (!live.has(k)) drop(k);
 }
 export const weekCopy = (label?: string) => label ? read<WeekCopy>(WEEK_COPY + label) : null;
+/** Whether the app can open on what this device keeps. */
+export const hasPlanHere = () => weekCopy(labelAt(0)) !== null;
 export function patchWeek(label: string | undefined, patch: Partial<WeekPlanResponse>) {
   const copy = weekCopy(label);
   if (copy) tryWrite(WEEK_COPY + label, { week: { ...copy.week, ...patch }, at: new Date().toISOString() });
