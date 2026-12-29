@@ -2253,7 +2253,7 @@ export default function Bucket({ onOpenNote }: { onOpenNote: (path: string, name
                           monthly (day of month). The task becomes the live
                           copy; a template is created invisibly underneath. */}
                       {funnelOn && !task.recurrence_id && stageOf(task) !== "discarded" && (
-                        <span className="relative">
+                        <span className="relative inline-flex">
                           <button onClick={(e) => { e.stopPropagation(); setRepeatPopover(originalIdx); }}
                             className="inline-flex text-theme-tertiary hover:text-theme transition-opacity opacity-0 group-hover:opacity-100"
                             aria-label="Repeat this task"
@@ -2267,7 +2267,7 @@ export default function Bucket({ onOpenNote }: { onOpenNote: (path: string, name
                       )}
 
                       {/* 🏷 Move to group */}
-                      <div className="relative group-pop">
+                      <div className="relative inline-flex group-pop">
                         <button onClick={(e) => { e.stopPropagation(); setGroupPicker(groupPicker === originalIdx ? null : originalIdx); }}
                           className="inline-flex text-theme-tertiary hover:text-theme transition-opacity opacity-0 group-hover:opacity-100"
                           title="Move to group" aria-label="Move to group"><Icon name="move-to-group" size={14} /></button>
@@ -2292,7 +2292,8 @@ export default function Bucket({ onOpenNote }: { onOpenNote: (path: string, name
 
                       {/* Delete */}
                       <button onClick={(e) => { e.stopPropagation(); deleteTask(originalIdx); }}
-                        className="text-xs glyph-action hover:text-[var(--red-text)] opacity-0 group-hover:opacity-100 transition-opacity"><Icon name="delete" size={14} /></button>
+                        aria-label="Delete task" title="Delete task"
+                        className="inline-flex glyph-action hover:text-[var(--red-text)] opacity-0 group-hover:opacity-100 transition-opacity"><Icon name="delete" size={14} /></button>
                         </>);
                         const menuOpen = actionMenu === originalIdx;
                         return (
@@ -2393,7 +2394,7 @@ export default function Bucket({ onOpenNote }: { onOpenNote: (path: string, name
                                   title="Promote to standalone bucket task"><Icon name="promote" size={12} /></button>
                               )}
                               <button onClick={() => deleteSubtask(originalIdx, si)}
-                                className={`text-[10px] glyph-action hover:text-[var(--red-text)] ${sub.done ? "ml-auto" : ""}`}><Icon name="close" size={12} /></button>
+                                className={`inline-flex glyph-action hover:text-[var(--red-text)] ${sub.done ? "ml-auto" : ""}`}><Icon name="close" size={12} /></button>
                             </div>
                             {/* Insert-after input */}
                             {breakdownIdx === originalIdx && addSubAfter === si && (

@@ -3917,7 +3917,7 @@ export default function WeekPlan({ onOpenNote }: { onOpenNote: (path: string, na
               {!sub.done && (
                 <button
                   onClick={(e) => { e.stopPropagation(); promoteSubtask(dayIdx, taskIdx, si); }}
-                  className={`shrink-0 ${glyphSize} glyph-action hover:text-theme-active opacity-0 group-hover/sub:opacity-100 transition-opacity sub-action`}
+                  className={`shrink-0 inline-flex ${glyphSize} glyph-action hover:text-theme-active opacity-0 group-hover/sub:opacity-100 transition-opacity sub-action`}
                   title="Promote to standalone task"
                   aria-label="Promote to standalone task"
                 >
@@ -3927,7 +3927,7 @@ export default function WeekPlan({ onOpenNote }: { onOpenNote: (path: string, na
               <button
                 onClick={(e) => { e.stopPropagation(); deleteSubtask(dayIdx, taskIdx, si); }}
                 aria-label="Delete step" title="Delete step"
-                className={`shrink-0 ${glyphSize} glyph-action hover:text-[var(--red-text)] opacity-0 group-hover/sub:opacity-100 transition-opacity sub-action`}
+                className={`shrink-0 inline-flex ${glyphSize} glyph-action hover:text-[var(--red-text)] opacity-0 group-hover/sub:opacity-100 transition-opacity sub-action`}
               >
                 <Icon name="delete" size={14} />
               </button>
@@ -4286,7 +4286,7 @@ export default function WeekPlan({ onOpenNote }: { onOpenNote: (path: string, na
         {/* Move to group picker. plan-pop so a click inside it isn't read as
             a click outside — the outside click, and Escape, close it. */}
         {!task.done && (
-          <div className="relative plan-pop">
+          <div className="relative inline-flex shrink-0 plan-pop">
             <button
               onClick={(e) => {
                 e.stopPropagation();
@@ -4394,10 +4394,10 @@ export default function WeekPlan({ onOpenNote }: { onOpenNote: (path: string, na
         )}
         <button aria-label="Delete task"
           onClick={(e) => { e.stopPropagation(); deleteTask(dayIdx, taskIdx); }}
-          className="shrink-0 text-theme-tertiary hover:text-[var(--red-text)] opacity-0 group-hover:opacity-100 transition-opacity"
+          className="shrink-0 inline-flex text-theme-tertiary hover:text-[var(--red-text)] opacity-0 group-hover:opacity-100 transition-opacity"
           title="Delete task"
         >
-          <Icon name="delete" size={14} />
+          <Icon name="delete" size={16} />
         </button>
           </>);
           const menuOpen = actionMenu?.dayIdx === dayIdx && actionMenu?.taskIdx === taskIdx;
@@ -4527,7 +4527,7 @@ export default function WeekPlan({ onOpenNote }: { onOpenNote: (path: string, na
    *  group": dragging works between columns in the multi-day views, this
    *  works anywhere. */
   const renderGroupDayButton = (dayIdx: number, groupName: string) => (
-    <div className="relative inline-block plan-pop">
+    <div className="relative inline-flex plan-pop">
       <button
         onClick={(e) => {
           e.stopPropagation();
