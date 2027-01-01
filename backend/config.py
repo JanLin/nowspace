@@ -154,7 +154,7 @@ class Config:
         self._fallback_reference_links: Dict[str, str] = raw.get("reference_links", {})
 
         # Contexts: map of context name → list of group prefixes (lowercase).
-        # e.g. {"work": ["arratech", "wallet"], "volunteer": ["rotary"]}
+        # e.g. {"work": ["acme", "wallet"], "volunteer": ["rotary"]}
         # Groups not listed anywhere default to "personal". Empty dict = feature off.
         raw_contexts = raw.get("contexts", {}) or {}
         # Where the desktop app asks what version the deployed server runs

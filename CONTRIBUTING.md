@@ -39,6 +39,18 @@ its entire purpose.
 Develop against the staging vault, never a real one. See the "Process" section
 of `CLAUDE.md` for bring-up.
 
+This repository is public, so examples use invented names (Acme, Northwind,
+Sam), never real customers or people. To have git check that for you, list your
+own private words, one per line, in `private-words.local.txt` in the main
+checkout. Git ignores that file. Then run:
+
+```bash
+python3 scripts/private_words.py install
+```
+
+It blocks a commit or push that contains a listed word, in every worktree of
+the repository. The top of the script explains the details.
+
 ## Licensing of contributions
 
 Nowspace is licensed under the **GNU Affero General Public License v3.0** (see

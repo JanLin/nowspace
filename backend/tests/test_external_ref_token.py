@@ -77,9 +77,9 @@ def test_the_token_survives_parse_and_serialize():
 
 
 def test_a_group_prefixed_line_keeps_the_token():
-    text = f"Arratech: review the draft ~x{REF}"
+    text = f"Acme: review the draft ~x{REF}"
     lines = _format_tasks_grouped([_T(text)])
-    assert lines[0] == "* Arratech:"
+    assert lines[0] == "* Acme:"
     assert f"~x{REF}" in lines[1]
 
 

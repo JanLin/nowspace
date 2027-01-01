@@ -2302,7 +2302,7 @@ async def funnel_stats():
 class AppendNoteRequest(BaseModel):
     day: str  # "monday", "tuesday", etc.
     entry: str  # note text to add
-    group: str = ""  # optional group name (e.g., "iGrant")
+    group: str = ""  # optional group name (e.g., "Northwind")
     timestamp: bool = True  # auto-add timestamp?
     offset: int = 0  # week offset
     #: The owner has unlocked a past week — see SaveWeekRequest.allow_archive.

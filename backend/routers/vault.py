@@ -81,7 +81,7 @@ async def vault_linked_docs(group: str, week_offset: int = 0):
 
     Resolution order:
     1. config.yaml reference_links (explicit setup wins)
-    2. Week header references (e.g., "igrant: [[iGrant calls]]")
+    2. Week header references (e.g., "northwind: [[Northwind calls]]")
     3. Vault index search
 
     Returns call logs, project files, subfolders, and wiki refs.
@@ -237,7 +237,7 @@ async def save_pinned_notes(body: PinnedNotesRequest):
 def _parse_week_header_refs(offset: int = 0) -> dict:
     """Parse group→wiki link references from the week header in Plan Week.md.
 
-    Format: "igrant: [[iGrant calls]]"
+    Format: "northwind: [[Northwind calls]]"
     """
     import re
     from backend.routers.plan import _find_archived_week, _next_week_file, _week_info_for_offset

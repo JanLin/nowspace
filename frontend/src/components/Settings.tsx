@@ -695,7 +695,7 @@ export default function Settings({
                 <input
                   type="text"
                   value={row.groups}
-                  placeholder={row.name === "personal" ? "everything unmapped is personal" : "e.g. arratech, wallet"}
+                  placeholder={row.name === "personal" ? "everything unmapped is personal" : "e.g. acme, wallet"}
                   onKeyDown={(e) => { if (e.key === "Enter") saveContexts(ctxRows); }}
                   onChange={(e) => update({ groups: e.target.value })}
                   className="flex-1 min-w-0 px-2 py-1 rounded text-xs num"

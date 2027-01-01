@@ -16,7 +16,7 @@ interface NoteFile {
 interface NoteFilePickerProps {
   /** Existing wiki links on the task (shown at top) */
   existingLinks?: TaskLink[];
-  /** Group name for folder resolution (e.g. "iGrant", "Rotary") */
+  /** Group name for folder resolution (e.g. "Northwind", "Rotary") */
   group?: string;
   /** Position for the popup */
   position: { top: number; left: number };

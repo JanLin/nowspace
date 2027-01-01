@@ -56,7 +56,7 @@ def _resolve_path(rel_path: str) -> Path:
 async def read_note(path: str):
     """Read a markdown file from the vault.
 
-    path: relative path from vault root (e.g., "2-Areas/aProfessional/c iGrant/iGrant calls.md")
+    path: relative path from vault root (e.g., "2-Areas/aProfessional/c Northwind/Northwind calls.md")
     """
     full = _resolve_path(path)
     if not full.exists():

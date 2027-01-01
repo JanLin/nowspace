@@ -157,7 +157,7 @@ class DayNotes(BaseModel):
     """Notes for a single day, from #### Notes section in Plan Week.md."""
     day: str  # "monday", "tuesday", etc.
     content: str = ""  # Raw markdown content for this day's notes
-    groups: dict = {}  # Notes by group: {"iGrant": ["10:32 — ...", ...]}
+    groups: dict = {}  # Notes by group: {"Northwind": ["10:32 — ...", ...]}
     ungrouped: List[str] = []  # Notes not tied to a group
     wiki_links: List[str] = []  # All unique [[wiki links]] found
 
