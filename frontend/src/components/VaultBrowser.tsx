@@ -235,8 +235,14 @@ export default function VaultBrowser({ onClose, stateRef, onOpenNote, onEditNote
         const res = await api.createNote(currentFolder, name, creating === "call" ? CALL_TEMPLATE(name) : "");
         invalidateFolder(currentFolder);
         await loadFolderFresh(currentFolder);
-        openNote(res.path, name);
+        // Made, not opened: a new note is often somewhere to paste text being
+        // cut from the note on screen, and leaving that note loses the place.
+        // It goes to the top of Recent, one click away in a long folder.
+        addToRecents(res.path, name);
+        setRecents(loadRecents());
       }
+      // Search results stand in for the tree, and would hide what was made.
+      runSearch("");
       setCreating(null);
       setNewName("");
     } catch (e) {

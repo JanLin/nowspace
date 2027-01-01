@@ -164,6 +164,9 @@ class Config:
         # Diary folder fallback (shared value lives in the vault settings file)
         self._fallback_diary_folder: str = str(raw.get("diary_folder") or "").strip()
 
+        # Pinned notes fallback, for pins saved before they moved to the vault
+        self._fallback_pinned_notes = raw.get("pinned_notes")
+
         self._fallback_contexts: Dict[str, list] = {
             str(name).lower(): [str(g).lower() for g in (groups or [])]
             for name, groups in raw_contexts.items()
@@ -531,7 +534,7 @@ class Config:
     # untouched so a surface can read its own `<addon-id>.enabled` switch.
     _BASELINE_SETTINGS_KEYS = {
         "app", "areas", "bucket_schema", "context_tags", "contexts",
-        "diary_folder", "funnel", "notes", "reference_links",
+        "diary_folder", "funnel", "notes", "pinned_notes", "reference_links",
     }
 
     @property
@@ -624,6 +627,30 @@ class Config:
         merged.update({k: v for k, v in (updates or {}).items()
                        if k in self._NOTES_DEFAULTS})
         self._save_vault_settings({"notes": merged})
+
+    # ── Pinned notes in the vault browser ───────────────────────
+    # A top-level key rather than part of `notes:`, because save_notes keeps
+    # only the keys it knows: an instance one release behind would delete the
+    # pins every time it saved its tabs.
+    _MAX_PINNED_NOTES = 10
+
+    @classmethod
+    def _clean_pinned(cls, raw) -> list:
+        if not isinstance(raw, list):
+            return []
+        paths = [p.strip() for p in raw if isinstance(p, str) and p.strip()]
+        return list(dict.fromkeys(paths))[:cls._MAX_PINNED_NOTES]
+
+    @property
+    def pinned_notes(self) -> list:
+        """Vault-relative paths, in the order they were pinned."""
+        pins = self._vault_settings().get("pinned_notes")
+        if not isinstance(pins, list):
+            pins = self._fallback_pinned_notes
+        return self._clean_pinned(pins)
+
+    def save_pinned_notes(self, paths: list) -> None:
+        self._save_vault_settings({"pinned_notes": self._clean_pinned(paths)})
 
     # ── Bucket format marker (travels WITH the vault via Syncthing) ──
     # The API-level schema guard can't reach an isolated matched pair like
