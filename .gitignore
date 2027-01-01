@@ -1,3 +1,4 @@
+.DS_Store
 .env
 config.yaml
 memory/
@@ -20,3 +21,6 @@ dist/
 # Website: generated from docs/philosophy.md by site/build.py
 site/philosophy.html
 .pytest_cache/
+
+# Real names that must stay out of this public repository (scripts/private_words.py)
+private-words.local.txt

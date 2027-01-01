@@ -14,7 +14,7 @@ SETTINGS_WITH_ADDON = """# Plan Week Configuration
 ```yaml
 contexts:
   work:
-    - arratech
+    - acme
 app:
   mode: advanced
 relay:
@@ -54,7 +54,7 @@ def test_an_addon_block_survives_a_settings_save(client, vault):
 def test_an_addon_block_survives_a_contexts_save(client, vault):
     p = _settings_file(vault)
     r = client.post("/api/settings/contexts", json={
-        "contexts": {"work": ["arratech", "wallet"]},
+        "contexts": {"work": ["acme", "wallet"]},
         "context_tags": {"w": "work"},
     })
     assert r.status_code == 200, r.text

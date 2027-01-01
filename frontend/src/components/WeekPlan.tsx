@@ -526,12 +526,12 @@ export default function WeekPlan({ onOpenNote }: { onOpenNote: (path: string, na
    *
    *  The two tabs name the same idea with different punctuation, because
    *  each grew to fit its own storage. A task carries its sub-group inside
-   *  its label — "Arratech: /9001: call Issa" — so that the group heading in
+   *  its label — "Acme: /onboarding: call Sam" — so that the group heading in
    *  the week file stays untouched. A time entry has no heading to work
-   *  with, so it carries both in the prefix: "Arratech/9001: call Issa".
+   *  with, so it carries both in the prefix: "Acme/onboarding: call Sam".
    *
    *  Passed through verbatim the task form reads as no sub-project at all —
-   *  "Arratech" with a label that happens to start with a slash — so the
+   *  "Acme" with a label that happens to start with a slash — so the
    *  hours never reach the sub-project they were worked on. Translating here
    *  keeps each tab's own grammar intact: this is the one place a task
    *  becomes a time entry. */

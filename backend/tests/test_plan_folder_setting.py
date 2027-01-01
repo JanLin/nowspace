@@ -35,7 +35,7 @@ def test_defaults_resolve_exactly_where_they_always_did(vault, monkeypatch):
 def test_an_empty_setting_block_changes_nothing(vault, monkeypatch):
     monkeypatch.setattr(config, "_plan_folder_override", None)
     monkeypatch.setattr(config, "_legacy_plan_folder", DEFAULT_PLAN_FOLDER)
-    _settings(vault, "contexts:\n  work:\n    - arratech\n")
+    _settings(vault, "contexts:\n  work:\n    - acme\n")
     assert config.vault_path == vault / "0-Inbox"
     assert _archive_path() == vault / "4-Archive" / "a0-Inbox"
 

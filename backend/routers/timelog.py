@@ -6,7 +6,7 @@ Past/Time once the month is over (backend/past.py):
     # Time Log 2026-07
 
     ## 2026-07-08
-    - 09:12–10:05 Arratech: standup notes
+    - 09:12–10:05 Acme: standup notes
     - 13:00– wallet/expert: letter draft      ← no end time = running
 
 The company prefix is the task group; an optional /subproject refines it.

@@ -31,7 +31,7 @@ def _priority_score(rel_path: str) -> int:
     depth = len(parts)
     score = depth * 10
 
-    # Prefer active areas (c prefix like "c Arratech", "c iGrant")
+    # Prefer active areas (c prefix like "c Acme", "c Northwind")
     for part in parts:
         if part.startswith("c "):
             score -= 50
@@ -206,11 +206,11 @@ read_vault_reference_links = _read_vault_reference_links
 
 
 def resolve_group_to_folder(group_name: str, week_refs: Optional[Dict[str, str]] = None) -> Optional[str]:
-    """Resolve a group name (e.g., 'iGrant') to a project folder path.
+    """Resolve a group name (e.g., 'Northwind') to a project folder path.
 
     Resolution order:
     1. config.yaml reference_links (explicit setup wins)
-    2. Week header references (e.g., "igrant: [[iGrant calls]]")
+    2. Week header references (e.g., "northwind: [[Northwind calls]]")
     3. Vault index search
 
     Returns relative path from vault root, or None.

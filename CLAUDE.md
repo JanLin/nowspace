@@ -78,6 +78,11 @@ confirmation before implementing — do not quietly comply:
   (persists between sessions; reseed per the template's header if
   missing). Staging matters more now that main auto-deploys hourly to the
   Mini AND all subscriber Docker instances — merging = shipping.
+- This repository is public: no real customer or personal names in code,
+  tests, docs, commit messages, branch names or PR texts. Use Acme, Northwind
+  and Sam. `scripts/private_words.py` blocks commits and pushes that contain
+  a word from the git-ignored `private-words.local.txt`; it cannot see PR
+  texts, release texts or pictures, so check those yourself.
 - User-facing copy changes go to HelpGuide.tsx, Philosophy.tsx AND
   `docs/philosophy.md` together.
 - Bump the version with `cd frontend && npm version 0.x.y --no-git-tag-version`,

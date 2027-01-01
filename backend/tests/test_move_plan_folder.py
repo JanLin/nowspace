@@ -83,11 +83,11 @@ def test_the_old_name_is_still_read(vault, monkeypatch):
     _fresh(monkeypatch)
     inbox = vault / DEFAULT_PLAN_FOLDER
     (inbox / LEGACY_SETTINGS_FILE_NAME).write_text(
-        "```yaml\ncontexts:\n  work:\n    - arratech\n```\n", encoding="utf-8")
+        "```yaml\ncontexts:\n  work:\n    - acme\n```\n", encoding="utf-8")
     config._vault_cfg_cache = None
     config._vault_cfg_mtime = None
     assert config._vault_settings_path == inbox / LEGACY_SETTINGS_FILE_NAME
-    assert config.contexts == {"work": ["arratech"]}
+    assert config.contexts == {"work": ["acme"]}
 
 
 def test_the_new_name_wins_when_both_exist(vault, monkeypatch):

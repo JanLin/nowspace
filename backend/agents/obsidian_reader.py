@@ -585,7 +585,7 @@ def parse_week_plan(content: str, source_file: str = "") -> dict:
             week_label = stripped
             continue
 
-        # Capture header refs: "igrant: [[iGrant calls]]"
+        # Capture header refs: "northwind: [[Northwind calls]]"
         ref_match = re.match(r"^(\w+):\s*\[\[(.+?)\]\]", stripped)
         if ref_match and current_day is None and not in_goals_section:
             week_refs[ref_match.group(1).lower()] = ref_match.group(2)
