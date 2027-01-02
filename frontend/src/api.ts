@@ -59,7 +59,7 @@ const soon = (ms = 10000) => ({ signal: AbortSignal.timeout(ms) });
    network, so the server is asked. */
 let probing = false;
 async function probe() {
-  if (probing || document.hidden || !(isOffline() || store.hasEdits())) return;
+  if (probing || document.hidden || !(isOffline() || store.hasEdits() || store.hasNoteEdits())) return;
   probing = true;
   try {
     await request("/health", soon(8000));
@@ -87,10 +87,13 @@ const postSync = (body: Pick<ReturnType<typeof store.collectEdits>, "weeks" | "b
 let syncing: Promise<void> | null = null;
 function syncNow(): Promise<void> {
   if (syncing) return syncing;
-  if (!store.hasEdits()) return Promise.resolve();
+  if (!store.hasEdits() && !store.hasNoteEdits()) return Promise.resolve();
+  const plan = store.hasEdits();  // notes alone are not worth a symbol
   syncing = (async () => {
-    store.setStatus({ syncing: true, error: "" });
+    store.setStatus({ syncing: plan, error: "" });
     try {
+      await sendNotes();
+      if (!store.hasEdits()) return;
       const sent = store.collectEdits();
       const r = await postSync(sent);
       store.settleEdits(sent);
@@ -109,6 +112,56 @@ function syncNow(): Promise<void> {
     }
   })();
   return syncing;
+}
+
+/* ── A day's notes ─────────────────────────────────────────────────── */
+
+/** A save changed what is in the note beyond what was sent: it was also
+ *  written somewhere else. */
+export const NOTE_MERGED_EVENT = "nowspace-note-merged";
+
+/** Send the notes that were edited, one at a time: two saves of one note under
+ *  way together would each be merged as if the other were someone else's. */
+let sendingNotes: Promise<void> | null = null;
+export function sendNotes(): Promise<void> {
+  return sendingNotes ??= (async () => {
+    for (const key of store.noteEdits()) {
+      // Twice when an earlier version was still without an answer
+      const unanswered = store.noteEdit(key)?.sent !== undefined;
+      for (let i = 0; i < (unanswered ? 2 : 1); i++) {
+        const body = store.noteToSend(key);
+        if (!body) break;
+        const r = await request<{ content: string }>("/plan/notes/sync", {
+          method: "POST", body: JSON.stringify({ ...store.noteParts(key), ...body }), ...soon(20000),
+        });
+        store.settleNote(key, body.mine);
+        if (r.content !== body.mine.trim()) {
+          window.dispatchEvent(new CustomEvent(NOTE_MERGED_EVENT, { detail: { key } }));
+        }
+      }
+    }
+  })().finally(() => { sendingNotes = null; });
+}
+
+/** A day's notes to write in. Without a key they can only be saved as they
+ *  were before: a past week, which needs a connection. */
+async function openNotes(day: string, offset: number): Promise<{ key?: store.NoteKey; content: string; missing?: boolean }> {
+  let res: DayNotesResponse | null = null;
+  let failed: unknown;
+  try { res = await api.getNotes(day, offset); } catch (e) { failed = e; }
+  if (offset < 0) { if (res) return { content: res.content || "" }; throw failed; }
+  const label = (isOffline() ? store.labelAt(offset) : undefined) ?? res?.week_label ?? store.labelAt(offset);
+  if (!label) { if (res) return { content: res.content || "" }; throw failed; }
+  const key = store.noteKey(label, day);
+  // Kept by the service worker under "this week", when that was another one
+  if (isOffline() && res?.week_label && store.noteKey(res.week_label, day) !== key) res = null;
+  const here = store.noteHere(key);
+  if (here !== null && (isOffline() || !res || store.noteEdit(key))) {
+    if (!isOffline()) void syncNow();
+    return { key, content: here };
+  }
+  if (res) { store.rememberNote(key, res.content || ""); return { key, content: res.content || "" }; }
+  return { key, content: "", missing: failed instanceof OfflineError };
 }
 
 /** Settle one issue. Keeping this device's text is itself a sync, of a single
@@ -469,6 +522,7 @@ export interface TimeEntry {
 }
 
 export interface DayNotesResponse {
+  week_label?: string;
   day?: string;
   content?: string;
   groups?: Record<string, string[]>;
@@ -673,6 +727,8 @@ export const api = {
     if (day) params.set("day", day);
     return request<DayNotesResponse>(`/plan/notes?${params}`);
   },
+
+  openNotes,
 
   appendNote: (day: string, entry: string, group: string = "", timestamp: boolean = true, offset: number = 0, allowArchive = false) =>
     request<{ status: string; day: string }>("/plan/notes/append", {

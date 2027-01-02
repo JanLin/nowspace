@@ -3664,7 +3664,10 @@ export default function WeekPlan({ onOpenNote }: { onOpenNote: (path: string, na
     // engines (and by reduced-motion), and this has to land.
     if (scroll && Math.abs(delta) > 1) main.scrollTop += delta;
     const zoom = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--ui-zoom")) || 1;
-    const avail = (visibleViewportBottom() - panel.getBoundingClientRect().top - 4) / zoom;
+    // The status bar lies over the page: whatever goes under it, the line
+    // being written included, can't be seen
+    const bottom = Math.min(visibleViewportBottom(), footerEl?.getBoundingClientRect().top ?? Infinity);
+    const avail = (bottom - panel.getBoundingClientRect().top - 4) / zoom;
     panel.style.height = avail > 120 ? `${Math.round(avail)}px` : "";
   };
 
@@ -3716,7 +3719,7 @@ export default function WeekPlan({ onOpenNote }: { onOpenNote: (path: string, na
       const panel = document.getElementById("day-notes-panel");
       if (panel) panel.style.height = "";
     };
-  }, [showNotesPanel, stacked, diaryOpen, selectedDayIdx, weekOffset]);
+  }, [showNotesPanel, stacked, diaryOpen, selectedDayIdx, weekOffset, footerEl]);
 
   // Until the pin is pressed, it follows the screen: off on a phone, on
   // anywhere wider. (Decided here, from the same media query the layout

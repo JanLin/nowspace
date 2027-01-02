@@ -1,4 +1,5 @@
-/** Where the caret sits inside a textarea, in pixels from the top of the box.
+/** Where the caret sits inside a textarea, from the top of the box, in the
+ *  pixels getBoundingClientRect uses.
  *
  *  A textarea won't tell you, so we measure a hidden mirror div with the same
  *  box and font, holding the text up to the caret. Both note editors need it
@@ -11,6 +12,16 @@ let mirror: HTMLDivElement | null = null;
 
 export function caretOffsetTop(ta: HTMLTextAreaElement): number {
   const cs = getComputedStyle(ta);
+  // The text size setting zooms the page. Layout sizes (offsetTop) know
+  // nothing of it and rectangles do, so at 110% the two drift apart by a
+  // tenth of the way down: a screenful in a long note.
+  const zoom = zoomOf(ta);
+  // At the very end, where a note is mostly written, nothing needs measuring.
+  // Only once the text fills the box, which can be taller than a short note.
+  if (ta.selectionStart === ta.value.length && ta.offsetHeight > parseFloat(cs.minHeight || "0") + 1) {
+    const below = parseFloat(cs.paddingBottom) + parseFloat(cs.borderBottomWidth) + (parseFloat(cs.lineHeight) || 18);
+    return (ta.offsetHeight - below) * zoom;
+  }
   if (!mirror) {
     mirror = document.createElement("div");
     mirror.setAttribute("aria-hidden", "true");
@@ -35,8 +46,12 @@ export function caretOffsetTop(ta: HTMLTextAreaElement): number {
   const marker = document.createElement("span");
   marker.textContent = "​";
   mirror.appendChild(marker);
-  return marker.offsetTop;
+  return marker.offsetTop * zoom;
 }
+
+/** Pixels on screen for one pixel of layout, where this element is. */
+export const zoomOf = (el: HTMLElement) =>
+  (el.offsetWidth && el.getBoundingClientRect().width / el.offsetWidth) || 1;
 
 /** The caret's rectangle measured off a rendered copy of the same text —
  *  exact, because it asks the browser where a character actually is rather

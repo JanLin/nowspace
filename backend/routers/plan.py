@@ -9,7 +9,7 @@ from pathlib import Path
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel
 
-from backend.agents.obsidian_reader import scan_vault, scan_goals, parse_week_plan
+from backend.agents.obsidian_reader import note_days, scan_vault, scan_goals, parse_week_plan
 from backend.config import config, SETTINGS_FILE_NAME, SETTINGS_SEARCH_FOLDERS
 from backend import vault_io as _vault_io, plan_readme
 from backend.past import settle as settle_past
@@ -2331,32 +2331,71 @@ def _get_plan_file(offset: int) -> Path:
         return found
 
 
+def _day_note_blocks(lines: list[str], day: str) -> list[tuple[int, int]]:
+    """Where a day's notes are, as [start, end) line ranges from heading to
+    heading. Gives the file a #### Notes section if it has none."""
+    start = next((i for i, line in enumerate(lines)
+                  if line.strip().lower().startswith("#### notes") or line.strip().lower() == "notes"), None)
+    if start is None:
+        lines += ["", "#### Notes"]
+        return []
+    found = [(start + 1 + i, d) for i, d in note_days(lines[start + 1:])]
+    ends = [i for i, _ in found[1:]] + [len(lines)]
+    return [(i, end) for (i, d), end in zip(found, ends) if d == day.lower()]
+
+
+def _with_day_notes(content: str, day: str, text: str) -> str:
+    """The week file with this day's notes replaced.
+
+    All blocks for the day go, and one comes back: duplicate day headings
+    (multi-device conflicts) would otherwise be merged into the text again on
+    every read. A block runs to the next day, as it does for the reader, so a
+    heading inside a note is replaced with the rest of it.
+    """
+    lines = content.split("\n")
+    blocks = _day_note_blocks(lines, day)
+    at = blocks[0][0] if blocks else len(lines)
+    heading = lines[at] if blocks else f"##### {day.capitalize()}"
+    level = len(heading.strip()) - len(heading.strip().lstrip("#"))
+    for start, end in reversed(blocks):
+        del lines[start:end]
+    # A line of the note that is a day heading itself would end the note
+    # there. One level further down it is a heading in the note.
+    body = text.split("\n")
+    for i, _ in note_days([heading, *body])[1:]:
+        body[i - 1] = body[i - 1].replace("#" * level, "#" * (level + 1), 1)
+    lines[at:at] = [heading, *body, ""]
+    return "\n".join(lines)
+
+
 @router.get("/notes")
 async def get_plan_notes(day: Optional[str] = None, offset: int = 0):
     """Get notes from the #### Notes section of Plan Week.md.
 
     If day is specified, returns notes for that day only.
-    Otherwise returns all notes for the week.
+    Otherwise returns all notes for the week. week_label says which week that
+    is: an edit kept on a device goes back to it by name (/plan/notes/sync).
     """
     plan_file = _get_plan_file(offset)
     if not plan_file.exists():
         raise HTTPException(status_code=404, detail="Plan file not found")
 
-    content = plan_file.read_text(encoding="utf-8")
+    content = _vault_io.read_text(plan_file)
     result = parse_week_plan(content, plan_file.name)
     notes = result.get("notes")
+    week = {"week_label": result["week_label"]}
 
     if notes is None:
-        return {"days": {}, "general": ""}
+        notes = {"days": {}, "general": ""}
 
     if day:
         day_lower = day.lower()
         day_notes = notes["days"].get(day_lower)
         if day_notes:
-            return day_notes
-        return {"day": day_lower, "content": "", "groups": {}, "ungrouped": [], "wiki_links": []}
+            return {**day_notes, **week}
+        return {"day": day_lower, "content": "", "groups": {}, "ungrouped": [], "wiki_links": [], **week}
 
-    return notes
+    return {**notes, **week}
 
 
 @router.post("/notes/append")
@@ -2376,8 +2415,7 @@ async def append_plan_note(req: AppendNoteRequest):
     if not plan_file.exists():
         raise HTTPException(status_code=404, detail="Plan file not found")
 
-    content = plan_file.read_text(encoding="utf-8")
-    lines = content.split("\n")
+    lines = _vault_io.read_text(plan_file).split("\n")
 
     # Format the entry
     entry = req.entry
@@ -2391,76 +2429,15 @@ async def append_plan_note(req: AppendNoteRequest):
     else:
         formatted_entry = entry
 
-    # Find or create #### Notes section
-    notes_idx = None
-    for i, line in enumerate(lines):
-        if line.strip().lower().startswith("#### notes") or line.strip().lower() == "notes":
-            notes_idx = i
-            break
-
-    if notes_idx is None:
-        # Add #### Notes at the end
-        lines.append("")
-        lines.append("#### Notes")
-        notes_idx = len(lines) - 1
-
-    # Normalize day name
-    day_heading_map = {
-        "monday": "Monday", "tuesday": "Tuesday", "wednesday": "Wednesday",
-        "thursday": "Thursday", "friday": "Friday", "saturday": "Saturday", "sunday": "Sunday",
-    }
-    day_lower = req.day.lower()
-    day_title = day_heading_map.get(day_lower, req.day.capitalize())
-
-    # Find or create ##### <Day> heading under #### Notes
-    day_idx = None
-    day_end_idx = None
-    all_day_words = set()
-    for d in day_heading_map:
-        all_day_words.add(d)
-        all_day_words.update(_DAY_NORMALIZE_REVERSE.get(d, set()))
-
-    for i in range(notes_idx + 1, len(lines)):
-        stripped = lines[i].strip()
-        if stripped.startswith("#####"):
-            heading_text = stripped.lstrip("#").strip().lower()
-            heading_words = set(heading_text.split())
-            from backend.agents.obsidian_reader import _DAY_NORMALIZE
-            matched = heading_words & set(_DAY_NORMALIZE.keys())
-            if matched:
-                match_word = next(iter(matched))
-                if _DAY_NORMALIZE[match_word] == day_lower:
-                    day_idx = i
-                elif day_idx is not None and day_end_idx is None:
-                    day_end_idx = i
-        elif stripped.startswith("####") and not stripped.startswith("#####"):
-            # Another h4 heading — stop
-            if day_idx is not None and day_end_idx is None:
-                day_end_idx = i
-            break
-
-    if day_idx is None:
-        # Create the day heading at the end of notes section
-        # Find end of notes section
-        end_of_notes = len(lines)
-        for i in range(notes_idx + 1, len(lines)):
-            stripped = lines[i].strip()
-            if stripped.startswith("####") and not stripped.startswith("#####"):
-                end_of_notes = i
-                break
-
-        insert_lines = [f"##### {day_title}", formatted_entry, ""]
-        lines = lines[:end_of_notes] + insert_lines + lines[end_of_notes:]
+    blocks = _day_note_blocks(lines, req.day)
+    if blocks:
+        at = blocks[-1][1]
+        lines[at:at] = [formatted_entry, ""]
     else:
-        # Insert at end of day section
-        if day_end_idx is None:
-            day_end_idx = len(lines)
-        # Find last non-empty line in day section
-        insert_at = day_end_idx
-        lines = lines[:insert_at] + [formatted_entry, ""] + lines[insert_at:]
+        lines += [f"##### {req.day.capitalize()}", formatted_entry, ""]
 
     _vault_io.write_text_guarded(plan_file, "\n".join(lines))
-    return {"status": "appended", "day": day_lower}
+    return {"status": "appended", "day": req.day.lower()}
 
 
 @router.put("/notes")
@@ -2476,86 +2453,8 @@ async def put_plan_notes(req: PutNotesRequest):
     if not plan_file.exists():
         raise HTTPException(status_code=404, detail="Plan file not found")
 
-    content = plan_file.read_text(encoding="utf-8")
-    lines = content.split("\n")
-
-    # Find #### Notes section
-    notes_idx = None
-    for i, line in enumerate(lines):
-        if line.strip().lower().startswith("#### notes") or line.strip().lower() == "notes":
-            notes_idx = i
-            break
-
-    if notes_idx is None:
-        lines.append("")
-        lines.append("#### Notes")
-        notes_idx = len(lines) - 1
-
-    day_heading_map = {
-        "monday": "Monday", "tuesday": "Tuesday", "wednesday": "Wednesday",
-        "thursday": "Thursday", "friday": "Friday", "saturday": "Saturday", "sunday": "Sunday",
-    }
-    day_lower = req.day.lower()
-    day_title = day_heading_map.get(day_lower, req.day.capitalize())
-
-    # Collect ALL blocks for this day. Duplicate day headings (from an old
-    # replace-only-the-last bug, or multi-device conflicts) previously became
-    # immortal: a save replaced one block and re-merged the rest on read,
-    # splicing stale text into new. A save now removes every block for the
-    # day and writes exactly one fresh one — the file self-heals.
-    from backend.agents.obsidian_reader import _DAY_NORMALIZE
-    day_ranges: list[tuple[int, int]] = []  # [start, end) line ranges
-    block_start: int | None = None
-    section_end = len(lines)
-
-    i = notes_idx + 1
-    while i <= len(lines):
-        stripped = lines[i].strip() if i < len(lines) else ""
-        at_end = i == len(lines)
-        is_other_section = (not at_end) and stripped.startswith("####") and not stripped.startswith("#####")
-        this_day = None
-        if (not at_end) and stripped.startswith("#####"):
-            heading_words = set(stripped.lstrip("#").strip().lower().split())
-            matched = heading_words & set(_DAY_NORMALIZE.keys())
-            if matched:
-                this_day = _DAY_NORMALIZE[next(iter(matched))]
-        boundary = at_end or is_other_section or this_day is not None
-        if block_start is not None and boundary:
-            day_ranges.append((block_start, i))
-            block_start = None
-        if this_day == day_lower:
-            block_start = i
-        if at_end or is_other_section:
-            section_end = i
-            break
-        i += 1
-
-    new_day_lines = [f"##### {day_title}", req.content, ""]
-
-    if day_ranges:
-        insert_at = day_ranges[0][0]
-        for start, end in reversed(day_ranges):
-            del lines[start:end]
-        lines[insert_at:insert_at] = new_day_lines
-    else:
-        lines = lines[:section_end] + new_day_lines + lines[section_end:]
-
-    _vault_io.write_text_guarded(plan_file, "\n".join(lines))
-    return {"status": "saved", "day": day_lower}
-
-
-# Helper for day normalization reverse lookup
-_DAY_NORMALIZE_REVERSE: dict[str, set[str]] = {}
-for _abbr, _full in {
-    "monday": {"monday", "mon"},
-    "tuesday": {"tuesday", "tues", "tue"},
-    "wednesday": {"wednesday", "wed"},
-    "thursday": {"thursday", "thur", "thu"},
-    "friday": {"friday", "fri"},
-    "saturday": {"saturday", "sat"},
-    "sunday": {"sunday", "sun"},
-}.items():
-    _DAY_NORMALIZE_REVERSE[_abbr] = _full
+    _vault_io.write_text_guarded(plan_file, _with_day_notes(_vault_io.read_text(plan_file), req.day, req.content))
+    return {"status": "saved", "day": req.day.lower()}
 
 
 # ── Moving the plan folder ────────────────────────────────────────────

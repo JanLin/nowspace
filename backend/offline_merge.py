@@ -329,3 +329,63 @@ def merge_pinned(base: list[str], mine: list[str], theirs: list[str]) -> list[st
     b, m, t = set(base), set(mine), set(theirs)
     keep = (t - (b - m)) | (m - b)
     return [g for g in merge_order(base, mine, theirs) if g in keep]
+
+
+def _line_changes(base: list[str], other: list[str]) -> list[tuple[int, int, list[str]]]:
+    return [(i1, i2, other[j1:j2]) for op, i1, i2, j1, j2
+            in SequenceMatcher(None, base, other, autojunk=False).get_opcodes() if op != "equal"]
+
+
+def _holds(lines: list[str], part: list[str]) -> bool:
+    return any(lines[i:i + len(part)] == part for i in range(len(lines) - len(part) + 1))
+
+
+def merge_text(base: str, mine: str, theirs: str) -> str:
+    """Free text changed on two sides, line by line.
+
+    Where both changed the same lines there is nobody to ask, and a repeated
+    line is easier to put right than a lost one: both versions stay, the
+    file's first. What one side already has of the other is not repeated, so
+    the same edit sent twice is taken once.
+    """
+    if mine == base or mine == theirs:
+        return theirs
+    if theirs == base:
+        return mine
+    b = base.split("\n") if base else []
+    t = theirs.split("\n") if theirs else []
+    other = _line_changes(b, t)
+    # Already there, and not from the start: an earlier sync brought it
+    ours = [c for c in _line_changes(b, mine.split("\n") if mine else [])
+            if not (c[2] and _holds(t, c[2]) and not _holds(b, c[2]))]
+    changes = sorted([(c, 0) for c in other] + [(c, 1) for c in ours], key=lambda c: (c[0][0], c[0][1], c[1]))
+
+    out: list[str] = []
+    at = 0
+    while changes:
+        # Everything that touches the same stretch of the original
+        group = [changes.pop(0)]
+        lo, hi = group[0][0][0], group[0][0][1]
+        while changes and (changes[0][0][0] < hi or changes[0][0][0] == lo):
+            group.append(changes.pop(0))
+            hi = max(hi, group[-1][0][1])
+        sides = []
+        for side in (0, 1):
+            text, pos = [], lo
+            for (i1, i2, lines), who in group:
+                if who == side:
+                    text += b[pos:i1] + lines
+                    pos = i2
+            sides.append(text + b[pos:hi])
+        file, here = sides
+        if len({who for _, who in group}) == 1:
+            merged = file if group[0][1] == 0 else here
+        elif _holds(file, here):
+            merged = file
+        elif _holds(here, file):
+            merged = here
+        else:
+            merged = file + here
+        out += b[at:lo] + merged
+        at = hi
+    return "\n".join(out + b[at:])
