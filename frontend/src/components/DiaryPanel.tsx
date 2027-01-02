@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { api } from "../api";
+import { api, isOffline, SYNCED_EVENT } from "../api";
 
 /* Minimal diary editor: one markdown file per day ("<date> diary.md") in the
    folder configured in Settings. Loaded only when opened — browsing history
@@ -9,12 +9,17 @@ export default function DiaryPanel({ date, folder }: { date: string; folder: str
   const path = `${folder.replace(/\/+$/, "")}/${date} diary.md`;
   const [content, setContent] = useState<string | null>(null); // null = loading
   const [status, setStatus] = useState<"idle" | "saving" | "saved">("idle");
+  const [problem, setProblem] = useState("");
+  const [attempt, setAttempt] = useState(0);
+  const open = useRef(true);
+  useEffect(() => { open.current = true; return () => { open.current = false; }; }, []);
   const lastSaved = useRef("");
   const contentRef = useRef("");
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
   useEffect(() => {
     let cancelled = false;
+    const again = () => { setProblem(""); setAttempt((n) => n + 1); };
     api.readNote(path)
       .then((r) => {
         if (cancelled) return;
@@ -23,14 +28,20 @@ export default function DiaryPanel({ date, folder }: { date: string; folder: str
         contentRef.current = r.content;
       })
       .catch(() => {
-        // No entry for this day yet
         if (cancelled) return;
+        // Not the same as no entry: what is written here would replace it
+        if (isOffline()) {
+          setProblem("Offline. The diary needs a connection.");
+          window.addEventListener(SYNCED_EVENT, again, { once: true });
+          return;
+        }
+        // No entry for this day yet
         setContent("");
         lastSaved.current = "";
         contentRef.current = "";
       });
-    return () => { cancelled = true; };
-  }, [path]);
+    return () => { cancelled = true; window.removeEventListener(SYNCED_EVENT, again); };
+  }, [path, attempt]);
 
   const save = async () => {
     const v = contentRef.current;
@@ -40,10 +51,15 @@ export default function DiaryPanel({ date, folder }: { date: string; folder: str
     try {
       await api.writeNote(path, v);
       lastSaved.current = v;
+      setProblem("");
       setStatus("saved");
       setTimeout(() => setStatus("idle"), 1200);
     } catch {
       setStatus("idle");
+      setProblem("Not saved. The diary isn't kept on this device: copy the text, or reconnect before you close it.");
+      clearTimeout(timer.current);
+      // Not once it is closed: by then the entry may have been changed elsewhere
+      if (open.current) timer.current = setTimeout(save, 5000);
     }
   };
 
@@ -85,7 +101,10 @@ export default function DiaryPanel({ date, folder }: { date: string; folder: str
           {status === "saving" ? "Saving…" : status === "saved" ? "Saved ✓" : ""}
         </span>
       </div>
-      {content === null ? (
+      {problem && (
+        <p role="alert" className="px-2 py-1.5 rounded text-xs bg-[var(--amber-bg)] text-[var(--amber-text)] border border-[var(--amber-border)]">{problem}</p>
+      )}
+      {content === null && problem ? null : content === null ? (
         <p className="text-xs py-4 text-center" style={{ color: "var(--text-tertiary)" }}>Loading…</p>
       ) : (
         /* Uncontrolled — see AutoFocusInput for the Samsung IME rationale;

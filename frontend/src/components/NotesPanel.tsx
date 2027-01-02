@@ -1,8 +1,9 @@
-import React, { useState, useEffect, useRef, useCallback } from "react";
+import React, { useState, useEffect, useRef, useCallback, useSyncExternalStore } from "react";
 import MDEditor from "@uiw/react-md-editor";
-import { api } from "../api";
+import { api, NOTE_MERGED_EVENT, sendNotes, SYNCED_EVENT } from "../api";
 import { findOpenAPs, markHarvested, markDropped, defaultSections, canonicalGroup, type FoundAP } from "../actionPoints";
-import { caretOffsetTop } from "../caretView";
+import { caretOffsetTop, zoomOf } from "../caretView";
+import { keepNote, noteEdit, showsNote, offlineStatus, onOfflineStatus, type NoteKey } from "../offline";
 import { Icon, Disclosure } from "./Icon";
 
 const VAULT_NAME = "Home";
@@ -46,6 +47,8 @@ function WikiLinkHandler({ onOpenNote }: { onOpenNote?: (path: string, name: str
 }
 
 
+const SIZES_ITSELF = typeof CSS !== "undefined" && CSS.supports("field-sizing", "content");
+
 /* ── Scratchpad ───────────────────────────────────────────── */
 
 interface ScratchpadProps {
@@ -59,15 +62,28 @@ interface ScratchpadProps {
   moveRef: React.MutableRefObject<((path: string, name: string) => Promise<void>) | null>;
 }
 
-function Scratchpad({ dayName, weekOffset, readOnly, onOpenNote, insertRef, moveRef }: ScratchpadProps) {
+function Scratchpad({ dayName, weekOffset, readOnly: locked, onOpenNote, insertRef, moveRef }: ScratchpadProps) {
+  // The text lives in the textarea and in textRef. This copy is for the
+  // preview and for opening the editor: a long note put through React on
+  // every keystroke is what makes typing in it lag.
   const [content, setContent] = useState("");
-  const [lastSaved, setLastSaved] = useState("");
+  const textRef = useRef("");
+  /** Where it is kept on this device. None for a past week. */
+  const keyRef = useRef<NoteKey | undefined>(undefined);
+  const [dirty, setDirty] = useState(false);
   const [saving, setSaving] = useState(false);
+  /** Why what is on screen is not safe. */
+  const [problem, setProblem] = useState("");
+  const [missing, setMissing] = useState(false);
+  // Written over a note that couldn't be read, a few words would replace it
+  const [unread, setUnread] = useState(false);
+  const readOnly = locked || unread;
+  const { offline, error: syncError } = useSyncExternalStore(onOfflineStatus, offlineStatus);
   const [focused, setFocused] = useState(false);
   const [loading, setLoading] = useState(false);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
+  const statusRef = useRef<HTMLDivElement>(null);
   const debounceRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
-  const cursorPosRef = useRef<number>(0);
   /** The last range the user had selected, kept across the blur.
    *
    *  Reaching for the vault sidebar takes the focus away and swaps the
@@ -76,49 +92,121 @@ function Scratchpad({ dayName, weekOffset, readOnly, onOpenNote, insertRef, move
    *  the whole reason the sidebar was opened — so it is remembered here. */
   const selRef = useRef<{ start: number; end: number }>({ start: 0, end: 0 });
 
-  const fetchNotes = useCallback(async () => {
-    setLoading(true);
+  const alive = useRef(true);
+  useEffect(() => { alive.current = true; return () => { alive.current = false; }; }, []);
+
+  const show = (text: string) => { textRef.current = text; setContent(text); };
+  const fetchNotes = useCallback(async (first = false) => {
+    if (first) setLoading(true);
     try {
-      const res = await api.getNotes(dayName, weekOffset);
-      const c = res.content || "";
-      setContent(c);
-      setLastSaved(c);
+      const res = await api.openNotes(dayName, weekOffset);
+      if (!alive.current) return;
+      if (!first && (focusedRef.current || dirtyRef.current)) { stale.current = true; return; }
+      keyRef.current = res.key;
+      show(res.content);
+      if (res.key) showsNote(res.key, res.content);
+      setDirty(!!res.key && noteEdit(res.key) !== null);
+      setMissing(!!res.missing);
+      if (first) return;
+      setUnread(false);
+      setProblem("");
     } catch {
-      setContent("");
-      setLastSaved("");
+      // What is on screen stays: an answer that didn't come says nothing
+      // about the note
+      if (alive.current && first) {
+        setUnread(true);
+        setProblem("These notes couldn't be read. They need a connection.");
+      }
     } finally {
-      setLoading(false);
+      if (alive.current) setLoading(false);
     }
   }, [dayName, weekOffset]);
 
-  useEffect(() => { fetchNotes(); }, [fetchNotes]);
+  useEffect(() => { fetchNotes(true); }, [fetchNotes]);
 
-  // The week file changed externally (another device via Syncthing) and the
-  // week view silently reloaded — refresh the scratchpad too, but never
-  // while the user is editing or has unsaved text here.
+  const focusedRef = useRef(false);
+  focusedRef.current = focused;
+  const dirtyRef = useRef(false);
+  dirtyRef.current = dirty;
+
+  // The week file changed somewhere else (another device via Syncthing), or
+  // a save was merged with what was written there — refresh the scratchpad
+  // too, but never while the user is editing or has unsaved text here.
+  const stale = useRef(false);
   useEffect(() => {
     const onExternal = () => {
-      if (!focused && content === lastSaved) fetchNotes();
+      if (focusedRef.current || dirtyRef.current) stale.current = true;
+      else fetchNotes();
     };
+    const onMerged = (e: Event) => { if ((e as CustomEvent).detail?.key === keyRef.current) onExternal(); };
     window.addEventListener("week-external-reload", onExternal);
-    return () => window.removeEventListener("week-external-reload", onExternal);
-  }, [focused, content, lastSaved, fetchNotes]);
+    window.addEventListener(NOTE_MERGED_EVENT, onMerged);
+    window.addEventListener(SYNCED_EVENT, onExternal);  // what couldn't be read offline
+    return () => {
+      window.removeEventListener("week-external-reload", onExternal);
+      window.removeEventListener(NOTE_MERGED_EVENT, onMerged);
+      window.removeEventListener(SYNCED_EVENT, onExternal);
+    };
+  }, [fetchNotes]);
+  useEffect(() => {
+    if (!stale.current || focused || dirty) return;
+    stale.current = false;
+    fetchNotes();
+  }, [focused, dirty, fetchNotes]);
 
-  // Auto-save with debounce
-  const save = useCallback(async (text: string) => {
-    // A past week is read only until the owner unlocks it in the week view;
-    // `readOnly` is already the answer to that, so reaching this line on a
-    // negative offset means the unlock happened and the write must say so.
-    if (readOnly) return;
-    if (text === lastSaved) return;
+  // Edits that waited on this device have gone in, from here or by the sync
+  // that follows a reconnect
+  useEffect(() => onOfflineStatus(() => {
+    if (keyRef.current && !noteEdit(keyRef.current)) setDirty(false);
+  }), []);
+
+  const save = useCallback(async () => {
+    clearTimeout(debounceRef.current);
+    if (readOnly || !dirtyRef.current) return;
+    const text = textRef.current;
     setSaving(true);
     try {
-      await api.putNotes(dayName, text, weekOffset, weekOffset < 0);
-      setLastSaved(text);
+      if (keyRef.current) {
+        if (offlineStatus().offline) return;  // kept here, and sent on reconnect
+        await sendNotes();
+      } else {
+        // A past week is read only until the owner unlocks it in the week
+        // view; `readOnly` is already the answer to that, so reaching this
+        // line on a negative offset means the unlock happened and the write
+        // must say so.
+        await api.putNotes(dayName, text, weekOffset, weekOffset < 0);
+        if (textRef.current === text) { dirtyRef.current = false; setDirty(false); }
+        setProblem("");
+      }
       window.dispatchEvent(new CustomEvent("notes-saved"));
-    } catch { /* silent */ }
-    finally { setSaving(false); }
-  }, [dayName, weekOffset, lastSaved, readOnly]);
+      // Typed while it was on its way
+      if (keyRef.current && noteEdit(keyRef.current)) debounceRef.current = setTimeout(() => saveRef.current(), 1500);
+    } catch (e) {
+      if (!keyRef.current) setProblem(`Not saved. ${e instanceof Error ? e.message : ""}`);
+      if (alive.current) debounceRef.current = setTimeout(() => saveRef.current(), 10000);
+    } finally { setSaving(false); }
+  }, [dayName, weekOffset, readOnly]);
+
+  const saveRef = useRef(save);
+  saveRef.current = save;
+
+  /** The text is now this. Kept on this device before anything else happens,
+   *  so that closing the app, or losing the connection, costs nothing. */
+  const commit = (text: string) => {
+    textRef.current = text;
+    dirtyRef.current = true;
+    setDirty(true);
+    if (keyRef.current) {
+      try { keepNote(keyRef.current, text); setProblem(""); }
+      catch {
+        setProblem("Not saved: this device has no room left for it. Copy the text, or reconnect before you close the app.");
+      }
+    }
+    clearTimeout(debounceRef.current);
+    debounceRef.current = setTimeout(save, 1500);
+  };
+  // Another day, or the panel closed: no reason to wait any longer
+  useEffect(() => () => { void saveRef.current(); }, []);
 
   // On phones the floating corner buttons and bottom bar overlap the text
   // being typed — broadcast editing state so WeekPlan can hide them there
@@ -152,18 +240,19 @@ function Scratchpad({ dayName, weekOffset, readOnly, onOpenNote, insertRef, move
   const keepCaretVisible = () => {
     const ta = textareaRef.current;
     if (!ta) return;
-    const lineHeight = parseFloat(getComputedStyle(ta).lineHeight) || 18;
+    const zoom = zoomOf(ta);  // scrollTop counts in layout pixels, the rest in the screen's
+    const lineHeight = (parseFloat(getComputedStyle(ta).lineHeight) || 18) * zoom;
     // Two lines of room under the caret, not a few pixels: scrolled to
     // exactly the last visible row, the line you're typing reads as being
     // off the bottom — and a phone keyboard's overlap eats that row first.
-    const pad = Math.round(lineHeight * 2);
+    const pad = Math.round(Math.max(lineHeight * 2, (statusRef.current?.offsetHeight ?? 0) * zoom + 8));
     const caretTop = () => ta.getBoundingClientRect().top + caretOffsetTop(ta);
     const panel = document.getElementById("day-notes-panel");
     if (panel) {
       const r = panel.getBoundingClientRect();
       const top = caretTop();
-      if (top + lineHeight + pad > r.bottom) panel.scrollTop += top + lineHeight + pad - r.bottom;
-      else if (top - 8 < r.top) panel.scrollTop -= r.top - top + 8;
+      if (top + lineHeight + pad > r.bottom) panel.scrollTop += (top + lineHeight + pad - r.bottom) / zoom;
+      else if (top - 8 < r.top) panel.scrollTop -= (r.top - top + 8) / zoom;
     }
     // visualViewport excludes the on-screen keyboard; re-measure because the
     // panel scroll above has already moved the box
@@ -179,7 +268,7 @@ function Scratchpad({ dayName, weekOffset, readOnly, onOpenNote, insertRef, move
     const main = ta.closest("main");
     if (main) {
       const room = main.scrollHeight - main.clientHeight - main.scrollTop;
-      if (room > 0) main.scrollTop += Math.min(below, room);
+      if (room > 0) main.scrollTop += Math.min(below / zoom, room);
       below = caretTop() + lineHeight + pad - visibleBottom;
     }
     if (below > 0) window.scrollBy({ top: below }); // last resort, if it can
@@ -187,11 +276,8 @@ function Scratchpad({ dayName, weekOffset, readOnly, onOpenNote, insertRef, move
   keepCaretVisibleRef.current = keepCaretVisible;
 
   const handleChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
-    const val = e.target.value;
-    setContent(val);
-    cursorPosRef.current = e.target.selectionStart;
-    clearTimeout(debounceRef.current);
-    debounceRef.current = setTimeout(() => save(val), 1500);
+    commit(e.target.value);
+    fitText();
   };
 
   const handleBlur = () => {
@@ -199,9 +285,9 @@ function Scratchpad({ dayName, weekOffset, readOnly, onOpenNote, insertRef, move
     const panel = document.getElementById("day-notes-panel");
     if (panel) panel.style.maxHeight = ""; // measured fit was for editing only
     const scroll = panel?.scrollTop ?? 0;
+    setContent(textRef.current);
     setFocused(false);
-    clearTimeout(debounceRef.current);
-    save(content);
+    void save();
     requestAnimationFrame(() => { if (panel) panel.scrollTop = scroll; });
   };
 
@@ -228,12 +314,10 @@ function Scratchpad({ dayName, weekOffset, readOnly, onOpenNote, insertRef, move
    *  should cost one press, and leave the day's notes still saying that
    *  the call happened and where to read it. */
   moveRef.current = async (path: string, name: string) => {
-    // `content`, not the textarea: once the sidebar takes the focus the
-    // panel has swapped to its preview, and the ref then points at the
-    // hidden mirror textarea whose value was set when it mounted. The
-    // state is the one copy that is always current.
+    // textRef, not the textarea: once the sidebar takes the focus the
+    // panel has swapped to its preview and there is no textarea.
     const ta = textareaRef.current;
-    const source = content;
+    const source = textRef.current;
     const { start, end } = selRef.current;
     const text = source.slice(start, end).trim();
     if (!text) throw new Error("nothing selected");
@@ -254,15 +338,16 @@ function Scratchpad({ dayName, weekOffset, readOnly, onOpenNote, insertRef, move
     const next = source.slice(0, start) + link + source.slice(end);
     if (ta) ta.value = next;
     setContent(next);
+    commit(next);
     selRef.current = { start: start + link.length, end: start + link.length };
     window.dispatchEvent(new CustomEvent("scratchpad-selection", { detail: { chars: 0, text: "" } }));
-    clearTimeout(debounceRef.current);
-    await save(next);
+    await save();
   };
 
   // Expose insertAtCursor
   insertRef.current = (text: string) => {
     const ta = textareaRef.current;
+    const content = textRef.current;
     if (ta && focused) {
       const pos = ta.selectionStart;
       const before = content.slice(0, pos);
@@ -270,9 +355,8 @@ function Scratchpad({ dayName, weekOffset, readOnly, onOpenNote, insertRef, move
       const sep = before.length > 0 && !before.endsWith("\n") && !before.endsWith(" ") ? " " : "";
       const newContent = before + sep + text + after;
       ta.value = newContent; // uncontrolled — the DOM owns the text
-      setContent(newContent);
-      clearTimeout(debounceRef.current);
-      debounceRef.current = setTimeout(() => save(newContent), 1500);
+      commit(newContent);
+      fitText();
       // Restore cursor after text
       requestAnimationFrame(() => {
         const newPos = pos + sep.length + text.length;
@@ -284,26 +368,28 @@ function Scratchpad({ dayName, weekOffset, readOnly, onOpenNote, insertRef, move
       const sep = content.length > 0 && !content.endsWith("\n") ? "\n" : "";
       const newContent = content + sep + text;
       setContent(newContent);
-      clearTimeout(debounceRef.current);
-      debounceRef.current = setTimeout(() => save(newContent), 1500);
+      commit(newContent);
     }
   };
 
-  // Auto-grow textarea. The height:auto measuring collapse momentarily
-  // shrinks the panel's scrollbox and the browser clamps its scrollTop —
-  // preserve it, then chase the caret AFTER the final height is applied
-  // (running the chase any earlier gets undone by this very effect).
-  useEffect(() => {
+  // Grow the textarea with its text, then put the caret in view (any earlier
+  // and the resize undoes it). Where the browser can size it by itself
+  // (field-sizing, in the stylesheet) there is nothing to measure. Elsewhere
+  // the height:auto collapse momentarily shrinks the panel's scrollbox and
+  // the browser clamps its scrollTop, so that is put back.
+  const fitText = () => {
     const ta = textareaRef.current;
-    if (ta && focused) {
+    if (!ta) return;
+    if (!SIZES_ITSELF) {
       const panel = document.getElementById("day-notes-panel");
       const keep = panel ? panel.scrollTop : 0;
       ta.style.height = "auto";
       ta.style.height = Math.max(80, ta.scrollHeight) + "px";
       if (panel) panel.scrollTop = keep;
-      keepCaretVisible();
     }
-  }, [content, focused]);
+    keepCaretVisible();
+  };
+  useEffect(() => { if (focused) fitText(); }, [content, focused]);
 
   // Entering edit mode: place the caret where the user tapped and keep the
   // panel's scroll position. Runs after the preview→textarea swap commits
@@ -344,9 +430,11 @@ function Scratchpad({ dayName, weekOffset, readOnly, onOpenNote, insertRef, move
         }
       }}
     >
-      {/* Save indicator */}
-      {saving && <span className="absolute top-0 right-0 text-[9px] text-theme-tertiary">Saving...</span>}
-      {!saving && content !== lastSaved && <span className="absolute top-0 right-0 text-[9px] text-[var(--amber-text)]">Unsaved</span>}
+      {missing && (
+        <p className="mb-1 text-xs text-theme-tertiary">
+          Offline. Earlier notes for this day aren't on this device. What you write here is added to them when you reconnect.
+        </p>
+      )}
 
       {focused ? (
         // Uncontrolled — see AutoFocusInput for the Samsung IME rationale:
@@ -368,7 +456,7 @@ function Scratchpad({ dayName, weekOffset, readOnly, onOpenNote, insertRef, move
           onBlur={handleBlur}
           readOnly={readOnly}
           placeholder="Add notes..."
-          className="w-full text-sm leading-[21px] px-2 py-2 border rounded-lg outline-none focus:ring-1 focus:ring-[var(--accent)] resize-none min-h-[45vh]"
+          className="w-full text-sm leading-[21px] px-2 py-2 border rounded-lg outline-none focus:ring-1 focus:ring-[var(--accent)] resize-none min-h-[45vh] [field-sizing:content]"
           style={{ height: "auto", backgroundColor: "var(--bg)", color: "var(--text)",
                    borderColor: "var(--border-strong)" }}
         />
@@ -443,10 +531,23 @@ function Scratchpad({ dayName, weekOffset, readOnly, onOpenNote, insertRef, move
           ) : (
             <span className="text-theme-disabled">Add notes...</span>
           )}
-          {/* Hidden textarea for focus management (uncontrolled like the
-              real one — its value is never shown) */}
-          <textarea ref={textareaRef} defaultValue={content} onChange={handleChange} readOnly={readOnly}
-            className="absolute opacity-0 pointer-events-none w-0 h-0" tabIndex={-1} />
+        </div>
+      )}
+      {/* Whether it is safe, and where. On this device is safe too: it says
+          so, where it used to say "Unsaved" and mean it. At the bottom and
+          always in view: that is where the writing is, and on a phone the top
+          of a long note is behind the toolbar. */}
+      {(focused || saving || dirty || problem) && (
+        <div ref={statusRef} className="sticky bottom-0 z-10 min-h-5 text-right pointer-events-none">
+          {problem ? (
+            <p role="alert" className="px-2 py-1.5 rounded text-left text-xs bg-[var(--amber-bg)] text-[var(--amber-text)] border border-[var(--amber-border)]">
+              {problem}
+            </p>
+          ) : (saving || dirty) && (
+            <span className="px-1.5 py-0.5 rounded text-[10px] bg-theme-secondary text-theme-tertiary">
+              {offline ? "On this device" : saving ? "Saving..." : syncError ? "On this device" : "Unsaved"}
+            </span>
+          )}
         </div>
       )}
     </div>
@@ -799,6 +900,7 @@ export default function NotesPanel({ dayName, weekOffset, readOnly, onOpenNote }
 
       {/* Scratchpad */}
       <Scratchpad
+        key={`${dayName}-${weekOffset}`}  /* one day's text must never be saved as another's */
         dayName={dayName}
         weekOffset={weekOffset}
         readOnly={readOnly}

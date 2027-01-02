@@ -22,13 +22,14 @@ from backend import vault_io as _vault_io
 from backend.agents.obsidian_reader import parse_week_plan
 from backend.config import config
 from backend.models import BucketTask, DayTasks, Task
-from backend.offline_merge import SAME_TASK_RATIO, STAGE_FIELDS, Merge, core_text, match_file, merge_pinned
+from backend.offline_merge import SAME_TASK_RATIO, STAGE_FIELDS, Merge, core_text, match_file, merge_pinned, merge_text
 from backend.routers import plan as _plan
 
 router = APIRouter(prefix="/plan", tags=["plan"])
 
 _LABEL_RE = re.compile(r"(\d{4})-wk(\d{1,2})")
 _ATTEMPTS = 4
+_DAYS = ("monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday")
 
 
 class OfflineTask(Task):
@@ -465,5 +466,40 @@ async def sync_offline(req: SyncRequest):
             return _sync(req)
         except HTTPException as e:
             # A file moved again just now: start over from what it became
+            if e.status_code != 409 or attempt == _ATTEMPTS - 1:
+                raise
+
+
+class NotesSyncRequest(BaseModel):
+    week_label: str  # by label, as in OfflineWeek
+    day: str
+    base: str
+    mine: str
+
+
+@router.post("/notes/sync")
+def sync_notes(req: NotesSyncRequest):
+    """Take in a day's notes as written on a device, given what they started
+    from. Used for every save, so that one that was waiting, or whose answer
+    got lost, goes in the same way: sending it twice changes nothing.
+    """
+    day = req.day.lower()
+    if day not in _DAYS:
+        raise HTTPException(status_code=400, detail=f"Not a day: {req.day!r}")
+    for attempt in range(_ATTEMPTS):
+        path, _ = _week_file(req.week_label)
+        mtime = path.stat().st_mtime
+        original = _vault_io.read_text(path)
+        notes = parse_week_plan(original, path.name)["notes"] or {"days": {}}
+        # Read back without the space around it, so compared without it too
+        theirs = notes["days"].get(day, {}).get("content", "")
+        base, mine = req.base.strip(), req.mine.strip()
+        text = merge_text(base, mine, theirs)
+        if text == theirs:
+            return {"status": "unchanged", "content": text}
+        try:
+            _vault_io.write_text_guarded(path, _plan._with_day_notes(original, day, text), mtime, what="Week file")
+            return {"status": "saved", "content": text}
+        except HTTPException as e:
             if e.status_code != 409 or attempt == _ATTEMPTS - 1:
                 raise

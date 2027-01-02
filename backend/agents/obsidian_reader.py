@@ -12,6 +12,7 @@ Tuned for Jan's Obsidian format:
 from __future__ import annotations
 
 import re
+from typing import Optional
 from datetime import date, timedelta
 from pathlib import Path
 
@@ -507,6 +508,36 @@ for _full, _abbrevs in {
     for _a in _abbrevs:
         _DAY_NORMALIZE[_a] = _full
 
+_DATE_WORD_RE = re.compile(
+    r"\d+(st|nd|rd|th)?|(jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)[a-z]*", re.IGNORECASE)
+
+
+def _day_heading(line: str) -> Optional[tuple[int, str]]:
+    """(level, day) for a heading that starts with a day, or is one and a date."""
+    stripped = line.strip()
+    level = len(stripped) - len(stripped.lstrip("#"))
+    words = re.findall(r"\w+", stripped[level:].lower()) if level else []
+    days = [w for w in words if w in _DAY_NORMALIZE]
+    if not days:
+        return None
+    if words[0] in _DAY_NORMALIZE or all(w in _DAY_NORMALIZE or _DATE_WORD_RE.fullmatch(w) for w in words):
+        return level, _DAY_NORMALIZE[days[0]]
+    return None
+
+
+def note_days(lines: list[str]) -> list[tuple[int, str]]:
+    """(line, day) for every line where a day's notes start.
+
+    A note can hold headings of its own, and "# Agenda for Monday" in
+    Friday's note is not where Monday's notes start. So only headings at the
+    level of the first day heading count. Reading and writing both go by
+    this: where they disagree, a save leaves old text behind or takes it to
+    another day.
+    """
+    found = [(i, h) for i, line in enumerate(lines) if (h := _day_heading(line))]
+    return [(i, day) for i, (level, day) in found if level == found[0][1][0]]
+
+
 WEEK_LABEL_RE = re.compile(r"^Week\s+(\S+)", re.IGNORECASE)
 
 def _synth_day_heading(day: str, heading_map: dict[str, str], week_label: str) -> str:
@@ -816,8 +847,6 @@ def parse_week_notes(lines: list[str], start_idx: int) -> dict:
     - days: {day_name: {content, groups, ungrouped, wiki_links}}
     - general: legacy freeform content not tied to a day
     """
-    all_day_keywords = set(_DAY_NORMALIZE.keys())
-
     # Collect all content after #### Notes
     notes_lines = lines[start_idx + 1:]
 
@@ -826,23 +855,15 @@ def parse_week_notes(lines: list[str], start_idx: int) -> dict:
     general_lines: list[str] = []
     current_day: str | None = None
 
-    for line in notes_lines:
-        stripped = line.strip()
+    starts = dict(note_days(notes_lines))
 
-        # Check for day sub-headings (##### Monday, ##### Tue, etc.)
-        if stripped.startswith("#"):
-            heading_text = stripped.lstrip("#").strip().lower()
-            heading_words = set(heading_text.split())
-            matched = heading_words & all_day_keywords
-            if matched:
-                day_word = next(iter(matched))
-                current_day = _DAY_NORMALIZE[day_word]
-                if current_day not in day_sections:
-                    day_sections[current_day] = []
-                continue
-            else:
-                # Non-day heading within notes — keep as content
-                pass
+    for i, line in enumerate(notes_lines):
+        # Day sub-headings (##### Monday, ##### Tue, etc.); any other heading
+        # is part of the note it stands in
+        if i in starts:
+            current_day = starts[i]
+            day_sections.setdefault(current_day, [])
+            continue
 
         if current_day:
             day_sections[current_day].append(line)

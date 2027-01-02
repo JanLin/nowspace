@@ -41,6 +41,8 @@ const WEEK_EDITS = `${P}week-edits:`;
 const BUCKET_COPY = `${P}bucket`;
 const BUCKET_EDITS = `${P}bucket-edits`;
 const WEEKS = `${P}weeks`;
+const NOTE = `${P}note:`;
+const NOTE_EDIT = `${P}note-edit:`;
 const ISSUES = `${P}issues`;
 const LIMIT = `${P}shaping-limit`;
 const FUNNEL = `${P}funnel`;
@@ -58,8 +60,9 @@ function tryWrite(key: string, value: unknown) {
 /** An edit is not: say so, so the screen keeps it as unsaved. */
 function mustWrite(key: string, value: unknown) {
   try { localStorage.setItem(key, JSON.stringify(value)); }
-  catch { throw new Error("Offline — this device has no room left to keep the change"); }
+  catch { throw new Error(NO_ROOM); }
 }
+const NO_ROOM = "Offline — this device has no room left to keep the change";
 const drop = (key: string) => { try { localStorage.removeItem(key); } catch { /* blocked */ } };
 const keysUnder = (prefix: string) => {
   try { return Object.keys(localStorage).filter((k) => k.startsWith(prefix)); } catch { return []; }
@@ -127,6 +130,7 @@ export const bucketCopy = () => read<BucketCopy>(BUCKET_COPY);
 export const weekEdits = (label: string) => read<WeekEdits>(WEEK_EDITS + label);
 export const bucketEdits = () => read<BucketEdits>(BUCKET_EDITS);
 export const hasEdits = () => keysUnder(WEEK_EDITS).length > 0 || bucketEdits() !== null;
+export const hasNoteEdits = () => keysUnder(NOTE_EDIT).length > 0;
 
 /** Keep a week as edited. The first edit fixes what it started from. */
 export function keepWeek(label: string, base: DayTasks[], mine: DayTasks[]) {
@@ -140,6 +144,72 @@ export function keepBucket(base: BucketSide, mine: BucketSide) {
   if (no) throw new Error(no);
   const side = (b: BucketSide) => ({ tasks: b.tasks, pinned_groups: b.pinned_groups });
   mustWrite(BUCKET_EDITS, { base: before?.base ?? side(base), mine: side(mine), left: before?.left });
+  announce();
+}
+
+/* ── A day's notes ────────────────────────────────────────────────
+   Every change is kept here as it is typed, connected or not, and goes to the
+   server from here. The text has a key of its own, unwrapped: it is written
+   on every keystroke, and a note can be very long.
+
+   base: the text the edits started from. sent: a version that went to the
+   server without an answer. It may have arrived, so the same one goes again
+   before anything newer does. */
+
+type NoteEdit = { base: string; sent?: string };
+export type NoteKey = string & { readonly note: true };
+export const noteKey = (label: string, day: string) =>
+  `${label.match(/\d{4}-wk\d+/)?.[0] ?? label}|${day.toLowerCase()}` as NoteKey;
+export const noteParts = (key: NoteKey) => { const [week_label, day] = key.split("|"); return { week_label, day }; };
+/** What is on screen and settled: what the next edit starts from. */
+const shown = new Map<NoteKey, string>();
+
+export function noteHere(key: NoteKey): string | null {
+  try { return localStorage.getItem(NOTE + key); } catch { return null; }
+}
+export const noteEdit = (key: NoteKey) => read<NoteEdit>(NOTE_EDIT + key);
+export const noteEdits = () => keysUnder(NOTE_EDIT).map((k) => k.slice(NOTE_EDIT.length) as NoteKey);
+
+/** A note as the server has it, for when the connection goes. */
+export function rememberNote(key: NoteKey, text: string) {
+  try { localStorage.setItem(NOTE + key, text); } catch { /* full or blocked */ }
+  const live = Object.values(weeks()).map((l) => noteKey(l, ""));
+  for (const k of keysUnder(NOTE)) {
+    const other = k.slice(NOTE.length) as NoteKey;
+    if (other !== key && !live.some((l) => other.startsWith(l)) && !noteEdit(other)) drop(k);
+  }
+}
+/** Said by the editor, and only once the text is really on screen: an answer
+ *  it left alone, because someone had started typing, is not what those
+ *  edits start from. Empty when nothing was kept here; then what is written is
+ *  added to the note. */
+export const showsNote = (key: NoteKey, text: string) => { if (!noteEdit(key)) shown.set(key, text); };
+
+export function keepNote(key: NoteKey, text: string) {
+  const first = !noteEdit(key);
+  if (first) mustWrite(NOTE_EDIT + key, { base: shown.get(key) ?? noteHere(key) ?? "" });
+  try { localStorage.setItem(NOTE + key, text); }
+  catch {
+    if (first) drop(NOTE_EDIT + key);
+    throw new Error(NO_ROOM);
+  }
+  if (first) announce();
+}
+/** What to send now. Null when there is nothing. */
+export function noteToSend(key: NoteKey): { base: string; mine: string } | null {
+  const edit = noteEdit(key);
+  const text = noteHere(key);
+  if (!edit || text === null) return null;
+  // No room to note it: then it is not sent again as it was, and at worst a
+  // line that did arrive is in there twice
+  if (edit.sent === undefined) tryWrite(NOTE_EDIT + key, { ...edit, sent: text });
+  return { base: edit.base, mine: edit.sent ?? text };
+}
+/** The server has this version. */
+export function settleNote(key: NoteKey, sent: string) {
+  shown.set(key, sent);
+  if (noteHere(key) === sent) drop(NOTE_EDIT + key);
+  else mustWrite(NOTE_EDIT + key, { base: sent });
   announce();
 }
 
@@ -355,7 +425,8 @@ export type OfflineStatus = {
 let live = { offline: false, syncing: false, error: "" };
 const compute = (): OfflineStatus => ({
   ...live,
-  waiting: hasEdits(),
+  // While connected a note is saved as you type; that is not worth a symbol
+  waiting: hasEdits() || ((live.offline || live.error !== "") && hasNoteEdits()),
   at: weekCopy(labelAt(0))?.at ?? null,
   issues: read<SyncIssue[]>(ISSUES) || [],
 });
